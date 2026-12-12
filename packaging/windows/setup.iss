@@ -1,3 +1,7 @@
+#if Ver < EncodeVer(6, 6, 0)
+  #error ZipWiz requires Inno Setup 6.6 or later.
+#endif
+
 [Setup]
 AppId={{1F31D345-FB24-4C5C-B1C6-6D25FD874CF1}
 AppName=ZipWiz

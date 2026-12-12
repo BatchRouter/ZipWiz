@@ -22,11 +22,8 @@ if (-not $Compiler) {
     }
     if (-not $Compiler) { throw 'Inno Setup 6.6 or later is required. Pass its ISCC.exe path with -Compiler.' }
 }
-$compilerFile = Get-Item -LiteralPath $Compiler
-$compilerVersion = [version]$compilerFile.VersionInfo.FileVersionRaw
-if ($compilerVersion -lt [version]'6.6') { throw "Inno Setup 6.6 or later is required, found $compilerVersion." }
-$Compiler = $compilerFile.FullName
-Write-Host "Using Inno Setup $compilerVersion at $Compiler."
+$Compiler = (Resolve-Path -LiteralPath $Compiler).Path
+Write-Host "Using Inno Setup compiler at $Compiler."
 
 $out = New-Item -ItemType Directory -Force -Path $OutputDir
 $binaries = (Resolve-Path -LiteralPath $BinaryDir).Path

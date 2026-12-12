@@ -40,7 +40,7 @@ mkdir -p "%{buildroot}"
 cp -a "\$RPM_PAYLOAD/usr" "%{buildroot}/"
 
 %files
-%{_bindir}/zipwiz
+%{_bindir}/zwz
 %{_bindir}/zipwiz-desktop
 /usr/lib/zipwiz/
 %{_datadir}/applications/com.batchrouter.ZipWiz.desktop

@@ -12,7 +12,8 @@ import tempfile
 cli = Path(sys.argv[1]).resolve(strict=True)
 version = sys.argv[2]
 backend = Path(sys.argv[3]).resolve(strict=True) if len(sys.argv) > 3 else None
-assert subprocess.check_output([cli, "--version"], encoding="utf-8").strip() == f"zipwiz {version}"
+assert cli.name in {"zwz", "zwz.exe"}, cli.name
+assert subprocess.check_output([cli, "--version"], encoding="utf-8").strip() == f"zwz {version}"
 
 
 def write_cabinet(path, contents):

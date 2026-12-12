@@ -24,12 +24,12 @@ payload="$stage/payload"
 app="$payload/ZipWiz.app"
 contents="$app/Contents"
 mkdir -p "$cli" "$contents/MacOS" "$contents/Resources/7zip"
-install -m 755 "$binaries/zipwiz" "$cli/"
-install -m 755 "$binaries/zipwiz" "$binaries/zipwiz-desktop" "$contents/MacOS/"
+install -m 755 "$binaries/zwz" "$cli/"
+install -m 755 "$binaries/zwz" "$binaries/zipwiz-desktop" "$contents/MacOS/"
 install -m 644 "$repo/LICENSE" "$notices/THIRD-PARTY-NOTICES.txt" "$notices/COPYRIGHT-library.html" "$cli/"
 if [[ -f "$repo/NOTICE" ]]; then install -m 644 "$repo/NOTICE" "$cli/"; fi
 for file in "$cli"/*; do
-    [[ "$(basename -- "$file")" == zipwiz ]] || install -m 644 "$file" "$contents/Resources/"
+    [[ "$(basename -- "$file")" == zwz ]] || install -m 644 "$file" "$contents/Resources/"
 done
 cp -R "$backend"/. "$contents/Resources/7zip/"
 install -m 644 "$repo/site/assets/zipwiz.icns" "$contents/Resources/ZipWiz.icns"
@@ -38,8 +38,8 @@ plutil -lint "$contents/Info.plist"
 swiftc -swift-version 5 -O -target "$cpu-apple-macos12.0" \
     "$repo/integrations/macos/Launch.swift" -o "$contents/MacOS/zipwiz-launcher"
 
-codesign --force --sign - --timestamp=none "$cli/zipwiz"
-for binary in zipwiz zipwiz-desktop; do
+codesign --force --sign - --timestamp=none "$cli/zwz"
+for binary in zwz zipwiz-desktop; do
     codesign --force --sign - --timestamp=none "$contents/MacOS/$binary"
 done
 codesign --force --sign - --timestamp=none "$app"

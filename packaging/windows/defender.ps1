@@ -46,6 +46,7 @@ try {
     $digests = @{}
     # A release gate must fail if platform exclusions would suppress a scan.
     foreach ($file in $files | Where-Object { $_.Extension -in '.exe', '.dll', '.zip' }) {
+        Write-Output "Checking Defender exclusions for $($file.Name)."
         $excluded = & $scanner -CheckExclusion -Path $file.FullName 2>&1
         if ($LASTEXITCODE -ne 1 -or ($excluded | Out-String) -notmatch 'is not excluded') {
             throw "Could not verify an active scan path for $($file.Name)."
@@ -54,9 +55,11 @@ try {
     foreach ($file in $files) {
         $digests[$file.FullName] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
     }
+    Write-Output 'Starting the Defender custom scan of packages and unpacked contents.'
     & $scanner -Scan -ScanType 3 -File $scratch.FullName
     if ($LASTEXITCODE -ne 0) { throw "Microsoft Defender custom scan exited with $LASTEXITCODE." }
 
+    Write-Output 'Checking Defender detections and comparing release hashes.'
     $targets = @($scratch.FullName, $out)
     $detections = @(Get-MpThreatDetection | Where-Object {
         foreach ($target in $targets) {

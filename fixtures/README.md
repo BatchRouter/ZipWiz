@@ -14,6 +14,6 @@ The files under `sample/` are original release fixtures covered by the repositor
 | `sample/empty.txt` | File | `0644` | `2024-01-01 00:05:00` |
 | `sample/second-hello.txt` | File | `0600` | `2024-01-01 00:06:00` |
 
-To regenerate the metadata vector, use a fresh copy of the `sample` directory with LF line endings on a Linux filesystem. Add the three entries, set the permissions and timestamps after creating the entire tree, then run `zipwiz create metadata.zwz sample --preset maximum` using this release's encoder.
+To regenerate the metadata vector, use a fresh copy of the `sample` directory with LF line endings on a Linux filesystem. Add the three entries, set the permissions and timestamps after creating the entire tree, then run `zwz create metadata.zwz sample --preset maximum` using this release's encoder.
 
-All four SHA-256 digests appear in `SHA256SUMS`. Run `python scripts/check-reader.py --cli <path-to-zipwiz>` to check the vectors with a built CLI. These small files test compatibility.
+All four SHA-256 digests appear in `SHA256SUMS`. Run `python scripts/check-reader.py --cli <path-to-zwz>` to check the vectors with a built CLI. These small files test compatibility.

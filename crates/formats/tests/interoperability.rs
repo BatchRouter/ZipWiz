@@ -121,10 +121,20 @@ fn zip_lists_only_dates_with_unambiguous_utc_values() -> Result<()> {
         )?,
     )?;
     writer.write_all(b"UTC time")?;
+    let ntfs_time =
+        sevenz_rust2::NtTime::try_from(UNIX_EPOCH - Duration::from_millis(1250)).unwrap();
+    writer.start_file(
+        "ntfs.txt",
+        local
+            .with_extended_timestamp(Some(42), None, None)?
+            .with_ntfs_times(ntfs_time.into(), 0, 0)?,
+    )?;
+    writer.write_all(b"NTFS time takes precedence")?;
     drop(writer.finish()?);
     let entries = list(&path, &Options::default())?;
     assert_eq!(entries[0].modified_unix_seconds, None);
     assert_eq!(entries[1].modified_unix_seconds, Some(-123));
+    assert_eq!(entries[2].modified_unix_seconds, Some(-2));
     Ok(())
 }
 
@@ -149,15 +159,22 @@ fn tar_lists_signed_header_and_fractional_pax_dates() -> Result<()> {
 }
 
 #[test]
-fn seven_zip_omits_date_when_modification_flag_is_absent() -> Result<()> {
+fn seven_zip_lists_only_flagged_dates() -> Result<()> {
     let scratch = tempfile::tempdir()?;
     let path = scratch.path().join("undated.7z");
     let mut writer = sevenz_rust2::ArchiveWriter::new(fs::File::create(&path)?)?;
-    let entry = sevenz_rust2::ArchiveEntry::new_file("undated.txt".into());
+    let entry = sevenz_rust2::ArchiveEntry::new_file("undated.txt");
     writer.push_archive_entry(entry, Some(Cursor::new(b"undated")))?;
+    let mut entry = sevenz_rust2::ArchiveEntry::new_file("dated.txt");
+    entry.has_last_modified_date = true;
+    entry.last_modified_date = (UNIX_EPOCH - Duration::from_millis(1250))
+        .try_into()
+        .unwrap();
+    writer.push_archive_entry(entry, Some(Cursor::new(b"dated")))?;
     drop(writer.finish()?);
     let entries = list(&path, &Options::default())?;
     assert_eq!(entries[0].modified_unix_seconds, None);
+    assert_eq!(entries[1].modified_unix_seconds, Some(-2));
     Ok(())
 }
 

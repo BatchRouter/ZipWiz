@@ -19,8 +19,8 @@ mkdir "$stage/cli" "$stage/archive" "$stage/mount" "$stage/installed" "$stage/br
 tar -xzf "$output/zipwiz-macos-$platform-cli.tar.gz" -C "$stage/cli"
 tar -xzf "$output/zipwiz-macos-$platform.tar.gz" -C "$stage/archive"
 [[ ! -e "$stage/cli/zipwiz-desktop" && -s "$stage/cli/THIRD-PARTY-NOTICES.txt" ]]
-python3 "$repo/packaging/test-cli.py" "$stage/cli/zipwiz" "$version"
-codesign --verify --strict "$stage/cli/zipwiz"
+python3 "$repo/packaging/test-cli.py" "$stage/cli/zwz" "$version"
+codesign --verify --strict "$stage/cli/zwz"
 codesign --verify --deep --strict "$stage/archive/ZipWiz.app"
 
 hdiutil attach -nobrowse -readonly -mountpoint "$stage/mount" "$output/zipwiz-macos-$platform.dmg" >/dev/null
@@ -32,11 +32,11 @@ contents="$app/Contents"
 codesign --verify --deep --strict "$app"
 [[ "$(plutil -extract CFBundleExecutable raw -o - "$contents/Info.plist")" == zipwiz-launcher ]]
 python3 -c 'import plistlib,sys; p=plistlib.load(open(sys.argv[1], "rb")); assert p["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["zwz"]' "$contents/Info.plist"
-for binary in zipwiz zipwiz-desktop zipwiz-launcher; do
+for binary in zwz zipwiz-desktop zipwiz-launcher; do
     lipo "$contents/MacOS/$binary" -verify_arch "$(uname -m)"
 done
 test -s "$contents/Resources/THIRD-PARTY-NOTICES.txt"
-python3 "$repo/packaging/test-cli.py" "$contents/MacOS/zipwiz" "$version" "$contents/Resources/7zip/7zz"
+python3 "$repo/packaging/test-cli.py" "$contents/MacOS/zwz" "$version" "$contents/Resources/7zip/7zz"
 swift "$repo/packaging/macos/test-desktop.swift" "$app" "$version"
 
 for mode in Compress Extract; do

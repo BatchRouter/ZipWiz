@@ -20,7 +20,7 @@ portable="$stage/portable"
 deb="$stage/deb"
 mkdir -p "$cli" "$portable/backends/7zip" "$deb/DEBIAN" "$deb/usr/bin" \
     "$deb/usr/share/doc/zipwiz" "$deb/usr/lib/zipwiz/7zip" "$stage/debian"
-install -m 755 "$binaries/zipwiz" "$cli/"
+install -m 755 "$binaries/zwz" "$cli/"
 install -m 644 "$repo/LICENSE" "$notices/THIRD-PARTY-NOTICES.txt" "$notices/COPYRIGHT-library.html" "$cli/"
 if [[ -f "$repo/NOTICE" ]]; then install -m 644 "$repo/NOTICE" "$cli/"; fi
 cp -a "$cli"/. "$portable/"
@@ -38,7 +38,7 @@ desktop-file-validate "$portable/share/applications/com.batchrouter.ZipWiz.deskt
 tar -czf "$output/zipwiz-linux-$arch-cli.tar.gz" -C "$cli" .
 tar -czf "$output/zipwiz-linux-$arch.tar.gz" -C "$portable" .
 
-install -m 755 "$portable/zipwiz" "$portable/zipwiz-desktop" "$deb/usr/bin/"
+install -m 755 "$portable/zwz" "$portable/zipwiz-desktop" "$deb/usr/bin/"
 cp -a "$portable/share"/. "$deb/usr/share/"
 cp -a "$backend"/. "$deb/usr/lib/zipwiz/7zip/"
 install -m 644 "$cli/LICENSE" "$deb/usr/share/doc/zipwiz/copyright"
@@ -53,7 +53,7 @@ Architecture: $deb_arch
 Description: Create and extract archives
 CONTROL
 dependencies=$(cd -- "$stage" && dpkg-shlibdeps -O \
-    "$deb/usr/bin/zipwiz" "$deb/usr/bin/zipwiz-desktop" "$deb/usr/lib/zipwiz/7zip/7zz")
+    "$deb/usr/bin/zwz" "$deb/usr/bin/zipwiz-desktop" "$deb/usr/lib/zipwiz/7zip/7zz")
 cat > "$deb/DEBIAN/control" <<CONTROL
 Package: zipwiz
 Version: $version

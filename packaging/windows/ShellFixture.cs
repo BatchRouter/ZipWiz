@@ -7,6 +7,8 @@ internal static class ShellFixture
     private static void Main(string[] args)
     {
         string folder = AppDomain.CurrentDomain.BaseDirectory;
-        File.WriteAllLines(Path.Combine(folder, Process.GetCurrentProcess().Id + ".args"), args);
+        string receipt = Path.Combine(folder, Process.GetCurrentProcess().Id + ".args");
+        File.WriteAllLines(receipt + ".tmp", args);
+        File.Move(receipt + ".tmp", receipt);
     }
 }

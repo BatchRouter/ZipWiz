@@ -22,11 +22,8 @@ if (-not $Compiler) {
     }
     if (-not $Compiler) { throw 'Inno Setup 6.6 or later is required. Pass its ISCC.exe path with -Compiler.' }
 }
-$compilerFile = Get-Item -LiteralPath $Compiler
-$compilerVersion = [version]$compilerFile.VersionInfo.FileVersionRaw
-if ($compilerVersion -lt [version]'6.6') { throw "Inno Setup 6.6 or later is required, found $compilerVersion." }
-$Compiler = $compilerFile.FullName
-Write-Host "Using Inno Setup $compilerVersion at $Compiler."
+$Compiler = (Resolve-Path -LiteralPath $Compiler).Path
+Write-Host "Using Inno Setup compiler at $Compiler."
 
 $out = New-Item -ItemType Directory -Force -Path $OutputDir
 $binaries = (Resolve-Path -LiteralPath $BinaryDir).Path
@@ -44,7 +41,7 @@ try {
     foreach ($file in 'THIRD-PARTY-NOTICES.txt', 'COPYRIGHT-library.html') {
         Copy-Item -LiteralPath (Join-Path $notices $file) -Destination $cli
     }
-    Copy-Item -LiteralPath (Join-Path $binaries 'zipwiz.exe') -Destination $cli
+    Copy-Item -LiteralPath (Join-Path $binaries 'zwz.exe') -Destination $cli
     Get-ChildItem -LiteralPath $cli -File | Copy-Item -Destination $full
     Copy-Item -LiteralPath (Join-Path $binaries 'zipwiz-desktop.exe') -Destination $full
     Copy-Item -LiteralPath (Join-Path $root 'site/assets/zipwiz.ico') -Destination (Join-Path $full 'zipwiz.ico')

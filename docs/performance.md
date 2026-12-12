@@ -42,3 +42,13 @@ python -B scripts/benchmark.py `
 ```
 
 The fixture script verifies source sizes and digests, plus the Git identity inside each source archive. It can reuse a pinned local download cache through `--cache`. The timing script verifies the fresh fixture inventory before measuring and records the executable names, versions, binary SHA-256 digests and command templates. Pass `--expect-zipwiz-sha256` to require the exact measured binary. [Fixture generator](../scripts/benchmark_fixtures.py) · [Timing harness](../scripts/benchmark.py)
+
+To check a final Windows package's executable against the measured candidate, compare all three native presets on all four sources. The identity harness checks the full archive SHA-256 and length against the timed receipt, then verifies every restored directory, filename, file byte and timestamp. This check records archive identity and uses a separate 180-second cap. [Final-binary identity harness](../scripts/benchmark_compare.py)
+
+```powershell
+python -B scripts/benchmark_compare.py `
+  --final-zipwiz "$finalExe" --expect-final-sha256 "$finalSha256" `
+  --measured-receipt "$work/performance.csv" --measured-host "$work/performance-host.json" `
+  --fixtures "$work/data" --manifest "$work/manifest.json" `
+  --out "$work/performance-final-identity.json" --core 2
+```

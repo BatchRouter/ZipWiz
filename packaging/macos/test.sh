@@ -33,7 +33,7 @@ codesign --verify --deep --strict "$app"
 [[ "$(plutil -extract CFBundleExecutable raw -o - "$contents/Info.plist")" == zipwiz-launcher ]]
 python3 -c 'import plistlib,sys; p=plistlib.load(open(sys.argv[1], "rb")); assert p["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["zwz"]' "$contents/Info.plist"
 for binary in zipwiz zipwiz-desktop zipwiz-launcher; do
-    lipo -verify_arch "$(uname -m)" "$contents/MacOS/$binary"
+    lipo "$contents/MacOS/$binary" -verify_arch "$(uname -m)"
 done
 test -s "$contents/Resources/THIRD-PARTY-NOTICES.txt"
 python3 "$repo/packaging/test-cli.py" "$contents/MacOS/zipwiz" "$version" "$contents/Resources/7zip/7zz"

@@ -108,8 +108,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $compiler = & packaging/windows/install-compiler.ps1 (Join-Path $env:RUNNER_TEMP 'inno-setup')
-          & packaging/windows/package.ps1 -Version $env:ZW_VERSION -Arch $env:ZW_ARCH -BinaryDir "target/$env:ZW_TARGET/release" -NoticesDir target/release-notices -BackendDir target/backend -OutputDir target/dist -Compiler $compiler
+          & packaging/windows/package.ps1 -Version $env:ZW_VERSION -Arch $env:ZW_ARCH -BinaryDir "target/$env:ZW_TARGET/release" -NoticesDir target/release-notices -BackendDir target/backend -OutputDir target/dist
       - name: Scan Windows packages with Microsoft Defender
         if: runner.os == 'Windows'
         shell: pwsh

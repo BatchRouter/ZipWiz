@@ -22,6 +22,17 @@ FILES = {
     "source": ("7z2606-src.tar.xz", "a4e374c8f864f51df48c2cfd0e1413ec3b2ea030deae852d6a655402ebb61ac4"),
 }
 
+WINDOWS_MEMBERS = {
+    "windows-x64": {
+        "7z.exe": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+        "7z.dll": "500db9eb17f3c21b729ba41dd02ecfe1823da05028c7e4ba129084cc74cc364e",
+    },
+    "windows-arm64": {
+        "7z.exe": "07cf11646461bcd50b81ed015db18af55d9f434126a08f30b8d92c3efaaa744e",
+        "7z.dll": "61812c2d4ab562c23d1ab0f39d8e591fe5bbf3bf80318652f5bc3e4e9e0c6611",
+    },
+}
+
 
 def fetch(key, cache):
     name, expected = FILES[key]
@@ -50,7 +61,18 @@ def copy_member(archive, member, output):
         shutil.copyfileobj(source, target)
 
 
-def stage(platform, out, cache):
+def windows_extractor(explicit):
+    if explicit is not None:
+        return explicit.resolve(strict=True)
+    for variable in ("ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"):
+        if root := os.environ.get(variable):
+            executable = Path(root) / "7-Zip" / "7z.exe"
+            if executable.is_file():
+                return executable
+    raise ValueError("Install 7-Zip on the build host or pass --extractor pointing to its CLI.")
+
+
+def stage(platform, out, cache, extractor=None):
     cache.mkdir(parents=True, exist_ok=True)
     package = fetch(platform, cache)
     source = fetch("source", cache)
@@ -58,10 +80,15 @@ def stage(platform, out, cache):
     if any(out.iterdir()):
         raise ValueError(f"staging destination must be empty: {out}")
     if platform.startswith("windows-"):
-        # Windows bsdtar reads the signed self-extractor as an archive without launching it.
-        tools = Path(os.environ["SystemRoot"]) / "System32" / "tar.exe"
-        subprocess.run([str(tools), "-xf", str(package.resolve()), "-C", str(out.resolve()),
-                        "7z.exe", "7z.dll", "License.txt"], check=True)
+        # An installed reader extracts selected members of the upstream SFX as data.
+        members = WINDOWS_MEMBERS[platform]
+        subprocess.run([windows_extractor(extractor), "x", "-y", f"-o{out.resolve()}",
+                        package.resolve(), *members, "License.txt"], check=True)
+        for name, digest in members.items():
+            if hashlib.sha256((out / name).read_bytes()).hexdigest() != digest:
+                raise ValueError(f"Upstream {platform} member SHA-256 mismatch for {name}")
+        if not (out / "License.txt").is_file():
+            raise ValueError("7-Zip distribution is missing its license")
     else:
         with tarfile.open(package, "r:xz") as archive:
             for name in ("7zz", "License.txt"):
@@ -84,5 +111,6 @@ if __name__ == "__main__":
     parser.add_argument("--platform", required=True, choices=[k for k in FILES if k != "source"])
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--cache", type=Path, default=Path(tempfile.gettempdir()) / "zipwiz-7zip-26.06")
+    parser.add_argument("--extractor", type=Path, help="Installed 7-Zip CLI for staging Windows backend files")
     args = parser.parse_args()
-    stage(args.platform, args.out, args.cache)
+    stage(args.platform, args.out, args.cache, args.extractor)

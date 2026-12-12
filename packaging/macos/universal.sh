@@ -17,9 +17,9 @@ cmp "$intel/Resources/ZipWiz.icns" "$arm/Resources/ZipWiz.icns"
 diff -qr "$intel/Resources/Finder Quick Actions" "$arm/Resources/Finder Quick Actions"
 ditto "$stage/arm/ZipWiz.app" "$app"
 for binary in zipwiz zipwiz-desktop zipwiz-launcher; do
-    [[ "$(lipo -archs "$intel/MacOS/$binary")" == x86_64 ]]
-    [[ "$(lipo -archs "$arm/MacOS/$binary")" == arm64 ]]
-    lipo -create "$intel/MacOS/$binary" "$arm/MacOS/$binary" -output "$stage/$binary"
+    [[ "$(lipo "$intel/MacOS/$binary" -archs)" == x86_64 ]]
+    [[ "$(lipo "$arm/MacOS/$binary" -archs)" == arm64 ]]
+    lipo "$intel/MacOS/$binary" "$arm/MacOS/$binary" -create -output "$stage/$binary"
     chmod 755 "$stage/$binary"
     mv -f "$stage/$binary" "$dest/MacOS/$binary"
 done
@@ -29,8 +29,8 @@ mv "$resources/7zip" "$stage/arm-backend"
 mkdir "$resources/7zip"
 mv "$stage/arm-backend" "$resources/7zip/apple-silicon"
 ditto "$intel/Resources/7zip" "$resources/7zip/intel"
-lipo -verify_arch x86_64 "$resources/7zip/intel/7zz"
-lipo -verify_arch arm64 "$resources/7zip/apple-silicon/7zz"
+lipo "$resources/7zip/intel/7zz" -verify_arch x86_64
+lipo "$resources/7zip/apple-silicon/7zz" -verify_arch arm64
 {
     printf 'Intel (x86_64) third-party notices\n\n'
     cat "$intel/Resources/THIRD-PARTY-NOTICES.txt"
@@ -44,7 +44,7 @@ done
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --all-architectures --deep --strict "$app"
 for binary in zipwiz zipwiz-desktop zipwiz-launcher; do
-    lipo -verify_arch x86_64 arm64 "$dest/MacOS/$binary"
+    lipo "$dest/MacOS/$binary" -verify_arch x86_64 arm64
 done
 version=$(plutil -extract CFBundleShortVersionString raw -o - "$dest/Info.plist")
 python3 "$repo/packaging/test-cli.py" "$dest/MacOS/zipwiz" "$version" "$resources/7zip/apple-silicon/7zz"

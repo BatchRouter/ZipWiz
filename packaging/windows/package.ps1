@@ -6,11 +6,28 @@ param(
     [Parameter(Mandatory)] [string] $NoticesDir,
     [Parameter(Mandatory)] [string] $BackendDir,
     [Parameter(Mandatory)] [string] $OutputDir,
-    [Parameter(Mandatory)] [string] $Compiler
+    [string] $Compiler
 )
 
 $ErrorActionPreference = 'Stop'
 if ($Version -cnotmatch '^\d+\.\d+\.\d+$') { throw 'Expected a semantic version.' }
+if (-not $Compiler) {
+    $programDirs = @([Environment]::GetFolderPath('ProgramFilesX86'), [Environment]::GetFolderPath('ProgramFiles'), $env:ProgramW6432)
+    foreach ($directory in ($programDirs | Where-Object { $_ } | Select-Object -Unique)) {
+        $candidate = Join-Path $directory 'Inno Setup 6/ISCC.exe'
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            $Compiler = $candidate
+            break
+        }
+    }
+    if (-not $Compiler) { throw 'Inno Setup 6.6 or later is required. Pass its ISCC.exe path with -Compiler.' }
+}
+$compilerFile = Get-Item -LiteralPath $Compiler
+$compilerVersion = [version]$compilerFile.VersionInfo.FileVersionRaw
+if ($compilerVersion -lt [version]'6.6') { throw "Inno Setup 6.6 or later is required, found $compilerVersion." }
+$Compiler = $compilerFile.FullName
+Write-Host "Using Inno Setup $compilerVersion at $Compiler."
+
 $out = New-Item -ItemType Directory -Force -Path $OutputDir
 $binaries = (Resolve-Path -LiteralPath $BinaryDir).Path
 $notices = (Resolve-Path -LiteralPath $NoticesDir).Path

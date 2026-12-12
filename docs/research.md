@@ -1,15 +1,15 @@
 # ZipWiz research and release evidence
 
-The [public research page](https://batchrouter.github.io/ZipWiz/research/) links to two measurement series. The CoreWiz lab explored experimental encoders and measured stock tools. ZipWiz release measurements use the shipped CLI. Their receipts report the exact binary and workload, and their claims apply to that measurement series.
+The [public research page](https://batchrouter.github.io/ZipWiz/research/) links to two measurement series. The CoreWiz lab explored experimental encoders and measured stock tools. The ZipWiz v0.1.0 benchmark uses the CLI for complete archive creation and restore. Its receipts identify the measured executable and workload.
 
 ## Product release measurements
 
 The [performance report](performance.md) describes the release configuration and fixtures. Retain the report together with the [individual trials](../evidence/performance.csv), [summary](../evidence/performance-summary.csv), [fixture identities](../evidence/performance-fixtures.json), and [host and tool provenance](../evidence/performance-host.json). Compare creation and restore times within a machine, benchmark lane and input. Compare encoded bytes only when the input, format framing and required archive metadata are accounted for.
 
-Generate the public release tables from those receipts. Supply the published CLI executable's SHA-256 to bind the reported timings to the intended build.
+Generate the public release tables from those receipts. Supply the tested CLI executable's SHA-256 to bind the reported timings to the intended build.
 
 ~~~sh
-python -B scripts/site-sync-release-evidence.py --expect-cli-sha256 SHA256_OF_RELEASE_CLI
+python -B scripts/site-sync-release-evidence.py --expect-cli-sha256 SHA256_OF_TESTED_CLI
 ~~~
 
 ## Research lab snapshot

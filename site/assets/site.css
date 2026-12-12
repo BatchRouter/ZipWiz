@@ -135,6 +135,10 @@ th[scope="row"] { font-weight: 640; }
 .research-panel ul { margin-top: .6rem; }
 .research-nav { margin-block: 1.4rem 3rem; }
 .provenance { padding-block: 2.2rem; }
+.measurement-results .table-wrap { margin-top: .8rem; }
+.measurement-results td { font-variant-numeric: tabular-nums; }
+.measurement-results .leaderboard { padding-top: 0; }
+.score-table td:nth-child(4) { color: var(--accent); font-weight: 690; }
 
 @media (max-width: 63rem) {
   .hero { gap: clamp(1.5rem, 5.5vw, 3.75rem); }

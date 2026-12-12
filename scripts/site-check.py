@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from html.parser import HTMLParser
 import json
@@ -77,28 +78,63 @@ def asset_names(home: Page) -> set[str]:
 
 def check_release(expected):
     path = f"https://api.github.com/repos/BatchRouter/ZipWiz/releases/tags/{TAG}"
-    headers = {"User-Agent": "ZipWiz Pages verification"}
+    headers = {"User-Agent": "ZipWiz Pages verification", "Accept-Encoding": "identity"}
     with urlopen(Request(path, headers=headers), timeout=30) as response:
         release = json.load(response)
-    if release["draft"] or release["prerelease"]:
+    if release["tag_name"] != TAG or release["draft"] or release["prerelease"]:
         raise ValueError("The website must link a public stable release")
     assets = {asset["name"]: asset for asset in release["assets"]}
+    if len(assets) != len(release["assets"]):
+        raise ValueError("Duplicate release asset names")
     if expected != set(assets):
         raise ValueError(f"Missing release assets {sorted(expected - set(assets))}; "
                          f"unlisted assets {sorted(set(assets) - expected)}")
-    manifest = assets["SHA256SUMS"]["browser_download_url"]
-    with urlopen(Request(manifest, headers=headers), timeout=30) as response:
-        published = {
-            match[1] for line in response.read().decode("utf-8-sig").splitlines()
-            if (match := re.fullmatch(r"[a-fA-F0-9]{64} [ *](.+)", line))
-        }
-    if published != expected - {"SHA256SUMS"}:
+    for name, item in assets.items():
+        if item["browser_download_url"] != f"{RELEASE}/releases/download/{TAG}/{name}":
+            raise ValueError(f"Unexpected release download URL for {name}")
+    manifest = download_digest(assets["SHA256SUMS"], headers, capture_manifest=True)
+    published = {}
+    for line in manifest.decode("utf-8-sig").splitlines():
+        match = re.fullmatch(r"([a-fA-F0-9]{64}) [ *](.+)", line)
+        if not match or match[2] in published:
+            raise ValueError("Invalid line or duplicate name in published checksum manifest")
+        published[match[2]] = match[1].lower()
+    if published.keys() != expected - {"SHA256SUMS"}:
         raise ValueError("Published checksum manifest does not cover the download options")
-    for item in assets.values():
-        with urlopen(Request(item["browser_download_url"], headers=headers, method="HEAD"), timeout=30) as response:
-            if response.status != 200:
-                raise ValueError(f"Public release link returned HTTP {response.status}: {item['name']}")
-    print(f"PASS {len(assets)} public release links and SHA-256 manifest coverage")
+
+    def verify_asset(name):
+        actual = download_digest(assets[name], headers)
+        if actual != published[name]:
+            raise ValueError(f"SHA256SUMS differs from the public download for {name}")
+        return assets[name]["size"]
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        byte_count = assets["SHA256SUMS"]["size"] + sum(executor.map(verify_asset, sorted(published)))
+    api_digests = sum(bool(item.get("digest")) for item in assets.values())
+    print(f"PASS {len(assets)} public assets streamed ({byte_count:,} bytes), "
+          f"{len(published)} SHA256SUMS entries and {api_digests} GitHub API digests")
+
+
+def download_digest(item, headers, *, capture_manifest=False):
+    digest = sha256()
+    size = 0
+    content = bytearray() if capture_manifest else None
+    with urlopen(Request(item["browser_download_url"], headers=headers), timeout=45) as response:
+        if response.status != 200:
+            raise ValueError(f"Public release link returned HTTP {response.status}: {item['name']}")
+        for chunk in iter(lambda: response.read(1024 * 1024), b""):
+            size += len(chunk)
+            if size > item["size"] or (capture_manifest and size > 65536):
+                raise ValueError(f"Public release download exceeded its expected size: {item['name']}")
+            digest.update(chunk)
+            if content is not None:
+                content.extend(chunk)
+    if size != item["size"] or size == 0:
+        raise ValueError(f"Public release download differs from its expected size: {item['name']}")
+    actual = digest.hexdigest()
+    if item.get("digest") and item["digest"].lower() != f"sha256:{actual}":
+        raise ValueError(f"GitHub API digest differs from the public download for {item['name']}")
+    return bytes(content) if content is not None else actual
 
 
 def check_local(root: Path):
@@ -161,7 +197,7 @@ def check_snapshot(root: Path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--published", action="store_true", help="Also verify public release asset endpoints")
+    parser.add_argument("--published", action="store_true", help="Also stream and verify anonymous release downloads")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1] / "site"
     pages = check_local(root)

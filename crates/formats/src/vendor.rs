@@ -104,10 +104,11 @@ impl Format {
                 Self::Ar
             });
         }
-        if let Some(method) = bytes.get(2..7) {
-            if (&method[..3] == b"-lh" || &method[..3] == b"-lz") && method[4] == b'-' {
-                return Some(Self::Lzh);
-            }
+        if let Some(method) = bytes.get(2..7)
+            && (&method[..3] == b"-lh" || &method[..3] == b"-lz")
+            && method[4] == b'-'
+        {
+            return Some(Self::Lzh);
         }
         None
     }
@@ -117,17 +118,14 @@ fn executable(path: &Path) -> bool {
     let Ok(meta) = path.metadata() else {
         return false;
     };
-    if !path.is_absolute() || !meta.is_file() {
-        return false;
-    }
     #[cfg(unix)]
-    {
+    let can_execute = {
         use std::os::unix::fs::PermissionsExt;
-        if meta.permissions().mode() & 0o111 == 0 {
-            return false;
-        }
-    }
-    true
+        meta.permissions().mode() & 0o111 != 0
+    };
+    #[cfg(not(unix))]
+    let can_execute = true;
+    path.is_absolute() && meta.is_file() && can_execute
 }
 
 fn explicit(variable: &str) -> Option<PathBuf> {
@@ -184,7 +182,7 @@ fn inventory(exe: &Path, args: &[&str]) -> Result<String> {
         child.wait()?.success(),
         "archive tool could not read this archive or its metadata"
     );
-    Ok(String::from_utf8(bytes).context("archive tool returned a non-UTF-8 listing")?)
+    String::from_utf8(bytes).context("archive tool returned a non-UTF-8 listing")
 }
 
 fn stop(child: &mut Child) {
@@ -250,20 +248,20 @@ fn seven_tool() -> Option<Tool> {
     }
     let exe = if cfg!(windows) { "7z.exe" } else { "7zz" };
     let mut candidates = Vec::new();
-    if let Ok(current) = env::current_exe() {
-        if let Some(bin) = current.parent() {
-            candidates.push(bin.join("backends/7zip").join(exe));
-            #[cfg(target_os = "macos")]
-            if let Some(contents) = bin.parent() {
-                let resources = contents.join("Resources/7zip");
-                let arch = if cfg!(target_arch = "aarch64") {
-                    "apple-silicon"
-                } else {
-                    "intel"
-                };
-                candidates.push(resources.join(arch).join(exe));
-                candidates.push(resources.join(exe));
-            }
+    if let Ok(current) = env::current_exe()
+        && let Some(bin) = current.parent()
+    {
+        candidates.push(bin.join("backends/7zip").join(exe));
+        #[cfg(target_os = "macos")]
+        if let Some(contents) = bin.parent() {
+            let resources = contents.join("Resources/7zip");
+            let arch = if cfg!(target_arch = "aarch64") {
+                "apple-silicon"
+            } else {
+                "intel"
+            };
+            candidates.push(resources.join(arch).join(exe));
+            candidates.push(resources.join(exe));
         }
     }
     #[cfg(target_os = "linux")]

@@ -172,7 +172,7 @@ fn real_age_passphrase_authenticates_the_payload_and_rejects_wrong_password() {
         password: Some("example test passphrase".into()),
         ..Options::default()
     };
-    create(&archive, &[source.clone()], &options).unwrap();
+    create(&archive, std::slice::from_ref(&source), &options).unwrap();
     create(&repeat, &[source], &options).unwrap();
     assert!(is_encrypted(&archive).unwrap());
     let bytes = fs::read(&archive).unwrap();

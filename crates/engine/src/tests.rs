@@ -175,12 +175,12 @@ fn native_restore_keeps_existing_directory_mtimes_and_applies_new_metadata() -> 
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(root.join("new"), fs::Permissions::from_mode(0o750))?;
+        fs::set_permissions(root.join("new"), fs::Permissions::from_mode(0o500))?;
         fs::set_permissions(&source, fs::Permissions::from_mode(0o640))?;
     }
     let archive = temp.path().join("archive.zwz");
     let opts = Options::default();
-    create(&archive, &[root], &opts)?;
+    create(&archive, std::slice::from_ref(&root), &opts)?;
     let out = temp.path().join("out");
     fs::create_dir_all(out.join("input"))?;
     publish::set_mtime(&out.join("input"), old)?;
@@ -196,7 +196,7 @@ fn native_restore_keeps_existing_directory_mtimes_and_applies_new_metadata() -> 
         use std::os::unix::fs::PermissionsExt;
         assert_eq!(
             fs::metadata(out.join("input/new"))?.permissions().mode() & 0o777,
-            0o750
+            0o500
         );
         assert_eq!(
             fs::metadata(out.join("input/new/file"))?
@@ -205,6 +205,8 @@ fn native_restore_keeps_existing_directory_mtimes_and_applies_new_metadata() -> 
                 & 0o777,
             0o640
         );
+        fs::set_permissions(root.join("new"), fs::Permissions::from_mode(0o700))?;
+        fs::set_permissions(out.join("input/new"), fs::Permissions::from_mode(0o700))?;
     }
     Ok(())
 }

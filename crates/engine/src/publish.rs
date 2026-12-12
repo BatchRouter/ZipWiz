@@ -278,10 +278,8 @@ pub(crate) fn publish_restore(
     directories: &[DirectoryAttrs],
 ) -> Result<()> {
     preflight_restore(root, files)?;
-    let mut restore = Restore {
-        preserve_existing_mtimes: true,
-        ..Restore::default()
-    };
+    let mut restore = Restore::default();
+    restore.preserve_existing_mtimes = true;
     restore.make_missing_dirs(root)?;
     for file in files {
         let target = root.join(&file.name);

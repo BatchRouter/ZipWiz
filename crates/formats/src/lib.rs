@@ -99,7 +99,7 @@ fn signature(archive: &Path) -> Result<Format> {
         file.seek(SeekFrom::Start(16 * 2048))?;
         let mut descriptors = Vec::new();
         (&mut file).take(16 * 2048).read_to_end(&mut descriptors)?;
-        if descriptors.chunks_exact(2048).any(|descriptor| {
+        if descriptors.as_chunks::<2048>().0.iter().any(|descriptor| {
             matches!(descriptor[0], 0 | 1 | 2 | 3 | 255) && &descriptor[1..7] == b"CD001\x01"
         }) {
             return Ok(Format::Vendor(vendor::Format::Iso));

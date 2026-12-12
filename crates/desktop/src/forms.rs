@@ -11,7 +11,8 @@ fn choose_archive(title: &str) -> Option<PathBuf> {
         .add_filter(
             "Common archives",
             &[
-                "zwz", "zip", "7z", "tar", "gz", "zst", "xz", "bz2", "lz4", "br", "rar",
+                "zwz", "zip", "7z", "rar", "tar", "gz", "gzip", "zst", "zstd", "xz", "bz2",
+                "bzip2", "tgz", "tbz", "tbz2", "txz", "tzst",
             ],
         )
         .add_filter("All files", &["*"])

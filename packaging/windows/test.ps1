@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory)] [string] $Version,
     [ValidateSet('x64', 'arm64')] [string] $Arch = 'x64',
-    [Parameter(Mandatory)] [string] $OutputDir
+    [Parameter(Mandatory)] [string] $OutputDir,
+    [switch] $VerifyInstalled
 )
 
 $ErrorActionPreference = 'Stop'
@@ -52,6 +53,76 @@ function Test-ShellBatch([string] $Portable) {
     }
 }
 
+function Test-InstalledPackage([string] $Setup) {
+    if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
+        throw 'Setup lifecycle checks require a fresh GitHub-hosted runner.'
+    }
+    $target = Join-Path $scratch.FullName 'Installed ZipWiz'
+    $uninstaller = Join-Path $target 'unins000.exe'
+    $classes = 'HKCU:\Software\Classes'
+    $association = "$classes\.zwz\OpenWithProgids"
+    $progId = 'BatchRouter.ZipWiz.Archive'
+    $hooks = @("$classes\*\shell\ZipWiz.Compress", "$classes\Directory\shell\ZipWiz.Compress")
+    $hooks += foreach ($extension in 'zwz', 'zip', '7z', 'rar', 'cab', 'iso', 'tar', 'tgz') {
+        "$classes\SystemFileAssociations\.$extension\shell\ZipWiz.Extract"
+    }
+    $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'ZipWiz.lnk'
+    function Get-UserPathState {
+        $registry = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment')
+        if ($null -eq $registry) { return @{Value = $null; Kind = $null} }
+        try {
+            $value = $registry.GetValue('Path', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+            $kind = if ($null -ne $value) { $registry.GetValueKind('Path') }
+            return @{Value = $value; Kind = $kind}
+        } finally {
+            $registry.Dispose()
+        }
+    }
+    function Remove-TestInstall {
+        if (Test-Path -LiteralPath $uninstaller) {
+            $process = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -WindowStyle Hidden -Wait -PassThru
+            if ($process.ExitCode -ne 0) { throw "ZipWiz uninstaller returned $($process.ExitCode)." }
+        }
+    }
+    $previous = Get-UserPathState
+    try {
+        foreach ($hook in ($hooks + "$classes\$progId")) {
+            if (Test-Path -LiteralPath $hook) { throw "A ZipWiz shell hook already exists at $hook." }
+        }
+        $process = Start-Process -FilePath $Setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$target`"" -WindowStyle Hidden -Wait -PassThru
+        if ($process.ExitCode -ne 0) { throw "ZipWiz setup returned $($process.ExitCode)." }
+        Test-Cli $target -Full
+        if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw 'Missing ZipWiz Start menu shortcut.' }
+        $installed = Get-UserPathState
+        if (($installed.Value -split ';') -notcontains $target) { throw 'Setup did not add its directory to the user PATH.' }
+        if ($null -ne $previous.Value -and $installed.Kind -ne $previous.Kind) { throw 'Setup changed the PATH registry type.' }
+        foreach ($hook in $hooks) {
+            $mode = (Get-ItemProperty -LiteralPath $hook -Name MultiSelectModel).MultiSelectModel
+            $command = (Get-Item -LiteralPath "$hook\command").GetValue('')
+            $action = if ($hook.EndsWith('.Compress')) { '--compress' } else { '--extract' }
+            if ($mode -ne 'Player' -or $command -ne "`"$target\zipwiz-shell.exe`" $action `"%1`"") {
+                throw "Unexpected Explorer registration at $hook."
+            }
+        }
+        if ($progId -notin (Get-Item -LiteralPath $association).GetValueNames()) { throw 'Setup omitted .zwz Open with registration.' }
+        $open = (Get-Item -LiteralPath "$classes\$progId\shell\open\command").GetValue('')
+        if ($open -ne "`"$target\zipwiz-desktop.exe`" `"%1`"") { throw 'Setup registered the wrong .zwz document handler.' }
+        Remove-TestInstall
+        for ($attempt = 0; $attempt -lt 50 -and (Test-Path -LiteralPath $target); $attempt++) { Start-Sleep -Milliseconds 100 }
+        foreach ($item in ($hooks + "$classes\$progId" + $shortcut + $target)) {
+            if (Test-Path -LiteralPath $item) { throw "Uninstall left a ZipWiz item at $item." }
+        }
+        if ((Test-Path -LiteralPath $association) -and $progId -in (Get-Item -LiteralPath $association).GetValueNames()) {
+            throw 'Uninstall left its .zwz handler registered.'
+        }
+        $removed = Get-UserPathState
+        if ($removed.Value -cne $previous.Value -or $removed.Kind -ne $previous.Kind) { throw 'Uninstall did not restore the existing user PATH.' }
+        Write-Output 'Verified installed ZipWiz binaries, Explorer registrations, PATH and uninstall on a fresh runner.'
+    } finally {
+        Remove-TestInstall
+    }
+}
+
 try {
     $cli = Join-Path $scratch.FullName 'cli'
     $portable = Join-Path $scratch.FullName 'portable'
@@ -71,6 +142,7 @@ try {
         $stream.Dispose()
     }
     Write-Output 'Verified both Windows portable packages and the grouped Explorer selection.'
+    if ($VerifyInstalled) { Test-InstalledPackage $setup }
 } finally {
     $scratch.Delete($true)
 }

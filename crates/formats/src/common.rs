@@ -32,8 +32,7 @@ impl Attributes {
         }
         let path = dest.join(member_path(&entry.name)?);
         if let Some(modified) = self.modified {
-            let modified = filetime::FileTime::from_system_time(modified);
-            filetime::set_file_mtime(&path, modified)
+            fs::set_times(&path, fs::FileTimes::new().set_modified(modified))
                 .with_context(|| format!("setting modification time for {:?}", entry.name))?;
         }
         #[cfg(unix)]
@@ -133,10 +132,10 @@ impl Action<'_> {
     }
 
     pub(crate) fn directory(self, entry: &Entry) -> Result<()> {
-        if let Self::Extract { dest, members } = self {
-            if selected(&entry.name, members) {
-                fs::create_dir_all(dest.join(member_path(&entry.name)?))?;
-            }
+        if let Self::Extract { dest, members } = self
+            && selected(&entry.name, members)
+        {
+            fs::create_dir_all(dest.join(member_path(&entry.name)?))?;
         }
         Ok(())
     }
@@ -171,7 +170,7 @@ impl Action<'_> {
 pub(crate) fn no_password(options: &Options) -> Result<()> {
     ensure!(
         options.password.is_none(),
-        "this archive format does not support passwords"
+        "this archive backend does not support passwords"
     );
     Ok(())
 }

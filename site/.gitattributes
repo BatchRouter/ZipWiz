@@ -1,0 +1,2 @@
+# Match the published checksum manifest on both Windows and Unix checkouts.
+research/lab/** text=auto eol=lf

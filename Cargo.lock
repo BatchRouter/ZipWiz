@@ -5489,7 +5489,6 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "bzip2",
- "filetime",
  "flate2",
  "getrandom 0.4.4",
  "lzma-rust2 0.26.1",

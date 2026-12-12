@@ -83,6 +83,18 @@ def check_native(cli, work, source):
     assert replaced_file.read_bytes() == replacement.read_bytes()
     same_metadata(source / "untouched.txt", replaced_file, check_mode=os.name == "posix")
 
+    merged = work / "merged"
+    existing = merged / "reports" / "new-name"
+    existing.mkdir(parents=True)
+    (existing / "keep.txt").write_bytes(b"existing directory member\n")
+    local_time = FIXTURE_TIME_NS + 80_000_000_000
+    os.utime(existing, ns=(local_time, local_time))
+    existing_time = existing.stat().st_mtime_ns
+    execute(cli, work, "extract", archive, merged, "--member", "reports/new-name/second.bin")
+    assert files(merged) == {"reports/new-name/keep.txt": b"existing directory member\n",
+                             "reports/new-name/second.bin": (source / "original/second.bin").read_bytes()}
+    assert existing.stat().st_mtime_ns == existing_time, "extract changed the existing directory's mtime"
+
     conflict = work / "conflict"
     (conflict / "reports").mkdir(parents=True)
     (conflict / "reports" / "untouched.txt").write_bytes(b"existing destination\n")
@@ -98,11 +110,11 @@ def snapshot_archive(path, cls):
     if cls == "zip":
         with zipfile.ZipFile(path) as archive:
             assert archive.testzip() is None
-            return {entry.filename: (entry.is_dir(), archive.read(entry), entry.date_time)
+            return {entry.filename: (entry.is_dir(), archive.read(entry), entry.date_time, entry.external_attr)
                     for entry in archive.infolist()}
     with tarfile.open(path, "r:*") as archive:
         return {entry.name: (entry.isdir(), b"" if entry.isdir() else archive.extractfile(entry).read(),
-                             entry.mtime)
+                             entry.mtime, entry.mode)
                 for entry in archive.getmembers()}
 
 

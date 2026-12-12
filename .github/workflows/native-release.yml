@@ -107,13 +107,13 @@ jobs:
           name: defender-${{ matrix.platform }}
           path: target/security/defender.json
           if-no-files-found: warn
-      - name: Verify protected Windows package contents
+      - name: Verify protected Windows portable and installed packages
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           python scripts/check-reader.py --cli "target/$env:ZW_TARGET/release/zipwiz.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & packaging/windows/test.ps1 -Version $env:ZW_VERSION -Arch $env:ZW_ARCH -OutputDir target/dist
+          & packaging/windows/test.ps1 -Version $env:ZW_VERSION -Arch $env:ZW_ARCH -OutputDir target/dist -VerifyInstalled
       - name: Package and verify Linux
         if: runner.os == 'Linux'
         run: |

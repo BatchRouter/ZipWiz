@@ -219,6 +219,8 @@ pub(crate) fn create_tar(
             root.set_entry_type(tar::EntryType::Directory);
             root.set_mode(0o755);
             root.set_size(0);
+            root.set_uid(0);
+            root.set_gid(0);
             root.set_path(".")?;
             root.set_cksum();
             builder.append(&root, io::empty())?;
@@ -232,6 +234,8 @@ pub(crate) fn create_tar(
             });
             let metadata = fs::metadata(&source.path)?;
             header.set_mode(common::source_mode(&metadata));
+            header.set_uid(0);
+            header.set_gid(0);
             header.set_mtime(
                 metadata
                     .modified()?
@@ -322,7 +326,7 @@ fn traverse_tar(reader: impl Read, action: Action<'_>, editing: bool) -> Result<
             .context("TAR padding length overflow")?;
     }
     ensure!(
-        tail_bytes >= 512 && tail_bytes % 512 == 0,
+        tail_bytes >= 512 && tail_bytes.is_multiple_of(512),
         "missing or truncated TAR end marker"
     );
     action.checked_selection(&catalog)?;
@@ -338,9 +342,13 @@ fn traverse_tar(reader: impl Read, action: Action<'_>, editing: bool) -> Result<
 fn check_edit_metadata(item: &mut tar::Entry<'_, impl Read>, directory: bool) -> Result<()> {
     let header = item.header();
     common::editable_mode(Some(header.mode()?), directory)?;
+    let bytes = header.as_bytes();
+    let absent = |field: &[u8]| field.iter().all(|byte| matches!(*byte, 0 | b' '));
+    let ordinary_uid = absent(&bytes[108..116]) || header.uid()? == 0;
+    let ordinary_gid = absent(&bytes[116..124]) || header.gid()? == 0;
     ensure!(
-        header.uid()? == 0
-            && header.gid()? == 0
+        ordinary_uid
+            && ordinary_gid
             && header.username_bytes().is_none_or(|value| value.is_empty())
             && header
                 .groupname_bytes()
@@ -428,10 +436,10 @@ fn stream_name(path: &Path, name: Option<Vec<u8>>, compression: Compression) -> 
         .context("stream filename is not UTF-8")?;
     let lower = basename.to_ascii_lowercase();
     for suffix in compression.suffixes() {
-        if let Some(stem) = lower.strip_suffix(suffix) {
-            if !stem.is_empty() {
-                return Ok(basename[..stem.len()].to_owned());
-            }
+        if let Some(stem) = lower.strip_suffix(suffix)
+            && !stem.is_empty()
+        {
+            return Ok(basename[..stem.len()].to_owned());
         }
     }
     Ok(format!("{basename}.out"))

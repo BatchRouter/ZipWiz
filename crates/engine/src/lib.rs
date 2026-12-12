@@ -4,7 +4,7 @@ mod estimate;
 mod paths;
 mod publish;
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 use std::collections::HashSet;
 use std::fs::{self, File, FileTimes};
 use std::io::{self, ErrorKind, Read};
@@ -182,10 +182,14 @@ fn stage_in(directory: &Path) -> Result<PrivateStage> {
 fn extraction_stage(root: &Path) -> Result<PrivateStage> {
     if let Some(parent) = root.parent() {
         let parent = nearest_directory(parent)?;
-        match stage_in(&parent) {
-            Ok(stage) => return Ok(stage),
-            Err(error) if !inspect(root)?.is_some_and(|meta| meta.is_dir()) => return Err(error),
-            Err(_) => {}
+        let metadata = inspect(root)?;
+        let can_stage_beside = stage_volume_matches(&parent, metadata.as_ref())?;
+        if can_stage_beside {
+            match stage_in(&parent) {
+                Ok(stage) => return Ok(stage),
+                Err(error) if !metadata.is_some_and(|meta| meta.is_dir()) => return Err(error),
+                Err(_) => {}
+            }
         }
     }
     let metadata = inspect(root)?.context("missing extraction destination")?;
@@ -197,6 +201,20 @@ fn extraction_stage(root: &Path) -> Result<PrivateStage> {
     let mut stage = stage_in(root)?;
     stage.parent_mtime = Some((root.to_path_buf(), modified));
     Ok(stage)
+}
+
+#[cfg(unix)]
+fn stage_volume_matches(parent: &Path, root: Option<&fs::Metadata>) -> Result<bool> {
+    use std::os::unix::fs::MetadataExt;
+    Ok(match root {
+        Some(root) => root.dev() == fs::metadata(parent)?.dev(),
+        None => true,
+    })
+}
+
+#[cfg(not(unix))]
+fn stage_volume_matches(_: &Path, _: Option<&fs::Metadata>) -> Result<bool> {
+    Ok(true)
 }
 
 fn check_sources(target: &Path, inputs: &[Source], target_exists: bool) -> Result<()> {
@@ -468,7 +486,9 @@ fn edit(
     validate_restore(&entries, &[], &files)?;
     changes(&path, &entries, &mut files, work.path())?;
     finish_sources(&mut files)?;
-    let replacement = work.path().join(basename);
+    let output_dir = work.path().join("output");
+    fs::create_dir(&output_dir)?;
+    let replacement = output_dir.join(basename);
     backend.create(&replacement, &files, &options)?;
     backend
         .test(&replacement, &options)

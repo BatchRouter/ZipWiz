@@ -48,7 +48,7 @@ def imported(entries, source_file: PurePosixPath, export: Path, keep: dict[str, 
         return
     content = entries[source_file]
     if extension in TEXT_EXTENSIONS:
-        original = content.decode("utf-8-sig")
+        original = content.decode("utf-8-sig").replace("\r\n", "\n")
         if PRIVATE_MARKERS.search(original):
             raise ValueError(f"Local-only path or network address in {source_file}")
         text = FRONTEND_WORKSPACE.sub("$WORKSPACE", original)
@@ -60,8 +60,7 @@ def imported(entries, source_file: PurePosixPath, export: Path, keep: dict[str, 
             )
         if relative.name in PAGES:
             text = label_benchmark(text)
-        if text != original:
-            content = text.encode("utf-8")
+        content = text.encode("utf-8")
     target = export.joinpath(*relative.parts)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(content)
@@ -119,11 +118,14 @@ def main():
             "Added a research label to the five rendered pages.",
             "Repointed links leaving the mirrored research tree to the pinned source repository.",
             "Normalized disposable frontend fixture workspace prefixes in the affected raw receipts.",
+            "Stored text as UTF-8 with LF line endings on every host.",
             "Omitted HTML templates and dotfiles.",
         ],
         "publishedSha256": manifest,
     }
-    (export / "SNAPSHOT.json").write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
+    (export / "SNAPSHOT.json").write_text(
+        json.dumps(provenance, indent=2) + "\n", encoding="utf-8", newline="\n",
+    )
     print(f"Imported {len(manifest)} research files at {SOURCE_REV}")
 
 

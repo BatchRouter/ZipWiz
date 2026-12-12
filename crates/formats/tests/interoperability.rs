@@ -240,7 +240,7 @@ fn independent_tools_optional() -> Result<()> {
             extract(
                 &archive,
                 dest.path(),
-                &[member.clone()],
+                std::slice::from_ref(member),
                 &Options::default(),
             )?;
             assert_eq!(fs::read(dest.path().join(member))?, source, "{format}");
@@ -264,7 +264,6 @@ fn independent_tools_optional() -> Result<()> {
 
 #[test]
 fn builtin_metadata_and_edit_admission() -> Result<()> {
-    use filetime::FileTime;
     use std::time::{Duration, SystemTime};
     use zipwiz_formats::editable_format;
 
@@ -280,8 +279,8 @@ fn builtin_metadata_and_edit_admission() -> Result<()> {
         fs::set_permissions(&source_dir, fs::Permissions::from_mode(0o750))?;
     }
     let mtime = SystemTime::UNIX_EPOCH + Duration::new(1_705_000_123, 123_456_700);
-    filetime::set_file_mtime(&payload, FileTime::from_system_time(mtime))?;
-    filetime::set_file_mtime(&source_dir, FileTime::from_system_time(mtime))?;
+    fs::set_times(&payload, fs::FileTimes::new().set_modified(mtime))?;
+    fs::set_times(&source_dir, fs::FileTimes::new().set_modified(mtime))?;
     let sources = [
         Source {
             path: source_dir,
@@ -364,7 +363,7 @@ fn foreign_edit_gate_rejects_archive_comments_and_gzip_wrapper_metadata() -> Res
     let scratch = tempfile::tempdir()?;
     let path = scratch.path().join("commented.zip");
     let mut zip = zip::ZipWriter::new(File::create(&path)?);
-    zip.set_comment("Retain this comment");
+    zip.set_comment("Retain this comment")?;
     zip.start_file("file.txt", zip::write::SimpleFileOptions::default())?;
     zip.write_all(b"fixture")?;
     zip.finish()?;

@@ -252,6 +252,7 @@ fn rejects_aliases_through_implicit_directories_and_unicode() {
             name: name.into(),
             size: 1,
             is_dir: false,
+            modified_unix_seconds: None,
         }
     }
     assert!(validate_entries(&[file("one/file"), file("ONE/other")]).is_err());

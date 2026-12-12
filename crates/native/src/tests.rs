@@ -398,7 +398,7 @@ fn metadata_survives_full_restore_and_is_separate_for_deduplicated_files() {
         UNIX_EPOCH + Duration::new(1_234_567_890, 123_456_700),
         UNIX_EPOCH + Duration::new(1_234_567_800, 432_100_000),
         UNIX_EPOCH + Duration::new(1_300_100_100, 0),
-        UNIX_EPOCH + Duration::new(1_500_100_100, 500_000_000),
+        UNIX_EPOCH - Duration::new(1, 500_000_000),
     ];
     #[cfg(unix)]
     let modes = [0o751, 0o750, 0o6754, 0o640];
@@ -412,6 +412,22 @@ fn metadata_survives_full_restore_and_is_separate_for_deduplicated_files() {
         fs::set_times_nofollow(&source.path, FileTimes::new().set_modified(stamp)).unwrap();
     }
     create(&archive, &sources, &options).unwrap();
+    let entries = list(&archive, &options).unwrap();
+    for (source, seconds) in sources
+        .iter()
+        .zip([1_234_567_890, 1_234_567_800, 1_300_100_100, -2])
+    {
+        let entry = entries
+            .iter()
+            .find(|entry| entry.name == source.name)
+            .unwrap();
+        assert_eq!(
+            entry.modified_unix_seconds,
+            Some(seconds),
+            "{}",
+            source.name
+        );
+    }
     let destination = root.path().join("out");
     fs::create_dir(&destination).unwrap();
     extract(&archive, &destination, &[], &options).unwrap();
@@ -453,6 +469,7 @@ fn classic_table_archives_still_list_and_restore() {
     let options = Options::default();
     let entries = list(&archive, &options).unwrap();
     assert_eq!((&entries[0].name[..], entries[0].size), ("hello.txt", 4));
+    assert_eq!(entries[0].modified_unix_seconds, None);
     let dest = root.path().join("dest");
     fs::create_dir(&dest).unwrap();
     extract(&archive, &dest, &[], &options).unwrap();

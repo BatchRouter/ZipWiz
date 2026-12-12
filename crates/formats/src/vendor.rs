@@ -465,6 +465,7 @@ fn parse_listing(text: &str, action: Action<'_>) -> Result<Vec<Listed>> {
             name: name.into(),
             size,
             is_dir,
+            modified_unix_seconds: None,
         };
         catalog.add(&entry)?;
         result.push(Listed {

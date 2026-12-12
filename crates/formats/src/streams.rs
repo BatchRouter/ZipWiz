@@ -283,18 +283,21 @@ fn traverse_tar(reader: impl Read, action: Action<'_>, editing: bool) -> Result<
             root_seen = true;
             continue;
         };
+        let name = name.to_owned();
+        let header_seconds = item.header().mtime()?;
+        let modified_unix_seconds = tar_modified_seconds(&mut item, header_seconds);
         let entry = Entry {
-            name: name.into(),
+            name,
             size: item.size(),
             is_dir,
+            modified_unix_seconds,
         };
         catalog.add(&entry)?;
         if editing {
             check_edit_metadata(&mut item, is_dir)?;
         }
         let attributes = Attributes {
-            modified: SystemTime::UNIX_EPOCH
-                .checked_add(Duration::from_secs(item.header().mtime()?)),
+            modified: SystemTime::UNIX_EPOCH.checked_add(Duration::from_secs(header_seconds)),
             mode: Some(item.header().mode()?),
         };
         if is_dir {
@@ -337,6 +340,39 @@ fn traverse_tar(reader: impl Read, action: Action<'_>, editing: bool) -> Result<
             .map(|(entry, attributes)| (entry, *attributes)),
     )?;
     Ok(entries)
+}
+
+fn tar_modified_seconds(item: &mut tar::Entry<'_, impl Read>, header_seconds: u64) -> Option<i64> {
+    let field = &item.header().as_old().mtime;
+    let mut seconds = if field[0] & 0x80 != 0 {
+        // The base-256 marker replaces the top bit of a signed 12-byte time.
+        let sign = if field[0] & 0x40 != 0 { 0xff } else { 0 };
+        let mut extended = [sign; 16];
+        extended[4..].copy_from_slice(field);
+        extended[4] = (extended[4] & 0x7f) | (sign & 0x80);
+        i64::try_from(i128::from_be_bytes(extended)).ok()
+    } else {
+        i64::try_from(header_seconds).ok()
+    };
+    if let Some(fields) = item.pax_extensions().ok()? {
+        for field in fields {
+            let field = field.ok()?;
+            if field.key_bytes() == b"mtime" {
+                seconds = pax_modified_seconds(field.value().ok()?);
+            }
+        }
+    }
+    seconds
+}
+
+fn pax_modified_seconds(value: &str) -> Option<i64> {
+    let (whole, fraction) = value.split_once('.').unwrap_or((value, "0"));
+    if fraction.is_empty() || !fraction.bytes().all(|digit| digit.is_ascii_digit()) {
+        return None;
+    }
+    let seconds = whole.parse::<i64>().ok()?;
+    let negative_fraction = whole.starts_with('-') && fraction.bytes().any(|digit| digit != b'0');
+    seconds.checked_sub(i64::from(negative_fraction))
 }
 
 fn check_edit_metadata(item: &mut tar::Entry<'_, impl Read>, directory: bool) -> Result<()> {
@@ -484,5 +520,6 @@ pub(crate) fn visit_stream(
         name,
         size,
         is_dir: false,
+        modified_unix_seconds: None,
     }])
 }

@@ -22,6 +22,17 @@ pub(crate) struct Attributes {
     pub(crate) mode: Option<u32>,
 }
 
+pub(crate) fn unix_seconds(time: SystemTime) -> Option<i64> {
+    let seconds = match time.duration_since(SystemTime::UNIX_EPOCH) {
+        Ok(duration) => i128::from(duration.as_secs()),
+        Err(error) => {
+            let duration = error.duration();
+            -i128::from(duration.as_secs()) - i128::from(duration.subsec_nanos() != 0)
+        }
+    };
+    i64::try_from(seconds).ok()
+}
+
 impl Attributes {
     pub(crate) fn apply(self, action: Action<'_>, entry: &Entry) -> Result<()> {
         let Action::Extract { dest, members } = action else {
@@ -234,6 +245,7 @@ pub(crate) fn check_sources(sources: &[Source]) -> Result<()> {
             name: source.name.clone(),
             size: source.size,
             is_dir: source.is_dir,
+            modified_unix_seconds: None,
         })?;
         let metadata = fs::symlink_metadata(&source.path)
             .with_context(|| format!("opening {}", source.path.display()))?;

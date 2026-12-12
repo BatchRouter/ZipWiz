@@ -73,7 +73,7 @@ pub(crate) fn create(path: &Path, sources: &[Source], options: &Options) -> Resu
     Ok(())
 }
 
-fn entry(item: &ArchiveEntry) -> Result<Option<Entry>> {
+fn member(item: &ArchiveEntry) -> Result<Option<(Entry, Attributes)>> {
     let kind = (item.windows_attributes >> 16) & 0o170000;
     let expected = if item.is_directory {
         0o040000
@@ -88,10 +88,15 @@ fn entry(item: &ArchiveEntry) -> Result<Option<Entry>> {
         item.name
     );
     Ok(
-        common::entry_name(&item.name, item.is_directory).map(|name| Entry {
-            name: name.into(),
-            size: item.size,
-            is_dir: item.is_directory,
+        common::entry_name(&item.name, item.is_directory).map(|name| {
+            let attributes = attributes(item);
+            let entry = Entry {
+                name: name.into(),
+                size: item.size,
+                is_dir: item.is_directory,
+                modified_unix_seconds: attributes.modified.and_then(common::unix_seconds),
+            };
+            (entry, attributes)
         }),
     )
 }
@@ -122,9 +127,9 @@ pub(crate) fn visit(path: &Path, options: &Options, action: Action<'_>) -> Resul
     let mut entries = Vec::new();
     let mut root_seen = false;
     for item in &reader.archive().files {
-        if let Some(entry) = entry(item)? {
+        if let Some((entry, attributes)) = member(item)? {
             catalog.add(&entry)?;
-            entries.push((entry, attributes(item)));
+            entries.push((entry, attributes));
         } else {
             ensure!(
                 !root_seen && item.size == 0,
@@ -140,11 +145,11 @@ pub(crate) fn visit(path: &Path, options: &Options, action: Action<'_>) -> Resul
     if !matches!(action, Action::List) {
         reader.for_each_entries(|item, data| {
             let write = || -> Result<()> {
-                if let Some(entry) = entry(item)?
+                if let Some((entry, attributes)) = member(item)?
                     && !entry.is_dir
                 {
                     action.content(&entry, data)?;
-                    attributes(item).apply(action, &entry)?;
+                    attributes.apply(action, &entry)?;
                 }
                 Ok(())
             };
@@ -168,9 +173,10 @@ pub(crate) fn editable(path: &Path, options: &Options) -> Result<()> {
     let mut catalog = Catalog::default();
     let mut encryption = None;
     for (index, item) in archive.files.iter().enumerate() {
-        let Some(entry) = entry(item)? else { continue };
+        let Some((entry, attrs)) = member(item)? else {
+            continue;
+        };
         catalog.add(&entry)?;
-        let attrs = attributes(item);
         common::editable_mode(attrs.mode, entry.is_dir)?;
         let allowed_dos = if attrs.mode.is_some() { 0x8031 } else { 0x0030 };
         ensure!(

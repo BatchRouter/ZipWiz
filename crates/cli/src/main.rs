@@ -40,7 +40,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(error) => {
-            let _ = writeln!(io::stderr().lock(), "zipwiz: {error:#}");
+            let _ = writeln!(io::stderr().lock(), "{}: {error:#}", env!("CARGO_BIN_NAME"));
             ExitCode::FAILURE
         }
     }

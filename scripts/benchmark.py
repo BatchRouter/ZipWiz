@@ -316,10 +316,13 @@ def bench(args, outputs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("zipwiz", "sevenzip", "tar", "fixtures", "manifest", "out"):
+    parser.add_argument("--zwz", "--zipwiz", dest="zipwiz", metavar="ZWZ", type=Path, required=True,
+                        help="shipped zwz executable or historic zipwiz benchmark binary")
+    for name in ("sevenzip", "tar", "fixtures", "manifest", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--build-label", required=True, help="published tag or explicit build identification")
-    parser.add_argument("--expect-zipwiz-sha256")
+    parser.add_argument("--expect-zwz-sha256", "--expect-zipwiz-sha256",
+                        dest="expect_zipwiz_sha256", metavar="SHA256")
     parser.add_argument("--core", type=int, default=2)
     parser.add_argument("--rounds", type=int, default=5)
     parser.add_argument("--timeout", type=int, default=60)

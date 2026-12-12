@@ -7,7 +7,7 @@ use std::time::{Duration, UNIX_EPOCH};
 use serde_json::Value;
 
 fn run(directory: &Path, args: &[&str], input: Option<&[u8]>) -> Output {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_zipwiz"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_zwz"))
         .current_dir(directory)
         .args(args)
         .stdin(if input.is_some() {
@@ -186,13 +186,36 @@ fn native_archive_workflow_and_selection() {
 }
 
 #[test]
-fn version_formats_estimate_and_zip_creation() {
+fn identifies_as_zwz_in_help_version_and_errors() {
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path();
+
+    let help = success(root, &["--help"]);
+    let help = String::from_utf8_lossy(&help.stdout);
+    assert!(help.contains("Usage: zwz "));
+    assert!(help.contains("zwz create photos.zwz Photos"));
+
+    let version = success(root, &["--version"]);
+    assert_eq!(
+        String::from_utf8_lossy(&version.stdout).trim_end(),
+        concat!("zwz ", env!("CARGO_PKG_VERSION"))
+    );
+
+    let parser_error = run(root, &["create"], None);
+    assert!(!parser_error.status.success());
+    assert!(String::from_utf8_lossy(&parser_error.stderr).contains("Usage: zwz create "));
+
+    let archive_error = run(root, &["list", "missing.zwz"], None);
+    assert!(!archive_error.status.success());
+    assert!(String::from_utf8_lossy(&archive_error.stderr).starts_with("zwz: "));
+}
+
+#[test]
+fn formats_estimate_and_zip_creation() {
     let scratch = tempfile::tempdir().unwrap();
     let root = scratch.path();
     fs::write(root.join("file.txt"), b"portable archive").unwrap();
 
-    let version = success(root, &["--version"]);
-    assert!(String::from_utf8_lossy(&version.stdout).starts_with("zipwiz "));
     let formats = json(root, &["formats", "--json"]);
     for extension in ["zwz", "zip"] {
         assert!(formats.as_array().unwrap().iter().any(|item| {

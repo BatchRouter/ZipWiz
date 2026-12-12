@@ -100,7 +100,9 @@ def compare(args):
         json_output(args.out, {
             "measured_zipwiz_sha256": candidate["binary_sha256"],
             "final_zipwiz_sha256": final_hash,
-            "final_zipwiz_version": version, "affinity_logical_cpu": args.core,
+            "final_zipwiz_version": version, "final_executable": final.name,
+            "identity_build_label": args.build_label,
+            "affinity_logical_cpu": args.core,
             "timeout_seconds_per_command": args.timeout,
             "measured_receipt_sha256": file_hash(args.measured_receipt),
             "fixture_manifest_sha256": file_hash(args.manifest), "cases": records,
@@ -113,9 +115,12 @@ def compare(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("final-zipwiz", "measured-receipt", "measured-host", "fixtures", "manifest", "out"):
+    parser.add_argument("--final-zwz", "--final-zipwiz", dest="final_zipwiz", metavar="ZWZ", type=Path,
+                        required=True, help="shipped zwz executable to compare")
+    for name in ("measured-receipt", "measured-host", "fixtures", "manifest", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--expect-final-sha256", required=True)
+    parser.add_argument("--build-label", required=True)
     parser.add_argument("--core", type=int, default=2)
     parser.add_argument("--timeout", type=int, default=180)
     args = parser.parse_args()

@@ -5,8 +5,8 @@ ZipWiz protects the exact bytes of an archive, including ZIP, TAR and native Zip
 ## Split and join
 
 ```text
-zipwiz split bundle.zwz bundle.parts.json --part-size 64MiB --parity
-zipwiz join bundle.parts.json restored.zwz
+zwz split bundle.zwz bundle.parts.json --part-size 64MiB --parity
+zwz join bundle.parts.json restored.zwz
 ```
 
 Split writes a JSON manifest and uniquely named data volumes beside it. With `--parity`, it adds one parity volume for each consecutive group of up to eight data volumes. Every group can reconstruct one missing, truncated or checksum-mismatched data volume using its verified parity volume. A shorter final part is zero-padded for the parity calculation and restored to its recorded length.
@@ -18,8 +18,8 @@ Without `--parity`, joining requires every data volume. A healthy set can join w
 ## Protect and repair
 
 ```text
-zipwiz protect bundle.zwz bundle.recovery --block-size 1MiB
-zipwiz repair damaged.zwz bundle.recovery restored.zwz
+zwz protect bundle.zwz bundle.recovery --block-size 1MiB
+zwz repair damaged.zwz bundle.recovery restored.zwz
 ```
 
 Protect records SHA-256 for each sequential fixed-size block and for the complete original archive. It writes one XOR parity block per group of up to eight, plus a checksummed manifest, into the recovery record. With large archives and full groups, the parity occupies one eighth of the protected bytes. A short final group can have higher overhead.
@@ -36,7 +36,7 @@ These checksums detect accidental damage. They are unkeyed, so a party that can 
 
 ## Reproduce both recoveries
 
-Run this PowerShell example with `zipwiz` on PATH. It creates a temporary archive, deletes one generated data volume and corrupts a separate copy of the source archive.
+Run this PowerShell example with `zwz` on PATH. It creates a temporary archive, deletes one generated data volume and corrupts a separate copy of the source archive.
 
 ```powershell
 $recoveryDemo = Join-Path ([System.IO.Path]::GetTempPath()) ("zipwiz-recovery-" + [guid]::NewGuid().ToString("N"))
@@ -50,16 +50,16 @@ $damaged = Join-Path $recoveryDemo "damaged.zwz"
 $repaired = Join-Path $recoveryDemo "repaired.zwz"
 
 [System.IO.File]::WriteAllText($payload, ("ZipWiz recovery example" * 1000))
-zipwiz create $original $payload
+zwz create $original $payload
 if ($LASTEXITCODE) { throw "Create failed" }
-zipwiz split $original $manifest --part-size 128 --parity
+zwz split $original $manifest --part-size 128 --parity
 if ($LASTEXITCODE) { throw "Split failed" }
 $firstPart = (Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json).manifest.parts[0].name
 Remove-Item -LiteralPath (Join-Path $recoveryDemo $firstPart)
-zipwiz join $manifest $joined
+zwz join $manifest $joined
 if ($LASTEXITCODE) { throw "Join failed" }
 
-zipwiz protect $original $recovery --block-size 128
+zwz protect $original $recovery --block-size 128
 if ($LASTEXITCODE) { throw "Protect failed" }
 Copy-Item -LiteralPath $original -Destination $damaged
 $damageFile = [System.IO.File]::Open($damaged, [System.IO.FileMode]::Open)
@@ -70,7 +70,7 @@ try {
 } finally {
     $damageFile.Dispose()
 }
-zipwiz repair $damaged $recovery $repaired
+zwz repair $damaged $recovery $repaired
 if ($LASTEXITCODE) { throw "Repair failed" }
 
 $expected = (Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash

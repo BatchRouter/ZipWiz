@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171122">
-  <meta name="description" content="Create, inspect, test, and extract archives with ZipWiz. Download the free desktop app or command-line tool for Windows, Linux, and macOS.">
+  <meta name="description" content="Browse archives in a compact file table and choose Quick, Standard, or Maximum compression. Get the free ZipWiz desktop app or CLI for Windows, Linux, and macOS.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ZipWiz">
   <meta property="og:title" content="ZipWiz — Open, inspect, and create archives">
@@ -51,10 +51,10 @@
   <main id="main" tabindex="-1">
     <section class="hero shell" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">Open the archive.<br><em>Find what you need.</em></h1>
+        <h1 id="hero-title">Browse and pack <em>your archives.</em></h1>
         <p class="intro">
-          Inspect a file before you unpack it. Extract the items you want or create an archive
-          of your own, then check that it restores.
+          See the files and folders inside an archive in a compact table. Use the toolbar to
+          add files, test the archive or extract the items you select.
         </p>
         <div class="actions">
           <a class="button primary" href="#download">Download ZipWiz</a>
@@ -63,46 +63,24 @@
         <p class="platform-note">Version 0.1.0 · Windows, macOS and Linux · Apache-2.0</p>
       </div>
 
-      <div class="archive-specimen" aria-label="Example ZipWiz archive">
-        <div class="specimen-header">
-          <span class="specimen-mark" aria-hidden="true"></span>
-          <div><strong>field-notes.zwz</strong><span>Example archive</span></div>
-        </div>
-        <div class="specimen-divider" aria-hidden="true"></div>
-        <ul class="specimen-contents">
-          <li><span>photos/</span><span>Folder</span></li>
-          <li><span>observations.csv</span><span>File</span></li>
-          <li><span>readme.txt</span><span>File</span></li>
-        </ul>
-        <div class="specimen-footer"><code>zipwiz list field-notes.zwz</code></div>
-      </div>
+      <figure class="screenshot archive-shot">
+        <img src="assets/zipwiz-desktop.png" width="1110" height="710" fetchpriority="high"
+             alt="ZipWiz on Windows, showing the folders and files in the sample archive Studio Archive.zwz.">
+        <figcaption>Archive browser on Windows <a href="assets/zipwiz-desktop.png" aria-label="View full size archive browser screenshot">View full size</a></figcaption>
+      </figure>
     </section>
 
     <section class="workspace" id="workspace" aria-labelledby="workspace-title">
-      <div class="shell">
-        <div class="section-title split">
-          <h2 id="workspace-title">From first look to verified restore</h2>
-          <p>Use the desktop for one archive at a time or the command line for scripts and repeatable jobs.</p>
+      <div class="shell workspace-layout">
+        <div class="workspace-copy">
+          <h2 id="workspace-title">Choose your compression effort</h2>
+          <p>Slide between three presets when you create an archive. The estimate shows payload size and codec time before you compress.</p>
         </div>
-        <div class="workflow-grid">
-          <article>
-            <h3>Browse</h3>
-            <p>Open an archive and inspect the paths and file sizes before choosing what to restore.</p>
-          </article>
-          <article>
-            <h3>Create</h3>
-            <p>Choose Quick, Standard or Maximum and estimate archive size and creation time before you compress.</p>
-          </article>
-          <article>
-            <h3>Test and extract</h3>
-            <p>Verify the archive, choose a destination and extract the whole archive or selected members.</p>
-          </article>
-        </div>
-        <figure class="screenshot workspace-shot">
-          <img src="assets/zipwiz-desktop.png" width="1110" height="710" loading="lazy" decoding="async"
-               alt="ZipWiz on Windows, showing the folders and files in the sample archive Studio Archive.zwz.">
-          <figcaption>ZipWiz archive browser on Windows with a sample archive.</figcaption>
-        </figure>
+        <dl class="presets">
+          <div><dt>Quick</dt><dd>Spend less time creating an archive.</dd></div>
+          <div><dt>Standard</dt><dd>Balance creation time and archive size.</dd></div>
+          <div><dt>Maximum</dt><dd>Allow more compression time for a potentially smaller archive.</dd></div>
+        </dl>
       </div>
     </section>
 

@@ -1,0 +1,40 @@
+phase,round,position,case,method,files,input_bytes,archive_bytes,pack_ns,restore_ns,archive_sha256,verified,status,error,program,format
+warmup,0,0,silesia-dickens,nanazip-zip-deflate5,1,10192446,3685084,1332967200,94688800,1821233b182aadc68af9f9c8e6fce9d638d587f80f690ca8ccd372452c3cca7e,1,measured,,NanaZip,zip
+warmup,0,1,silesia-dickens,lab/path-solid-zstd8,1,10192446,3308790,357678100,58906700,5c6a9b5c2fd94582e405b3272ca278f51fb8b108894f7ad1b2970179f3473798,1,measured,,ZipWiz lab,zwl
+warmup,0,2,silesia-dickens,bandizip8-zip-deflate5,1,10192446,3919046,227222400,65211600,c1f445d6d58960d70d982ae86211d55667e93918cd5fd89c7b5a05cd36a780cd,1,measured,,Bandizip,zip
+warmup,0,3,silesia-dickens,windows-bsdtar-zstd3,1,10192446,3675672,94578800,45659000,4e1f35707cb52c8405d22ac33e84a1340736a70c9334180cf68ba891f0a724c9,1,measured,,Windows bsdtar,tar.zst
+warmup,0,4,silesia-dickens,temurin-jar-deflate,1,10192446,3871764,965830200,310572000,5d86b6eb2bd4b4c02f2994f0f9b4ba2c58b07dc9307ddee23b545bcaebffefe0,1,measured,,JDK jar,jar
+warmup,0,5,silesia-dickens,7z-lzma2-5-solid,1,10192446,2831369,6232367900,124447000,93583eee95e41d4890810dc1880469e3fe7f2c35a970d844e30a543e600038c4,1,measured,,7-Zip,7z
+warmup,0,6,silesia-dickens,rar5-normal,1,10192446,3116667,2148706000,106106500,b2cb81ae77b1e9862fd554a139a7a11b5e179ce92f43e863c4029c3f4aad3bd5,1,measured,,WinRAR,rar
+warmup,0,7,silesia-dickens,lab/path-solid-zstd3,1,10192446,3663618,92157000,43977100,4b49154fa80691ac44bffa7d9f19d9e7586f91453f2e7ef10e76b42b32ccd777,1,measured,,ZipWiz lab,zwl
+warmup,0,8,silesia-dickens,nanazip-7z-lzma2-5-solid,1,10192446,2831369,5302640600,114363100,93583eee95e41d4890810dc1880469e3fe7f2c35a970d844e30a543e600038c4,1,measured,,NanaZip,7z
+warmup,0,9,silesia-dickens,7z-zip-deflate-5,1,10192446,3685084,1212240200,83134400,1821233b182aadc68af9f9c8e6fce9d638d587f80f690ca8ccd372452c3cca7e,1,measured,,7-Zip,zip
+warmup,0,10,silesia-dickens,bandizip8-7z-lzma2-5,1,10192446,2831393,5135648000,111950600,5a5ed236506147c07afbbff87c2857723de461ff980929ff0aa285041f2431cc,1,measured,,Bandizip,7z
+warmup,0,11,silesia-dickens,rar5-solid-best,1,10192446,3032331,2465056800,101761800,7d474788da401d109c2a2936868698736a65045f582631ebea1cbdce603b073e,1,measured,,WinRAR,rar
+warmup,0,12,silesia-dickens,windows-bsdtar-zstd9,1,10192446,3282673,340557700,41931100,308a2c95357bebfd4ee6d81b1d6f2af4685809924344b2c37417b8cdff86d6a8,1,measured,,Windows bsdtar,tar.zst
+measure,1,0,silesia-dickens,rar5-solid-best,1,10192446,3032331,2313477600,110128300,7d474788da401d109c2a2936868698736a65045f582631ebea1cbdce603b073e,1,measured,,WinRAR,rar
+measure,1,1,silesia-dickens,rar5-normal,1,10192446,3116667,1848190200,101632200,b2cb81ae77b1e9862fd554a139a7a11b5e179ce92f43e863c4029c3f4aad3bd5,1,measured,,WinRAR,rar
+measure,1,2,silesia-dickens,lab/path-solid-zstd3,1,10192446,3663618,87396200,43711500,4b49154fa80691ac44bffa7d9f19d9e7586f91453f2e7ef10e76b42b32ccd777,1,measured,,ZipWiz lab,zwl
+measure,1,3,silesia-dickens,bandizip8-7z-lzma2-5,1,10192446,2831393,4800071400,106882000,5a5ed236506147c07afbbff87c2857723de461ff980929ff0aa285041f2431cc,1,measured,,Bandizip,7z
+measure,1,4,silesia-dickens,temurin-jar-deflate,1,10192446,3871764,962276800,306382000,5d86b6eb2bd4b4c02f2994f0f9b4ba2c58b07dc9307ddee23b545bcaebffefe0,1,measured,,JDK jar,jar
+measure,1,5,silesia-dickens,lab/path-solid-zstd8,1,10192446,3308790,270221200,45460000,5c6a9b5c2fd94582e405b3272ca278f51fb8b108894f7ad1b2970179f3473798,1,measured,,ZipWiz lab,zwl
+measure,1,6,silesia-dickens,nanazip-zip-deflate5,1,10192446,3685084,1416140700,87652700,1821233b182aadc68af9f9c8e6fce9d638d587f80f690ca8ccd372452c3cca7e,1,measured,,NanaZip,zip
+measure,1,7,silesia-dickens,windows-bsdtar-zstd3,1,10192446,3675672,94101600,44026200,4e1f35707cb52c8405d22ac33e84a1340736a70c9334180cf68ba891f0a724c9,1,measured,,Windows bsdtar,tar.zst
+measure,1,8,silesia-dickens,nanazip-7z-lzma2-5-solid,1,10192446,2831369,5430506900,114716600,93583eee95e41d4890810dc1880469e3fe7f2c35a970d844e30a543e600038c4,1,measured,,NanaZip,7z
+measure,1,9,silesia-dickens,bandizip8-zip-deflate5,1,10192446,3919046,201991500,64415300,6e7cbfa9d11ad7e25197930722974276b2300d16de3e67f25fb6387db7efab56,1,measured,,Bandizip,zip
+measure,1,10,silesia-dickens,windows-bsdtar-zstd9,1,10192446,3282673,353344700,48532600,308a2c95357bebfd4ee6d81b1d6f2af4685809924344b2c37417b8cdff86d6a8,1,measured,,Windows bsdtar,tar.zst
+measure,1,11,silesia-dickens,7z-zip-deflate-5,1,10192446,3685084,1241682800,105743800,1821233b182aadc68af9f9c8e6fce9d638d587f80f690ca8ccd372452c3cca7e,1,measured,,7-Zip,zip
+measure,1,12,silesia-dickens,7z-lzma2-5-solid,1,10192446,2831369,5493367300,109305200,93583eee95e41d4890810dc1880469e3fe7f2c35a970d844e30a543e600038c4,1,measured,,7-Zip,7z
+measure,2,0,silesia-dickens,7z-zip-deflate-5,1,10192446,3685084,1255867300,85547100,1821233b182aadc68af9f9c8e6fce9d638d587f80f690ca8ccd372452c3cca7e,1,measured,,7-Zip,zip
+measure,2,1,silesia-dickens,bandizip8-7z-lzma2-5,1,10192446,2831393,5072597300,108814700,5a5ed236506147c07afbbff87c2857723de461ff980929ff0aa285041f2431cc,1,measured,,Bandizip,7z
+measure,2,2,silesia-dickens,lab/path-solid-zstd3,1,10192446,3663618,96675000,53738900,4b49154fa80691ac44bffa7d9f19d9e7586f91453f2e7ef10e76b42b32ccd777,1,measured,,ZipWiz lab,zwl
+measure,2,3,silesia-dickens,nanazip-zip-deflate5,1,10192446,3685084,1372714700,134427500,1821233b182aadc68af9f9c8e6fce9d638d587f80f690ca8ccd372452c3cca7e,1,measured,,NanaZip,zip
+measure,2,4,silesia-dickens,rar5-normal,1,10192446,3116667,2491311900,120571400,b2cb81ae77b1e9862fd554a139a7a11b5e179ce92f43e863c4029c3f4aad3bd5,1,measured,,WinRAR,rar
+measure,2,5,silesia-dickens,nanazip-7z-lzma2-5-solid,1,10192446,2831369,5477211200,107548400,93583eee95e41d4890810dc1880469e3fe7f2c35a970d844e30a543e600038c4,1,measured,,NanaZip,7z
+measure,2,6,silesia-dickens,lab/path-solid-zstd8,1,10192446,3308790,269181400,45679100,5c6a9b5c2fd94582e405b3272ca278f51fb8b108894f7ad1b2970179f3473798,1,measured,,ZipWiz lab,zwl
+measure,2,7,silesia-dickens,rar5-solid-best,1,10192446,3032331,2367956000,100462000,7d474788da401d109c2a2936868698736a65045f582631ebea1cbdce603b073e,1,measured,,WinRAR,rar
+measure,2,8,silesia-dickens,7z-lzma2-5-solid,1,10192446,2831369,5735544800,120601000,93583eee95e41d4890810dc1880469e3fe7f2c35a970d844e30a543e600038c4,1,measured,,7-Zip,7z
+measure,2,9,silesia-dickens,temurin-jar-deflate,1,10192446,3871764,969309100,346506100,5d86b6eb2bd4b4c02f2994f0f9b4ba2c58b07dc9307ddee23b545bcaebffefe0,1,measured,,JDK jar,jar
+measure,2,10,silesia-dickens,windows-bsdtar-zstd9,1,10192446,3282673,394121700,50024200,308a2c95357bebfd4ee6d81b1d6f2af4685809924344b2c37417b8cdff86d6a8,1,measured,,Windows bsdtar,tar.zst
+measure,2,11,silesia-dickens,bandizip8-zip-deflate5,1,10192446,3919046,208869400,86044200,b1b0ca20ee96234bfca232cf9c2bc6bf5cc39508089b36cd70417ee9bcd3de98,1,measured,,Bandizip,zip
+measure,2,12,silesia-dickens,windows-bsdtar-zstd3,1,10192446,3675672,127312200,63561800,4e1f35707cb52c8405d22ac33e84a1340736a70c9334180cf68ba891f0a724c9,1,measured,,Windows bsdtar,tar.zst

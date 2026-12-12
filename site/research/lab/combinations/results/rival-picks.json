@@ -1,0 +1,33 @@
+{
+  "high-entropy": [
+    "auto-sampled-v1",
+    "path-solid-zstd8"
+  ],
+  "numeric": [
+    "auto-sampled-v1"
+  ],
+  "ripgrep": [
+    "auto-sampled-v1",
+    "path-solid-zstd8"
+  ],
+  "silesia-dickens": [
+    "auto-sampled-v1",
+    "path-solid-zstd8"
+  ],
+  "silesia-samba": [
+    "auto-sampled-v1",
+    "file-zstd8"
+  ],
+  "silesia-sao": [
+    "auto-sampled-v1",
+    "file-zstd3-shuffle28"
+  ],
+  "tiny-structured": [
+    "auto-sampled-v1",
+    "path-256k-zstd8"
+  ],
+  "versions": [
+    "auto-sampled-v1",
+    "path-cdc64k-zstd3-raw-dedup"
+  ]
+}

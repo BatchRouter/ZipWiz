@@ -1,0 +1,196 @@
+use crate::common::{self, Action, Attributes, Catalog};
+use anyhow::{Result, ensure};
+use sevenz_rust2::{
+    ArchiveEntry, ArchiveReader, ArchiveWriter, Password,
+    encoder_options::{AesEncoderOptions, Lzma2Options},
+};
+use std::{
+    fs::File,
+    io::{self, BufReader, BufWriter},
+    path::Path,
+};
+use zipwiz_model::{Entry, Options, Source};
+
+fn encryption(password: &str) -> Result<AesEncoderOptions> {
+    let mut iv = [0; 16];
+    let mut salt = [0; 16];
+    getrandom::fill(&mut iv).map_err(|e| anyhow::anyhow!("7z IV generation failed: {e}"))?;
+    getrandom::fill(&mut salt).map_err(|e| anyhow::anyhow!("7z salt generation failed: {e}"))?;
+    Ok(AesEncoderOptions {
+        password: Password::from(password),
+        iv,
+        salt,
+        num_cycles_power: 19,
+    })
+}
+
+pub(crate) fn create(path: &Path, sources: &[Source], options: &Options) -> Result<()> {
+    let level = common::level(options, [1, 5, 7], 0, 9)?;
+    if let Some(password) = &options.password {
+        ensure!(!password.is_empty(), "7z password cannot be empty");
+    }
+    let mut writer = ArchiveWriter::new(BufWriter::new(File::create(path)?))?;
+    let capacity = match level {
+        0..=1 => 1 << 20,
+        2..=5 => 8 << 20,
+        _ => 16 << 20,
+    };
+    for source in sources {
+        let mut entry = ArchiveEntry::from_path(&source.path, source.name.clone());
+        entry.has_access_date = false;
+        entry.has_creation_date = false;
+        entry.windows_attributes &= !(0o7000 << 16);
+        if source.is_dir {
+            writer.push_archive_entry(entry, None::<io::Empty>)?;
+            continue;
+        }
+        let mut config = Lzma2Options::from_level(level as u32);
+        config.set_dictionary_size(source.size.min(capacity).max(4096) as u32);
+        let mut methods = Vec::new();
+        if let Some(password) = options.password.as_deref() {
+            methods.push(encryption(password)?.into());
+        }
+        methods.push(config.into());
+        writer.set_content_methods(methods);
+        let data = BufReader::new(File::open(&source.path)?);
+        let item = writer.push_archive_entry(entry, Some(data))?;
+        ensure!(
+            item.size == source.size,
+            "source size changed: {:?}",
+            source.path
+        );
+    }
+    if let Some(password) = options.password.as_deref() {
+        // Header encryption is based on the configured methods at finish time.
+        writer.set_content_methods(vec![
+            encryption(password)?.into(),
+            Lzma2Options::from_level(1).into(),
+        ]);
+        writer.set_encrypt_header(true);
+    }
+    use std::io::Write;
+    writer.finish()?.flush()?;
+    Ok(())
+}
+
+fn entry(item: &ArchiveEntry) -> Result<Option<Entry>> {
+    let kind = (item.windows_attributes >> 16) & 0o170000;
+    let expected = if item.is_directory {
+        0o040000
+    } else {
+        0o100000
+    };
+    ensure!(
+        !item.is_anti_item
+            && item.windows_attributes & 0x440 == 0
+            && (kind == 0 || kind == expected),
+        "unsupported 7z member type: {:?}",
+        item.name
+    );
+    Ok(
+        common::entry_name(&item.name, item.is_directory).map(|name| Entry {
+            name: name.into(),
+            size: item.size,
+            is_dir: item.is_directory,
+        }),
+    )
+}
+
+fn attributes(item: &ArchiveEntry) -> Attributes {
+    Attributes {
+        modified: item
+            .has_last_modified_date
+            .then(|| item.last_modified_date.into()),
+        mode: (item.windows_attributes & 0x8000 != 0).then_some(item.windows_attributes >> 16),
+    }
+}
+
+fn open(path: &Path, password: Option<&str>) -> Result<ArchiveReader<BufReader<File>>> {
+    let password = password.map(Password::from).unwrap_or_else(Password::empty);
+    let mut reader = ArchiveReader::new_with_memory_limit(
+        BufReader::new(File::open(path)?),
+        password,
+        256 * 1024,
+    )?;
+    reader.set_thread_count(1);
+    Ok(reader)
+}
+
+pub(crate) fn visit(path: &Path, options: &Options, action: Action<'_>) -> Result<Vec<Entry>> {
+    let mut reader = open(path, options.password.as_deref())?;
+    let mut catalog = Catalog::default();
+    let mut entries = Vec::new();
+    let mut root_seen = false;
+    for item in &reader.archive().files {
+        if let Some(entry) = entry(item)? {
+            catalog.add(&entry)?;
+            entries.push((entry, attributes(item)));
+        } else {
+            ensure!(
+                !root_seen && item.size == 0,
+                "duplicate or invalid 7z root directory"
+            );
+            root_seen = true;
+        }
+    }
+    action.checked_selection(&catalog)?;
+    for (entry, _) in entries.iter().filter(|(entry, _)| entry.is_dir) {
+        action.directory(entry)?;
+    }
+    if !matches!(action, Action::List) {
+        reader.for_each_entries(|item, data| {
+            let write = || -> Result<()> {
+                if let Some(entry) = entry(item)?
+                    && !entry.is_dir
+                {
+                    action.content(&entry, data)?;
+                    attributes(item).apply(action, &entry)?;
+                }
+                Ok(())
+            };
+            write().map_err(|error| sevenz_rust2::Error::from(io::Error::other(error)))?;
+            Ok(true)
+        })?;
+    }
+    common::apply_directories(
+        action,
+        entries
+            .iter()
+            .filter(|(entry, _)| entry.is_dir)
+            .map(|(entry, attrs)| (entry, *attrs)),
+    )?;
+    Ok(entries.into_iter().map(|(entry, _)| entry).collect())
+}
+
+pub(crate) fn editable(path: &Path, options: &Options) -> Result<()> {
+    let reader = open(path, options.password.as_deref())?;
+    let archive = reader.archive();
+    let mut catalog = Catalog::default();
+    let mut encryption = None;
+    for (index, item) in archive.files.iter().enumerate() {
+        let Some(entry) = entry(item)? else { continue };
+        catalog.add(&entry)?;
+        let attrs = attributes(item);
+        common::editable_mode(attrs.mode, entry.is_dir)?;
+        let allowed_dos = if attrs.mode.is_some() { 0x8031 } else { 0x0030 };
+        ensure!(
+            item.windows_attributes & 0xffff & !allowed_dos == 0
+                && !item.has_access_date
+                && !item.has_creation_date,
+            "7z access/creation timestamps or attributes cannot be preserved by editing"
+        );
+        if !entry.is_dir && item.has_stream {
+            common::add_protection(&mut encryption, archive.is_file_encrypted(index))?;
+        }
+    }
+    let header_encrypted = options.password.is_some() && open(path, None).is_err();
+    if encryption.is_none() && header_encrypted {
+        encryption = Some(true);
+    }
+    common::same_protection(encryption, options)?;
+    ensure!(
+        encryption.unwrap_or(false) == header_encrypted,
+        "7z editing cannot change the archive's filename encryption policy"
+    );
+    Ok(())
+}

@@ -1,0 +1,255 @@
+{
+  "affinity_logical_cpu": 4,
+  "case_order": [
+    "ripgrep",
+    "dwd-hamburg",
+    "high-entropy",
+    "numeric",
+    "silesia-dickens",
+    "silesia-samba",
+    "silesia-sao",
+    "tiny-structured",
+    "versions",
+    "zstd-releases",
+    "enwik8"
+  ],
+  "common_args": {
+    "rar_create": [
+      "-cfg-",
+      "-idq",
+      "-ma5",
+      "-mt1",
+      "-r",
+      "-ep1",
+      "-ed",
+      "-tsm1",
+      "-tsa-",
+      "-tsc-"
+    ],
+    "rar_extract": [
+      "-cfg-",
+      "-idq",
+      "-mt1",
+      "-o-"
+    ],
+    "sevenzip_create": [
+      "-mmt=1",
+      "-mtm=on",
+      "-mtc=off",
+      "-mta=off",
+      "-bd",
+      "-bb0"
+    ],
+    "sevenzip_extract": [
+      "-mmt=1",
+      "-bd",
+      "-bb0"
+    ]
+  },
+  "concurrent_benchmark_cpus_reported_at_start": [
+    2,
+    8
+  ],
+  "exe_sha256": {
+    "7za": "dd3757f31c97e33776f2590317d4fb12f2da075db3dbb1e3f94d0f2a01d84ffa",
+    "lab": "9544b34737bdcff2cfcbff9f8b6bbd024d759d4195e03d0fb8ef5543b2ef8701",
+    "rar": "f561764bc3e9ed208744321a89a819b562edeaf06e203c02a06976121fda1991"
+  },
+  "input_manifest_sha256": {
+    "manifest.json": [
+      "f79de16dc5df14c8f13b479d2cead701d09e81ef7d1f26cd3e8961367e72c510",
+      "3e474124123a20bd2a1d0187dda69b9448095160b8f4fe1a1de62b7d2fc1f7c3",
+      "2f2e2eb8a4348023763b3c6f10747f7b3541725f63704ed998dd41df89fa5270"
+    ]
+  },
+  "input_tree_sha256": {
+    "dwd-hamburg": "baba2f90f29d4be6df53580d3d0c548e2bedc1e7337b685d881fb1a2c0878f16",
+    "enwik8": "b3d7f4c189832158b07bc2e7459881397cc0f1017b42c23d2f29658dcaf562fe",
+    "high-entropy": "9d7293cc49ee4478e3f79d6d943f7ce6940637ddd3151346b099b290d26c191f",
+    "numeric": "87c1f31bd569c1f079d3c39f45a6543dbff82346467c3b9e69c6f6f77d598900",
+    "ripgrep": "a4774eb2b25cf8c57dcbfdde2afd5a249fcdaa0146d47f12fbd024455f3968dd",
+    "silesia-dickens": "c789507353c709ae8a97f1d099944d2f7b0b47f66edd5b4d085a51f4fe2568a6",
+    "silesia-samba": "17b015bbf6977f9a53db21be79f17adf544725be4e4ad403b5588a6f8649fb7d",
+    "silesia-sao": "6129eb2032063860a9d3d53262c4e27acae95992b9f4b4ea8e4c4a87b812dcfc",
+    "tiny-structured": "e71c6da7683d0f9472414cb7f1d75ec244aad2e0bfa258077bb6216cc2332638",
+    "versions": "eed5fa2a5ede0209eb0efc6966a0f2f631cdeff69de4bb266947f744356d7038",
+    "zstd-releases": "f50ac649c397becc5ea839d8d22ee31f072c97bd34567dd4cbeca0e6d05c22d4"
+  },
+  "logical_cpu_count": 12,
+  "methods": {
+    "dwd-hamburg": [
+      "rar5-fast",
+      "rar5-normal",
+      "rar5-solid-best",
+      "7z-lzma2-5",
+      "7z-zip-deflate5",
+      "lab/path-solid-zstd3"
+    ],
+    "enwik8": [
+      "rar5-fast",
+      "rar5-normal",
+      "rar5-solid-best",
+      "7z-lzma2-5",
+      "7z-zip-deflate5",
+      "lab/path-solid-zstd3"
+    ],
+    "high-entropy": [
+      "rar5-fast",
+      "rar5-normal",
+      "rar5-solid-best",
+      "7z-lzma2-5",
+      "7z-zip-deflate5",
+      "lab/path-solid-zstd3"
+    ],
+    "numeric": [
+      "rar5-fast",
+      "rar5-normal",
+      "rar5-solid-best",
+      "7z-lzma2-5",
+      "7z-zip-deflate5",
+      "lab/path-solid-zstd3"
+    ],
+    "ripgrep": [
+      "rar5-fast",
+      "rar5-normal",
+      "rar5-solid-best",
+      "7z-lzma2-5",
+      "7z-zip-deflate5",
+      "lab/path-solid-zstd3"
+    ],
+    "silesia-dickens": [
+      "rar5-fast",
+      "rar5-normal",
+      "rar5-solid-best",
+      "7z-lzma2-5",
+      "7z-zip-deflate5",
+      "lab/path-solid-zstd3"
+    ],
+    "silesia-samba": [
+      "rar5-fast",
+      "rar5-normal",
+      "rar5-solid-best",
+      "7z-lzma2-5",
+      "7z-zip-deflate5",
+      "lab/path-solid-zstd3"
+    ],
+    "silesia-sao": [
+      "rar5-fast",
+      "rar5-normal",
+      "rar5-solid-best",
+      "7z-lzma2-5",
+      "7z-zip-deflate5",
+      "lab/path-solid-zstd3"
+    ],
+    "tiny-structured": [
+      "rar5-fast",
+      "rar5-normal",
+      "rar5-solid-best",
+      "7z-lzma2-5",
+      "7z-zip-deflate5",
+      "lab/path-solid-zstd3"
+    ],
+    "versions": [
+      "rar5-fast",
+      "rar5-normal",
+      "rar5-solid-best",
+      "7z-lzma2-5",
+      "7z-zip-deflate5",
+      "lab/path-solid-zstd3"
+    ],
+    "zstd-releases": [
+      "rar5-fast",
+      "rar5-normal",
+      "rar5-solid-best",
+      "7z-lzma2-5",
+      "7z-zip-deflate5",
+      "lab/path-solid-zstd3"
+    ]
+  },
+  "os": "Windows-11-10.0.26200-SP0",
+  "phase_labels": {
+    "measurement": "measure",
+    "warmup": "warmup"
+  },
+  "processor": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "profiles": {
+    "7z-lzma2-5": {
+      "args": [
+        "-t7z",
+        "-m0=LZMA2",
+        "-mx=5",
+        "-ms=on"
+      ],
+      "format": "7z",
+      "tool": "sevenzip"
+    },
+    "7z-zip-deflate5": {
+      "args": [
+        "-tzip",
+        "-m0=Deflate",
+        "-mx=5"
+      ],
+      "format": "ZIP",
+      "tool": "sevenzip"
+    },
+    "lab/path-solid-zstd3": {
+      "args": [
+        "path-solid-zstd3"
+      ],
+      "format": "ZWLAB",
+      "tool": "lab"
+    },
+    "rar5-fast": {
+      "args": [
+        "-m1"
+      ],
+      "format": "RAR5",
+      "tool": "rar"
+    },
+    "rar5-normal": {
+      "args": [
+        "-m3"
+      ],
+      "format": "RAR5",
+      "tool": "rar"
+    },
+    "rar5-solid-best": {
+      "args": [
+        "-m5",
+        "-s",
+        "-md32m"
+      ],
+      "format": "RAR5",
+      "tool": "rar"
+    }
+  },
+  "psutil": "7.2.2",
+  "python": "3.12.10",
+  "rounds": 2,
+  "seed": 7232606,
+  "started_utc": "2026-12-12T20:50:19.596884+00:00",
+  "tool_versions": {
+    "lab": "frozen ZipWiz matrix binary",
+    "rar": "7.23.0 x64 trial",
+    "sevenzip": "7-Zip (a) 26.06 x64"
+  },
+  "warmups": 1,
+  "winrar_package": {
+    "authenticode": {
+      "installer": {
+        "signer": "CN=win.rar GmbH, O=win.rar GmbH, L=Berlin, S=Berlin, C=DE, SERIALNUMBER=HRB 109885, OID.2.5.4.15=Private Organization, OID.1.3.6.1.4.1.311.60.2.1.1=Charlottenburg, OID.1.3.6.1.4.1.311.60.2.1.2=Berlin, OID.1.3.6.1.4.1.311.60.2.1.3=DE",
+        "status": "Valid",
+        "thumbprint": "729AE1F8B489DE176CC099FF49937F85F9E412F7"
+      },
+      "rar": {
+        "signer": "CN=win.rar GmbH, O=win.rar GmbH, L=Berlin, S=Berlin, C=DE, SERIALNUMBER=HRB 109885, OID.2.5.4.15=Private Organization, OID.1.3.6.1.4.1.311.60.2.1.1=Charlottenburg, OID.1.3.6.1.4.1.311.60.2.1.2=Berlin, OID.1.3.6.1.4.1.311.60.2.1.3=DE",
+        "status": "Valid",
+        "thumbprint": "729AE1F8B489DE176CC099FF49937F85F9E412F7"
+      }
+    },
+    "bundled_license_sha256": "9fc8aa33ccafa04c1ce4c0a61047b341297d720adab1b77f67b5fe59f43bb59f",
+    "installer_sha256": "8ff0daf3ed564cc743c0e23ff2e253997ffc74460f9673f0b6dd037b2db4ce7b",
+    "license": "https://www.rarlab.com/license.htm",
+    "url": "https://www.rarlab.com/rar/winrar-x64-723.exe"
+  }
+}

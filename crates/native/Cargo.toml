@@ -1,0 +1,19 @@
+[package]
+name = "zipwiz-native"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+age = { version = "0.12.1", default-features = false }
+anyhow = "1"
+blake3 = "1.8"
+liblzma = { version = "0.4.9", default-features = false, features = ["static"] }
+tempfile = "3"
+unicode-normalization = "0.1"
+zipwiz-model = { path = "../model" }
+zipwiz-numeric = { path = "../numeric" }
+zstd = { version = "0.14", default-features = false }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

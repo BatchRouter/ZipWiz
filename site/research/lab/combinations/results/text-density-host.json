@@ -1,0 +1,255 @@
+{
+  "lane": "Text density pilot",
+  "started_utc": "2026-12-12T21:28:40.385745+00:00",
+  "finished_utc": "2026-12-12T21:30:02.557451+00:00",
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "python": "3.12.10",
+  "psutil": "7.2.2",
+  "affinity_logical_cpu": 10,
+  "scratch_volume": "C:",
+  "seed": 180812,
+  "timed_rounds": 2,
+  "unscored_warmups": 1,
+  "timeout_seconds": 180,
+  "expected_case_methods": {
+    "silesia-dickens": [
+      "7z-lzma2-9-text",
+      "7z-ppmd-text-mem16m-order6",
+      "7z-ppmd-text-mem128m-order12",
+      "text-case-ppmd-mem128m-order12",
+      "text-words2048-ppmd-mem128m-order12"
+    ],
+    "enwik8-prefix": [
+      "7z-lzma2-9-text",
+      "7z-ppmd-text-mem16m-order6",
+      "7z-ppmd-text-mem128m-order12",
+      "text-case-ppmd-mem128m-order12",
+      "text-words2048-ppmd-mem128m-order12"
+    ]
+  },
+  "expected_rows": 30,
+  "verified_rows": 30,
+  "runner_sha256": "f8d4dfcd5221ce2a39eb0919608accc14a37127e7349461e7a975b98e7795160",
+  "fixture_manifests": {
+    "fixtures.json": "f79de16dc5df14c8f13b479d2cead701d09e81ef7d1f26cd3e8961367e72c510",
+    "scale-fixtures.json": "2f2e2eb8a4348023763b3c6f10747f7b3541725f63704ed998dd41df89fa5270"
+  },
+  "cases": {
+    "silesia-dickens": {
+      "file_count": 1,
+      "raw_bytes": 10192446,
+      "path_order_tree_sha256": "c789507353c709ae8a97f1d099944d2f7b0b47f66edd5b4d085a51f4fe2568a6"
+    },
+    "enwik8-prefix": {
+      "file_count": 1,
+      "raw_bytes": 4194304,
+      "file_sha256": "5ba647fec2ba51b0383cbe7147e15a478d85613245b7131c41764dbdd5062f77",
+      "path_order_tree_sha256": "de7dfe84124403a41f8eb5bb81efc7006a56e2a4f4868e3bb445f66e70386e0e",
+      "derivation": {
+        "parent_relative_path": "enwik8",
+        "parent_bytes": 100000000,
+        "parent_sha256": "2b49720ec4d78c3c9fabaee6e4179a5e997302b3a70029f30f2d582218c024a8",
+        "offset": 0,
+        "length": 4194304
+      }
+    }
+  },
+  "tools": {
+    "sevenzip": {
+      "program": "7-Zip",
+      "version": "26.06 x64 (7za)",
+      "executable_sha256": "dd3757f31c97e33776f2590317d4fb12f2da075db3dbb1e3f94d0f2a01d84ffa"
+    },
+    "rust_7z": {
+      "program": "Rust text layout + 7-Zip",
+      "version": "text-density 0.1.0",
+      "executable_sha256": "8c68d198905367159a3e3143f05a2054bf5919a662033268c45d70c900a9a390",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-pc-windows-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+      "build_profile": "release",
+      "source_sha256": "8ee3a783a38b67c42504a689792b40b249b8dd0ad35efaa139593ad6be463899",
+      "external_7za_sha256": "dd3757f31c97e33776f2590317d4fb12f2da075db3dbb1e3f94d0f2a01d84ffa"
+    }
+  },
+  "profiles": {
+    "7z-lzma2-9-text": {
+      "tool": "sevenzip",
+      "extension": "7z",
+      "layout": null,
+      "create": [
+        "7za",
+        "a",
+        "-t7z",
+        "-m0=LZMA2",
+        "-mx=9",
+        "-mmt=1",
+        "-ms=off",
+        "-mtm=off",
+        "-mta=off",
+        "-mtc=off",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "extract": [
+        "7za",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{destination}",
+        "{archive}"
+      ]
+    },
+    "7z-ppmd-text-mem16m-order6": {
+      "tool": "sevenzip",
+      "extension": "7z",
+      "layout": null,
+      "create": [
+        "7za",
+        "a",
+        "-t7z",
+        "-m0=PPMd:mem=16m:o=6",
+        "-mx=5",
+        "-mmt=1",
+        "-ms=off",
+        "-mtm=off",
+        "-mta=off",
+        "-mtc=off",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "extract": [
+        "7za",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{destination}",
+        "{archive}"
+      ]
+    },
+    "7z-ppmd-text-mem128m-order12": {
+      "tool": "sevenzip",
+      "extension": "7z",
+      "layout": null,
+      "create": [
+        "7za",
+        "a",
+        "-t7z",
+        "-m0=PPMd:mem=128m:o=12",
+        "-mx=5",
+        "-mmt=1",
+        "-ms=off",
+        "-mtm=off",
+        "-mta=off",
+        "-mtc=off",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "extract": [
+        "7za",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{destination}",
+        "{archive}"
+      ]
+    },
+    "text-case-ppmd-mem128m-order12": {
+      "tool": "rust_7z",
+      "extension": "7z",
+      "layout": "case",
+      "create": [
+        "7za",
+        "a",
+        "-t7z",
+        "-m0=PPMd:mem=128m:o=12",
+        "-mx=5",
+        "-mmt=1",
+        "-ms=off",
+        "-mtm=off",
+        "-mta=off",
+        "-mtc=off",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "extract": [
+        "7za",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{destination}",
+        "{archive}"
+      ],
+      "preprocess": [
+        "text-density",
+        "encode",
+        "case",
+        "{source_file}",
+        "{staging}"
+      ],
+      "inverse": [
+        "text-density",
+        "decode",
+        "{extracted}",
+        "{restore_root}"
+      ]
+    },
+    "text-words2048-ppmd-mem128m-order12": {
+      "tool": "rust_7z",
+      "extension": "7z",
+      "layout": "words",
+      "create": [
+        "7za",
+        "a",
+        "-t7z",
+        "-m0=PPMd:mem=128m:o=12",
+        "-mx=5",
+        "-mmt=1",
+        "-ms=off",
+        "-mtm=off",
+        "-mta=off",
+        "-mtc=off",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "extract": [
+        "7za",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{destination}",
+        "{archive}"
+      ],
+      "preprocess": [
+        "text-density",
+        "encode",
+        "words",
+        "{source_file}",
+        "{staging}"
+      ],
+      "inverse": [
+        "text-density",
+        "decode",
+        "{extracted}",
+        "{restore_root}"
+      ]
+    }
+  },
+  "method": "fresh scratch, inherited pin, native process wall time; Rust layout and inverse included",
+  "verification": "complete 7z output size; verify signature and exact restored filename, size and SHA-256",
+  "file_metadata": "7z timestamp fields disabled for all profiles; verify names and contents"
+}

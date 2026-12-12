@@ -1,0 +1,1270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Compression software catalog · ZipWiz</title>
+<style>
+:root {
+  --bg: #f5f4ee;
+  --surface: #fffffc;
+  --text: #202a25;
+  --muted: #526059;
+  --line: #d7dcd4;
+  --strong-line: #b7c1b9;
+  --accent: #185941;
+  --tint: #e5eee7;
+  --mono: ui-monospace, "Cascadia Code", Menlo, monospace;
+  color: var(--text);
+  background: var(--bg);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+a { color: var(--accent); text-underline-offset: .17em; }
+button, select, input { font: inherit; }
+:focus-visible { outline: 3px solid #126746; outline-offset: 3px; }
+.skip { position: absolute; z-index: 20; left: 1rem; top: -4rem; padding: .5rem 1rem; background: var(--surface); }
+.skip:focus { top: 1rem; }
+main { width: min(94%, 85rem); margin: 0 auto; padding: 2rem 0 3rem; }
+h1, h2, h3, p, ul, dl { margin: 0; }
+h1 { font-size: clamp(2.15rem, 5vw, 4rem); line-height: 1.04; letter-spacing: -.062em; }
+h2 { font-size: 1.48rem; line-height: 1.2; letter-spacing: -.038em; }
+h3 { font-size: 1.18rem; line-height: 1.2; letter-spacing: -.028em; }
+.masthead { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem 2rem; margin-bottom: 1.55rem; }
+.eyebrow { color: var(--accent); margin: 0 0 .4rem; font-size: .79rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.lead { margin-top: .6rem; color: var(--muted); }
+.jump, .reset { padding: .5rem .76rem; border: 1px solid var(--strong-line); border-radius: .45rem; font-weight: 650; color: var(--accent); text-decoration: none; background: var(--surface); white-space: nowrap; }
+.jump:hover, .reset:hover { background: var(--tint); }
+.nav { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .25rem; }
+.panel, .card { min-width: 0; border: 1px solid var(--line); border-radius: .85rem; background: var(--surface); }
+.overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin-bottom: .85rem; }
+.stat { min-width: 0; padding: .85rem 1.05rem; }
+.stat dt { font-weight: 700; font-size: .83rem; color: var(--muted); }
+.stat dd { margin: 0; line-height: 1.25; }
+.stat .count { color: var(--accent); font-size: 1.65rem; font-weight: 750; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.stat .note { margin-top: .16rem; font-size: .79rem; color: var(--muted); }
+.filters { display: grid; grid-template-columns: minmax(12rem, 1.6fr) repeat(3, minmax(8rem, 1fr)) auto; gap: .7rem; align-items: end; padding: .85rem 1.02rem; }
+.field { display: grid; gap: .25rem; min-width: 0; }
+.field span { color: var(--muted); font-size: .82rem; font-weight: 700; }
+select, input[type="search"] { width: 100%; min-width: 0; height: 2.6rem; padding: .36rem .55rem; border: 1px solid var(--strong-line); border-radius: .4rem; background: var(--surface); color: var(--text); font-size: .9rem; }
+.reset { min-height: 2.6rem; font-size: .86rem; cursor: pointer; }
+.methodology { padding: .8rem 1.02rem; margin: .85rem 0; }
+.methodology summary, .program-details summary { color: var(--accent); font-weight: 690; cursor: pointer; }
+.method-content { max-width: 90ch; font-size: .9rem; color: var(--muted); }
+.method-content p { margin-top: .52rem; }
+.method-content h2 { font-size: 1.06rem; margin-top: .9rem; color: var(--text); }
+.sources { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; margin: .55rem 0; }
+.sources li { border-top: 1px solid var(--line); padding-top: .45rem; }
+.sources p { margin: .18rem 0; }
+.source-links { display: flex; gap: .25rem .65rem; flex-wrap: wrap; }
+.probe-list { padding-left: 1.2rem; margin-top: .35rem; }
+.probe-list p { margin-top: 0; }
+#catalog { scroll-margin-top: 1rem; }
+.list-count { color: var(--muted); margin: .85rem .12rem .65rem; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.empty { padding: 1rem; color: var(--muted); }
+.software-group { margin: 1.15rem 0 1.45rem; }
+.software-group h2 { margin: 0 0 .7rem .12rem; }
+.card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .72rem; }
+.card { display: flex; flex-direction: column; padding: .8rem .87rem .7rem; overflow-wrap: anywhere; }
+.card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: .35rem .65rem; }
+.badges { display: flex; flex-wrap: wrap; align-items: center; gap: .22rem .4rem; }
+.status, .priority { padding: .12rem .38rem; border-radius: .3rem; font-size: .74rem; font-weight: 690; line-height: 1.4; }
+.status.direct { color: #174e38; background: #e5eee7; }
+.status.extract { color: #254a62; background: #e5edf3; }
+.status.shell { color: #3e4660; background: #e9ebf4; }
+.status.probe { color: #60491c; background: #f3ead4; }
+.status.unmeasured { color: #405047; background: #eceee9; }
+.priority { color: var(--muted); border: 1px solid var(--line); }
+.descriptor { color: var(--muted); font-size: .8rem; margin-top: .4rem; }
+.formats, .distribution, .coverage-note { font-size: .86rem; margin-top: .38rem; }
+.distribution, .coverage-note { color: var(--muted); }
+.result-meta { font-size: .77rem; color: var(--muted); margin-top: .38rem; }
+.card-links { display: flex; flex-wrap: wrap; gap: .2rem .75rem; list-style: none; padding: .48rem 0 0; font-size: .83rem; }
+.measurement-link { font-weight: 700; }
+.program-details { border-top: 1px solid var(--line); margin-top: .62rem; padding-top: .4rem; font-size: .8rem; color: var(--muted); }
+.program-details p { margin-top: .35rem; }
+.evidence { margin-top: .35rem; }
+.evidence > div + div { margin-top: .3rem; }
+.evidence dt { font-weight: 720; color: var(--text); }
+.evidence dd { margin: 0; }
+.evidence ul { padding-left: 1.2rem; }
+code { font-family: var(--mono); }
+.footer { margin-top: 1.2rem; padding-top: .7rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
+@media (max-width: 64rem) {
+  .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reset { justify-self: start; }
+}
+@media (max-width: 40rem) {
+  main { width: calc(100% - 1.5rem); padding-top: 1.25rem; }
+  .masthead { display: block; }
+  .nav { margin-top: .65rem; }
+  .card-grid, .sources { grid-template-columns: minmax(0, 1fr); }
+  .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .stat, .filters { padding: .65rem .72rem; }
+  .stat:last-child { grid-column: 1 / -1; }
+  .filters .field:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 22rem) {
+  .filters { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body><aside aria-label="Research snapshot" style="padding:.65rem 1rem;margin:0;background:#ede5ff;color:#271447;text-align:center;overflow-wrap:anywhere;font:600 .85rem/1.5 system-ui">CoreWiz research snapshot · Experimental lab and measured stock tools · <a style="color:#351968" href="../../">Research overview</a></aside>
+<a class="skip" href="#catalog">Skip to software list</a>
+<main>
+  <header class="masthead">
+    <div>
+      <p class="eyebrow">ZipWiz research</p>
+      <h1>Compression software</h1>
+      <p class="lead">Browse published programs and see which ones have benchmark results.</p>
+    </div>
+    <nav class="nav" aria-label="ZipWiz research">
+      <a class="jump" href="benchmarks.html">Benchmark dashboard</a>
+      <a class="jump" href="README.md">Study</a>
+    </nav>
+  </header>
+
+  <dl class="overview" aria-label="Catalog coverage">
+    <div class="panel stat">
+      <dt>Priority programs with direct results</dt>
+      <dd class="count">30 / 34</dd>
+      <dd class="note">2 extraction-only · 1 shell-engine · 3 unmeasured</dd>
+    </div>
+    <div class="panel stat">
+      <dt>All programs with direct results</dt>
+      <dd class="count">52 / 74</dd>
+      <dd class="note">2 extraction-only · 1 shell-engine · 21 unmeasured</dd>
+    </div>
+    <div class="panel stat">
+      <dt>Catalog snapshot</dt>
+      <dd class="count"><time datetime="2026-12-12">2026-12-12</time></dd>
+      <dd class="note"><a href="software-catalog.json">Catalog data (JSON)</a></dd>
+    </div>
+  </dl>
+
+  <form class="panel filters" id="filters" aria-label="Filter software" hidden>
+    <label class="field"><span>Search software</span><input id="query" type="search" placeholder="Name, format or platform" autocomplete="off"></label>
+    <label class="field"><span>Catalog scope</span><select id="scope"><option value="priority">Priority programs</option><option value="all">All programs</option></select></label>
+    <label class="field"><span>Benchmark coverage</span><select id="coverage"><option value="">All coverage</option><option value="measured">Any measured evidence</option><option value="direct">Direct round trips</option><option value="extract">Extraction-only results</option><option value="shell">Shell engine measured</option><option value="unmeasured">Unmeasured</option></select></label>
+    <label class="field"><span>Category</span><select id="group"><option value="">All categories</option><option value="os-integrated">OS and shell integration</option><option value="desktop-archive">Desktop archive products</option><option value="archive-cli">Command-line archive tools</option><option value="stream-cli">Stream compressors and recompressors</option><option value="specialized">Specialized compressors, image builders and backups</option></select></label>
+    <button class="reset" type="reset">Reset filters</button>
+  </form>
+
+  <details class="panel methodology">
+    <summary>Sources and how coverage is counted</summary>
+    <div class="method-content">
+      <p>The priority set includes bundled workflows, common desktop products, format owners and tools useful for interoperability checks. Package statistics describe the reporting systems or events for each source and platform.</p>
+      <p>Direct coverage includes verified round trips and extraction-only workflows. Each catalog entry counts once, even when it matches several executable names. A matching program may be the primary executable or a helper recorded in the same workflow. When several programs form one workflow, the timing covers that workflow.</p>
+      <p>Shell-engine results cover the named operating-system component and count separately. Desktop frontends have their own coverage even when they share an engine.</p>
+      <ul class="sources"><li><strong>Debian Popularity Contest</strong><p>Reporting systems with a given binary package installed · Point-in-time report</p><div class="source-links"><a href="https://popcon.debian.org/by_inst.gz">Data snapshot</a><a href="https://popcon.debian.org/">Source methodology</a></div></li><li><strong>Homebrew formulae</strong><p>Explicit formula installation attempts · 2025-12-12 to 2026-12-12</p><div class="source-links"><a href="https://formulae.brew.sh/api/analytics/install-on-request/homebrew-core/365d.json">Data snapshot</a><a href="https://formulae.brew.sh/docs/api/">Source methodology</a></div></li><li><strong>Homebrew casks</strong><p>Successful cask install events · 2025-12-12 to 2026-12-12</p><div class="source-links"><a href="https://formulae.brew.sh/api/analytics/cask-install/homebrew-cask/365d.json">Data snapshot</a><a href="https://docs.brew.sh/Analytics">Source methodology</a></div></li></ul>
+      <h2>Library experiments</h2>
+      <p>These probes exercise library APIs. The direct program counts above cover published software workflows.</p>
+      <ul class="probe-list"><li><a class="measurement-link" href="benchmarks.html#program=Blosc2">Blosc2 · 72 results</a><p>Python-Blosc2 called the native chunk encoder and decoder in memory.</p></li><li><a class="measurement-link" href="benchmarks.html#program=libzstd">libzstd · 27 results</a><p>The layout pilot measured libzstd frame sizes through the library API.</p></li></ul>
+    </div>
+  </details>
+
+  <div id="catalog" tabindex="-1">
+    <p class="list-count" id="list-count" role="status">74 programs in the catalog</p>
+    <p class="panel empty" id="no-results" hidden>No programs match these filters.</p>
+    <section class="software-group" data-group="os-integrated" aria-labelledby="group-os-integrated"><h2 id="group-os-integrated">OS and shell integration</h2><div class="card-grid">
+    <article class="card" data-program="explorer" data-priority="1"
+      data-coverage="shell" data-search="Windows File Explorer explorer Archive interface OS and shell integration Windows ZIP · TAR · 7z · RAR (read) Built into Windows Windows archive integration; capabilities differ by release Compressed Folders Windows Explorer Windows File Explorer Explorer Compressed Folders Explorer ZIP" aria-labelledby="software-explorer">
+      <div class="card-head">
+        <h3 id="software-explorer">Windows File Explorer</h3>
+        <div class="badges"><span class="status shell">Shell engine measured</span><span class="priority" title="Bundled workflow">Priority</span></div>
+      </div>
+      <p class="descriptor">Archive interface · Windows</p>
+      <p class="formats"><strong>Formats</strong> ZIP · TAR · 7z · RAR (read)</p>
+      <p class="distribution">Built into Windows</p>
+      <p class="result-meta">2 benchmark results across 1 series</p><p class="coverage-note">zipfldr.dll via Shell.Application COM, hosted by PowerShell. Covers scripted ZIP creation and extraction. Interactive File Explorer remains unmeasured.</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#surface=Windows%20compressed-folder%20shell">View shell engine results</a></li><li><a href="https://support.microsoft.com/en-us/windows/experience/storage-filemanagement/zip-and-unzip-files">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Check create and import separately; Microsoft documents no encrypted archive operations for its Windows 11 24H2 workflow.</p><p><strong>Backend</strong> Windows archive integration; capabilities differ by release</p><p><strong>Also listed as</strong> Compressed Folders</p></details>
+    </article>
+
+    <article class="card" data-program="archive-utility" data-priority="1"
+      data-coverage="unmeasured" data-search="Finder / Archive Utility archive-utility Archive interface OS and shell integration macOS ZIP Built into macOS Apple Finder compression and Archive Utility Archive Utility.app Finder Compress Finder Archive Utility" aria-labelledby="software-archive-utility">
+      <div class="card-head">
+        <h3 id="software-archive-utility">Finder / Archive Utility</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span><span class="priority" title="Bundled workflow">Priority</span></div>
+      </div>
+      <p class="descriptor">Archive interface · macOS</p>
+      <p class="formats"><strong>Formats</strong> ZIP</p>
+      <p class="distribution">Built into macOS</p>
+      <p class="coverage-note">The Finder/Archive Utility workflow requires a native macOS host. Windows ZIP and packaged Linux ZIP runs are separate.</p>
+      <ul class="card-links"><li><a href="https://support.apple.com/guide/mac-help/zip-and-unzip-files-and-folders-on-mac-mchlp2528/mac">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Apple&#x27;s supported Finder workflow is the ZIP baseline.</p><p><strong>Backend</strong> Apple Finder compression and Archive Utility</p><p><strong>Also listed as</strong> Archive Utility.app, Finder Compress</p></details>
+    </article>
+
+    <article class="card" data-program="powershell-archive" data-priority="1"
+      data-coverage="direct" data-search="PowerShell Archive module powershell-archive Archiver OS and shell integration Windows · macOS · Linux ZIP Windows PowerShell includes the module; also available in PowerShell on macOS and Linux .NET System.IO.Compression.ZipArchive Compress-Archive Expand-Archive Microsoft.PowerShell.Archive PowerShell Archive PowerShell Compress-Archive PowerShell Archive module" aria-labelledby="software-powershell-archive">
+      <div class="card-head">
+        <h3 id="software-powershell-archive">PowerShell Archive module</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Bundled workflow">Priority</span></div>
+      </div>
+      <p class="descriptor">Archiver · Windows · macOS · Linux</p>
+      <p class="formats"><strong>Formats</strong> ZIP</p>
+      <p class="distribution">Windows PowerShell includes the module; also available in PowerShell on macOS and Linux</p>
+      <p class="coverage-note">The benchmark covers Compress-Archive and Expand-Archive from Microsoft.PowerShell.Archive.</p><p class="result-meta">2 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=PowerShell%20Archive">View benchmark results</a></li><li><a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.archive/compress-archive">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Publisher documents hidden-file behavior and API limits.</p><p><strong>Backend</strong> .NET System.IO.Compression.ZipArchive</p><p><strong>Also listed as</strong> Compress-Archive, Expand-Archive, Microsoft.PowerShell.Archive</p></details>
+    </article>
+    </div></section><section class="software-group" data-group="desktop-archive" aria-labelledby="group-desktop-archive"><h2 id="group-desktop-archive">Desktop archive products</h2><div class="card-grid">
+    <article class="card" data-program="winrar" data-priority="1"
+      data-coverage="direct" data-search="WinRAR / RAR winrar Archiver Desktop archive products Windows · macOS · Linux · FreeBSD · Android RAR · ZIP · 7z (read) · TAR (read) Optional commercial desktop and CLI; official UnRAR is a decoder RARLAB RAR engine WinRAR.exe rar unrar UnRAR.dll RAR for Android RAR RAR CLI WinRAR (RAR CLI)" aria-labelledby="software-winrar">
+      <div class="card-head">
+        <h3 id="software-winrar">WinRAR / RAR</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Format owner">Priority</span></div>
+      </div>
+      <p class="descriptor">Archiver · Windows · macOS · Linux · FreeBSD · Android</p>
+      <p class="formats"><strong>Formats</strong> RAR · ZIP · 7z (read) · TAR (read)</p>
+      <p class="distribution">Optional commercial desktop and CLI; official UnRAR is a decoder</p>
+      <p class="coverage-note">The benchmark covers the RAR command-line executable. WinRAR’s desktop workflow remains unmeasured.</p><p class="result-meta">40 benchmark results across 3 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=WinRAR%20%28RAR%20CLI%29">View benchmark results</a></li><li><a href="https://www.win-rar.com/products-winrar.html">Publisher source 1</a></li><li><a href="https://www.rarlab.com/download.htm">Publisher source 2</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Count the vendor GUI, CLI and companion UnRAR as one family. RARLAB publishes Windows GUI and Unix-family CLIs.</p><p><strong>Backend</strong> RARLAB RAR engine</p><p><strong>Also listed as</strong> WinRAR.exe, rar, unrar, UnRAR.dll, RAR for Android</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>rar</code> · 5,352 reporting systems · package rank 7,544</li><li><code>unrar</code> · 14,321 reporting systems · package rank 4,936</li></ul></dd></div><div><dt>Homebrew casks</dt><dd><ul><li><code>rar</code> · 38,834 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="winzip" data-priority="1"
+      data-coverage="unmeasured" data-search="WinZip winzip Archiver Desktop archive products Windows · macOS ZIP · ZIPX · RAR (read) · 7z (read) Optional commercial software WinZip implementation; methods vary by edition WinZip Mac WinZip Command Line Support Add-on WZZIP WZUNZIP WinZip" aria-labelledby="software-winzip">
+      <div class="card-head">
+        <h3 id="software-winzip">WinZip</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span><span class="priority" title="Desktop workflow">Priority</span></div>
+      </div>
+      <p class="descriptor">Archiver · Windows · macOS</p>
+      <p class="formats"><strong>Formats</strong> ZIP · ZIPX · RAR (read) · 7z (read)</p>
+      <p class="distribution">Optional commercial software</p>
+      <p class="coverage-note">The Windows CLI add-on requires WinZip 17 or later. This run lacked an installed evaluation or an official portable WinZip setup.</p>
+      <ul class="card-links"><li><a href="https://www.winzip.com/en/learn/file-formats/">Publisher source 1</a></li><li><a href="https://www.winzip.com/en/product/winzip/mac/">Publisher source 2</a></li><li><a href="https://www.winzip.com/en/download/command-line/">Publisher source 3</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>ZIPX is an important interchange target; check exact methods and edition.</p><p><strong>Backend</strong> WinZip implementation; methods vary by edition</p><p><strong>Also listed as</strong> WinZip Mac, WinZip Command Line Support Add-on, WZZIP, WZUNZIP</p><dl class="evidence"><div><dt>Homebrew casks</dt><dd><ul><li><code>winzip</code> · 648 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="7zip" data-priority="1"
+      data-coverage="direct" data-search="7-Zip 7zip Archiver Desktop archive products Windows · macOS · Linux 7z · ZIP · TAR · XZ · GZIP · BZIP2 · WIM · RAR (read) Optional; GUI on Windows, official CLIs on macOS and Linux 7-Zip engine including LZMA/LZMA2, PPMd and Deflate 7z 7zz 7za 7zr 7z.exe 7zG.exe p7zip 7-Zip 7zz 7z" aria-labelledby="software-7zip">
+      <div class="card-head">
+        <h3 id="software-7zip">7-Zip</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Format owner">Priority</span></div>
+      </div>
+      <p class="descriptor">Archiver · Windows · macOS · Linux</p>
+      <p class="formats"><strong>Formats</strong> 7z · ZIP · TAR · XZ · GZIP · BZIP2 · WIM · RAR (read)</p>
+      <p class="distribution">Optional; GUI on Windows, official CLIs on macOS and Linux</p>
+      <p class="coverage-note">The benchmark uses 7-Zip command-line executables. The desktop workflow remains unmeasured.</p><p class="result-meta">199 benchmark results across 10 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=7-Zip">View benchmark results</a></li><li><a href="https://www.7-zip.org/">Publisher source 1</a></li><li><a href="https://www.7-zip.org/download.html">Publisher source 2</a></li><li><a href="https://github.com/ip7z/7zip">Publisher source 3</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Historical p7zip is a separate port lineage; grouped conservatively with 7-Zip for the product count.</p><p><strong>Backend</strong> 7-Zip engine including LZMA/LZMA2, PPMd and Deflate</p><p><strong>Also listed as</strong> 7z, 7zz, 7za, 7zr, 7z.exe, 7zG.exe, p7zip</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>7zip</code> · 102,442 reporting systems · package rank 1,271</li><li><code>7zip-standalone</code> · 331 reporting systems · package rank 23,688</li><li><code>p7zip</code> · 46,119 reporting systems · package rank 2,211</li><li><code>p7zip-full</code> · 54,789 reporting systems · package rank 1,985</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>sevenzip</code> · 135,035 events</li><li><code>p7zip</code> · 110,558 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="peazip" data-priority="1"
+      data-coverage="direct" data-search="PeaZip peazip Archive interface Desktop archive products Windows · macOS · Linux · BSD 7z · ZIP · TAR · PEA · Zstandard · RAR (read) Optional; backend choice varies by format and build 7-Zip and other CLI backends including its PEA engine PeaZip Portable pea PeaZip PEA PeaZip (PEA CLI) PeaZip native PEA PeaZip pea PeaZip PEA kernel" aria-labelledby="software-peazip">
+      <div class="card-head">
+        <h3 id="software-peazip">PeaZip</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Desktop workflow">Priority</span></div>
+      </div>
+      <p class="descriptor">Archive interface · Windows · macOS · Linux · BSD</p>
+      <p class="formats"><strong>Formats</strong> 7z · ZIP · TAR · PEA · Zstandard · RAR (read)</p>
+      <p class="distribution">Optional; backend choice varies by format and build</p>
+      <p class="coverage-note">The benchmark covers the native PEA command-line workflow from the PeaZip distribution. The desktop workflow remains unmeasured.</p><p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=PEA%20kernel">View benchmark results</a></li><li><a href="https://github.com/peazip/PeaZip">Publisher source 1</a></li><li><a href="https://peazip.github.io/">Publisher source 2</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Time a backend once for codec performance and separately test the PeaZip workflow if relevant.</p><p><strong>Backend</strong> 7-Zip and other CLI backends including its PEA engine</p><p><strong>Also listed as</strong> PeaZip Portable, pea</p></details>
+    </article>
+
+    <article class="card" data-program="bandizip" data-priority="1"
+      data-coverage="direct" data-search="Bandizip bandizip Archiver Desktop archive products Windows · macOS ZIP · 7z · TAR · ZIPX · RAR (read) Optional; capabilities depend on edition/OS Bandizip bundled implementations; capabilities documented per edition Bandizip for macOS bz.x64.exe bc.exe Bandizip Bandizip console Bandizip CLI Bandizip (console)" aria-labelledby="software-bandizip">
+      <div class="card-head">
+        <h3 id="software-bandizip">Bandizip</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Desktop workflow">Priority</span></div>
+      </div>
+      <p class="descriptor">Archiver · Windows · macOS</p>
+      <p class="formats"><strong>Formats</strong> ZIP · 7z · TAR · ZIPX · RAR (read)</p>
+      <p class="distribution">Optional; capabilities depend on edition/OS</p>
+      <p class="coverage-note">The benchmark covers the Bandizip command-line executable.</p><p class="result-meta">9 benchmark results across 2 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=Bandizip">View benchmark results</a></li><li><a href="https://www.bandisoft.com/bandizip/">Publisher source 1</a></li><li><a href="https://www.bandisoft.com/bandizip.mac/">Publisher source 2</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Published format support differs between extraction and creation.</p><p><strong>Backend</strong> Bandizip bundled implementations; capabilities documented per edition</p><p><strong>Also listed as</strong> Bandizip for macOS, bz.x64.exe, bc.exe</p></details>
+    </article>
+
+    <article class="card" data-program="keka" data-priority="1"
+      data-coverage="unmeasured" data-search="Keka keka Archive interface Desktop archive products macOS ZIP · 7z · TAR · DMG · XZ · Zstandard · RAR (read) Optional, including a Mac App Store channel Bundled 7-Zip and bsdtar among other helpers Keka Finder integration Keka" aria-labelledby="software-keka">
+      <div class="card-head">
+        <h3 id="software-keka">Keka</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span><span class="priority" title="Desktop workflow">Priority</span></div>
+      </div>
+      <p class="descriptor">Archive interface · macOS</p>
+      <p class="formats"><strong>Formats</strong> ZIP · 7z · TAR · DMG · XZ · Zstandard · RAR (read)</p>
+      <p class="distribution">Optional, including a Mac App Store channel</p>
+      <p class="coverage-note">Keka&#x27;s app and its CLI live inside the macOS application bundle and require native macOS access.</p>
+      <ul class="card-links"><li><a href="https://www.keka.io/en/">Publisher source 1</a></li><li><a href="https://www.keka.io/changelog/">Publisher source 2</a></li><li><a href="https://github.com/aonez/Keka/wiki/Terminal-support">Publisher source 3</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Official changelog names the upstream helpers; product coverage overlaps their codec coverage.</p><p><strong>Backend</strong> Bundled 7-Zip and bsdtar among other helpers</p><p><strong>Also listed as</strong> Keka Finder integration</p><dl class="evidence"><div><dt>Homebrew casks</dt><dd><ul><li><code>keka</code> · 45,918 events</li><li><code>keka@beta</code> · 126 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="nanazip" data-priority="1"
+      data-coverage="direct" data-search="NanaZip nanazip Separate distribution Desktop archive products Windows 7z · ZIP · TAR · Zstandard · Brotli · RAR (read) Optional, including Microsoft Store and portable packages 7-Zip derivative with synchronized upstream and additional integrations NanaZip Classic NanaZip Preview NanaZip.Universal.Console.exe NanaZip NanaZip CLI NanaZip (CLI)" aria-labelledby="software-nanazip">
+      <div class="card-head">
+        <h3 id="software-nanazip">NanaZip</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Desktop workflow">Priority</span></div>
+      </div>
+      <p class="descriptor">Separate distribution · Windows</p>
+      <p class="formats"><strong>Formats</strong> 7z · ZIP · TAR · Zstandard · Brotli · RAR (read)</p>
+      <p class="distribution">Optional, including Microsoft Store and portable packages</p>
+      <p class="coverage-note">The benchmark covers NanaZip’s command-line archive workflows.</p><p class="result-meta">12 benchmark results across 2 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=NanaZip">View benchmark results</a></li><li><a href="https://github.com/M2Team/NanaZip">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Separate distributable product and Windows integration; shared 7-Zip backend family.</p><p><strong>Backend</strong> 7-Zip derivative with synchronized upstream and additional integrations</p><p><strong>Also listed as</strong> NanaZip Classic, NanaZip Preview, NanaZip.Universal.Console.exe</p></details>
+    </article>
+
+    <article class="card" data-program="the-unarchiver" data-priority="1"
+      data-coverage="extract" data-search="The Unarchiver the-unarchiver Reader Desktop archive products macOS ZIP · 7z · RAR · TAR Optional; associated open CLI binaries are available separately XADMaster archive decoding unar lsar The Unarchiver unar The Unarchiver (unar)" aria-labelledby="software-the-unarchiver">
+      <div class="card-head">
+        <h3 id="software-the-unarchiver">The Unarchiver</h3>
+        <div class="badges"><span class="status extract">Extraction-only results</span><span class="priority" title="Desktop workflow">Priority</span></div>
+      </div>
+      <p class="descriptor">Reader · macOS</p>
+      <p class="formats"><strong>Formats</strong> ZIP · 7z · RAR · TAR</p>
+      <p class="distribution">Optional; associated open CLI binaries are available separately</p>
+      <p class="coverage-note">Benchmarked the unar command-line extractor on prebuilt archives. The macOS application is a separate workflow.</p><p class="result-meta">6 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=The%20Unarchiver%20%28unar%29">View extraction results</a></li><li><a href="https://theunarchiver.com/">Publisher source 1</a></li><li><a href="https://github.com/MacPaw/XADMaster">Publisher source 2</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Extracts and lists; use as an independent reader.</p><p><strong>Backend</strong> XADMaster archive decoding</p><p><strong>Also listed as</strong> unar, lsar</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>unar</code> · 40,185 reporting systems · package rank 2,547</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>unar</code> · 56,370 events</li></ul></dd></div><div><dt>Homebrew casks</dt><dd><ul><li><code>the-unarchiver</code> · 22,755 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="betterzip" data-priority="0"
+      data-coverage="unmeasured" data-search="BetterZip betterzip Archiver Desktop archive products macOS ZIP · 7z · TAR · RAR (optional writer) Optional commercial software Multiple archive backends; external licensed RAR writer when configured BetterZip Quick Look BetterZip" aria-labelledby="software-betterzip">
+      <div class="card-head">
+        <h3 id="software-betterzip">BetterZip</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Archiver · macOS</p>
+      <p class="formats"><strong>Formats</strong> ZIP · 7z · TAR · RAR (optional writer)</p>
+      <p class="distribution">Optional commercial software</p>
+
+      <ul class="card-links"><li><a href="https://macitbetter.com/">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Mac archive browsing/editing and command-line integration are feature comparisons.</p><p><strong>Backend</strong> Multiple archive backends; external licensed RAR writer when configured</p><p><strong>Also listed as</strong> BetterZip Quick Look</p><dl class="evidence"><div><dt>Homebrew casks</dt><dd><ul><li><code>betterzip</code> · 3,186 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="ark" data-priority="1"
+      data-coverage="direct" data-search="Ark ark Archive interface Desktop archive products Linux · Windows ZIP · 7z · TAR · GZIP · BZIP2 · RAR (read) Included by some KDE distributions; optional elsewhere KDE Kerfuffle plugin stack; libarchive and external helpers KDE Ark Ark" aria-labelledby="software-ark">
+      <div class="card-head">
+        <h3 id="software-ark">Ark</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Desktop workflow">Priority</span></div>
+      </div>
+      <p class="descriptor">Archive interface · Linux · Windows</p>
+      <p class="formats"><strong>Formats</strong> ZIP · 7z · TAR · GZIP · BZIP2 · RAR (read)</p>
+      <p class="distribution">Included by some KDE distributions; optional elsewhere</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=Ark">View benchmark results</a></li><li><a href="https://apps.kde.org/ark/">Publisher source 1</a></li><li><a href="https://invent.kde.org/utilities/ark">Publisher source 2</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Check distro build and backend before attributing format support.</p><p><strong>Backend</strong> KDE Kerfuffle plugin stack; libarchive and external helpers</p><p><strong>Also listed as</strong> KDE Ark</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>ark</code> · 34,046 reporting systems · package rank 2,927</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="file-roller" data-priority="1"
+      data-coverage="direct" data-search="File Roller file-roller Archive interface Desktop archive products Linux · BSD ZIP · 7z · TAR · CPIO · RAR (read) GNOME desktop app; selected distro images bundle it GNOME Archive Manager; library and external program handlers GNOME Archive Manager file-roller File Roller" aria-labelledby="software-file-roller">
+      <div class="card-head">
+        <h3 id="software-file-roller">File Roller</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Desktop workflow">Priority</span></div>
+      </div>
+      <p class="descriptor">Archive interface · Linux · BSD</p>
+      <p class="formats"><strong>Formats</strong> ZIP · 7z · TAR · CPIO · RAR (read)</p>
+      <p class="distribution">GNOME desktop app; selected distro images bundle it</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=File%20Roller">View benchmark results</a></li><li><a href="https://gitlab.gnome.org/GNOME/file-roller">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>GNOME Files integrated archiving and File Roller are distinct workflows to qualify.</p><p><strong>Backend</strong> GNOME Archive Manager; library and external program handlers</p><p><strong>Also listed as</strong> GNOME Archive Manager, file-roller</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>file-roller</code> · 78,811 reporting systems · package rank 1,530</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="engrampa" data-priority="1"
+      data-coverage="direct" data-search="Engrampa engrampa Archive interface Desktop archive products Linux · BSD ZIP · TAR · 7z · GZIP · RAR (read) Included by some MATE distributions MATE fork of File Roller; external helpers vary MATE Archive Manager engrampa Engrampa" aria-labelledby="software-engrampa">
+      <div class="card-head">
+        <h3 id="software-engrampa">Engrampa</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Desktop workflow">Priority</span></div>
+      </div>
+      <p class="descriptor">Archive interface · Linux · BSD</p>
+      <p class="formats"><strong>Formats</strong> ZIP · TAR · 7z · GZIP · RAR (read)</p>
+      <p class="distribution">Included by some MATE distributions</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=Engrampa">View benchmark results</a></li><li><a href="https://github.com/mate-desktop/engrampa">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Separate MATE product; overlaps File Roller and CLI engine results.</p><p><strong>Backend</strong> MATE fork of File Roller; external helpers vary</p><p><strong>Also listed as</strong> MATE Archive Manager, engrampa</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>engrampa</code> · 11,079 reporting systems · package rank 5,461</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="xarchiver" data-priority="1"
+      data-coverage="extract" data-search="Xarchiver xarchiver Archive interface Desktop archive products Linux · BSD ZIP · 7z · TAR · GZIP · BZIP2 · RAR (read) Optional; shipped with some desktop distributions GTK frontend to installed command-line tools xarchiver Xarchiver" aria-labelledby="software-xarchiver">
+      <div class="card-head">
+        <h3 id="software-xarchiver">Xarchiver</h3>
+        <div class="badges"><span class="status extract">Extraction-only results</span><span class="priority" title="Desktop workflow">Priority</span></div>
+      </div>
+      <p class="descriptor">Archive interface · Linux · BSD</p>
+      <p class="formats"><strong>Formats</strong> ZIP · 7z · TAR · GZIP · BZIP2 · RAR (read)</p>
+      <p class="distribution">Optional; shipped with some desktop distributions</p>
+      <p class="coverage-note">Benchmarked verified extraction from prebuilt archives. Archive sizes describe the supplied files.</p><p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=Xarchiver">View extraction results</a></li><li><a href="https://github.com/ib/xarchiver">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>One of several XFCE-era GUI choices; no universal distro default assumed.</p><p><strong>Backend</strong> GTK frontend to installed command-line tools</p><p><strong>Also listed as</strong> xarchiver</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>xarchiver</code> · 30,191 reporting systems · package rank 3,227</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="pkzip" data-priority="0"
+      data-coverage="unmeasured" data-search="PKZIP / SecureZIP pkzip Archiver Desktop archive products Windows · macOS · Linux · Unix ZIP Optional commercial software PKWARE ZIP and optional SecureZIP encryption profiles PKZIP for Windows PKZIP CLI SecureZIP PKZIP / SecureZIP" aria-labelledby="software-pkzip">
+      <div class="card-head">
+        <h3 id="software-pkzip">PKZIP / SecureZIP</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Archiver · Windows · macOS · Linux · Unix</p>
+      <p class="formats"><strong>Formats</strong> ZIP</p>
+      <p class="distribution">Optional commercial software</p>
+
+      <ul class="card-links"><li><a href="https://www.pkware.com/pkzip">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Count related PKWARE desktop/server editions together.</p><p><strong>Backend</strong> PKWARE ZIP and optional SecureZIP encryption profiles</p><p><strong>Also listed as</strong> PKZIP for Windows, PKZIP CLI, SecureZIP</p></details>
+    </article>
+
+    <article class="card" data-program="powerarchiver" data-priority="0"
+      data-coverage="unmeasured" data-search="PowerArchiver powerarchiver Archiver Desktop archive products Windows ZIP · 7z · TAR · PA · RAR (read) Optional commercial software PowerArchiver implementation and bundled archive backends PowerArchiver Command Line PowerArchiver" aria-labelledby="software-powerarchiver">
+      <div class="card-head">
+        <h3 id="software-powerarchiver">PowerArchiver</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Archiver · Windows</p>
+      <p class="formats"><strong>Formats</strong> ZIP · 7z · TAR · PA · RAR (read)</p>
+      <p class="distribution">Optional commercial software</p>
+
+      <ul class="card-links"><li><a href="https://www.powerarchiver.com/">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Include PA and multi-format compatibility in feature coverage when justified.</p><p><strong>Backend</strong> PowerArchiver implementation and bundled archive backends</p><p><strong>Also listed as</strong> PowerArchiver Command Line</p></details>
+    </article>
+    </div></section><section class="software-group" data-group="archive-cli" aria-labelledby="group-archive-cli"><h2 id="group-archive-cli">Command-line archive tools</h2><div class="card-grid">
+    <article class="card" data-program="info-zip" data-priority="1"
+      data-coverage="direct" data-search="Info-ZIP info-zip Archiver Command-line archive tools Windows · macOS · Linux · Unix ZIP Widely packaged; command names alone do not identify their implementation Info-ZIP Zip and UnZip project zip unzip zipinfo zipcloak zipsplit Info-ZIP Info-ZIP zip Info-ZIP zip/unzip" aria-labelledby="software-info-zip">
+      <div class="card-head">
+        <h3 id="software-info-zip">Info-ZIP</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Interoperability">Priority</span></div>
+      </div>
+      <p class="descriptor">Archiver · Windows · macOS · Linux · Unix</p>
+      <p class="formats"><strong>Formats</strong> ZIP</p>
+      <p class="distribution">Widely packaged; command names alone do not identify their implementation</p>
+      <p class="coverage-note">The tested workflow uses the Info-ZIP zip and unzip executables.</p><p class="result-meta">6 benchmark results across 2 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=Info-ZIP">View benchmark results</a></li><li><a href="https://infozip.sourceforge.net/">Publisher source 1</a></li><li><a href="https://packages.debian.org/stable/zip">Publisher source 2</a></li><li><a href="https://packages.debian.org/stable/unzip">Publisher source 3</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>One ZIP tool family. Zip and UnZip package metrics remain individually reported.</p><p><strong>Backend</strong> Info-ZIP Zip and UnZip project</p><p><strong>Also listed as</strong> zip, unzip, zipinfo, zipcloak, zipsplit</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>zip</code> · 105,096 reporting systems · package rank 1,224</li><li><code>unzip</code> · 220,956 reporting systems · package rank 296</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>zip</code> · 11,938 events</li><li><code>unzip</code> · 41,680 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="libarchive" data-priority="1"
+      data-coverage="direct" data-search="libarchive command-line tools libarchive Archiver Command-line archive tools Windows · macOS · Linux · BSD TAR · ZIP · CPIO · 7z · RAR (read) Windows and macOS tar can be libarchive; optional on Debian libarchive handlers and configured compression filters bsdtar bsdcpio bsdcat Windows tar.exe macOS /usr/bin/tar bsdtar tar/bsdtar bsdcpio bsdcat" aria-labelledby="software-libarchive">
+      <div class="card-head">
+        <h3 id="software-libarchive">libarchive command-line tools</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Bundled workflow">Priority</span></div>
+      </div>
+      <p class="descriptor">Archiver · Windows · macOS · Linux · BSD</p>
+      <p class="formats"><strong>Formats</strong> TAR · ZIP · CPIO · 7z · RAR (read)</p>
+      <p class="distribution">Windows and macOS tar can be libarchive; optional on Debian</p>
+      <p class="coverage-note">Recorded bsdtar workflows cover the tested filters and their named helpers.</p><p class="result-meta">158 benchmark results across 6 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=bsdcpio">Results for bsdcpio</a></li><li><a class="measurement-link" href="benchmarks.html#program=bsdtar">Results for bsdtar</a></li><li><a href="https://www.libarchive.org/">Publisher source 1</a></li><li><a href="https://github.com/libarchive/libarchive">Publisher source 2</a></li><li><a href="https://devblogs.microsoft.com/commandline/tar-and-curl-come-to-windows/">Publisher source 3</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Record exact build and filter. Filtered TAR can launch an external compressor rather than a linked library.</p><p><strong>Backend</strong> libarchive handlers and configured compression filters</p><p><strong>Also listed as</strong> bsdtar, bsdcpio, bsdcat, Windows tar.exe, macOS /usr/bin/tar</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>libarchive-tools</code> · 4,510 reporting systems · package rank 8,097</li><li><code>bsdtar</code> · 157 reporting systems · package rank 32,228</li><li><code>bsdcpio</code> · 11 reporting systems · package rank 80,265</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>libarchive</code> · 30,435 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="gnu-tar" data-priority="1"
+      data-coverage="direct" data-search="GNU tar gnu-tar Archiver Command-line archive tools Linux · Unix · macOS · Windows TAR · ustar · PAX · filtered TAR Debian base/essential; optional GNU tool on macOS and Windows GNU tar plus configured compression programs tar gtar tar with -z/-J/--zstd GNU tar" aria-labelledby="software-gnu-tar">
+      <div class="card-head">
+        <h3 id="software-gnu-tar">GNU tar</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Bundled workflow">Priority</span></div>
+      </div>
+      <p class="descriptor">Archiver · Linux · Unix · macOS · Windows</p>
+      <p class="formats"><strong>Formats</strong> TAR · ustar · PAX · filtered TAR</p>
+      <p class="distribution">Debian base/essential; optional GNU tool on macOS and Windows</p>
+      <p class="coverage-note">Recorded GNU tar workflows include the named compressor for each filtered TAR.</p><p class="result-meta">14 benchmark results across 2 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=GNU%20tar">View benchmark results</a></li><li><a href="https://www.gnu.org/software/tar/">Publisher source 1</a></li><li><a href="https://packages.debian.org/stable/tar">Publisher source 2</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>GNU and libarchive tar are distinct implementations.</p><p><strong>Backend</strong> GNU tar plus configured compression programs</p><p><strong>Also listed as</strong> tar, gtar, tar with -z/-J/--zstd</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>tar</code> · 299,697 reporting systems · package rank 16</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>gnu-tar</code> · 301,248 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="gnu-cpio" data-priority="1"
+      data-coverage="direct" data-search="GNU cpio gnu-cpio Archiver Command-line archive tools Linux · Unix · macOS · Windows CPIO · TAR Optional or used by distro tooling GNU cpio archive implementation cpio gcpio GNU cpio cpio" aria-labelledby="software-gnu-cpio">
+      <div class="card-head">
+        <h3 id="software-gnu-cpio">GNU cpio</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Interoperability">Priority</span></div>
+      </div>
+      <p class="descriptor">Archiver · Linux · Unix · macOS · Windows</p>
+      <p class="formats"><strong>Formats</strong> CPIO · TAR</p>
+      <p class="distribution">Optional or used by distro tooling</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=GNU%20cpio">View benchmark results</a></li><li><a href="https://www.gnu.org/software/cpio/">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Uncompressed baseline unless explicitly paired with a compressor; distinct from bsdcpio.</p><p><strong>Backend</strong> GNU cpio archive implementation</p><p><strong>Also listed as</strong> cpio, gcpio</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>cpio</code> · 299,451 reporting systems · package rank 43</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>cpio</code> · 681 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="busybox" data-priority="0"
+      data-coverage="unmeasured" data-search="BusyBox archive applets busybox Archiver Command-line archive tools Linux TAR · CPIO · ZIP (read) · GZIP · BZIP2 · XZ (selected applets) Bundled in some embedded/rescue/container deployments BusyBox multicall archive and codec applets busybox tar busybox gzip busybox cpio busybox unzip BusyBox archive applets" aria-labelledby="software-busybox">
+      <div class="card-head">
+        <h3 id="software-busybox">BusyBox archive applets</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Archiver · Linux</p>
+      <p class="formats"><strong>Formats</strong> TAR · CPIO · ZIP (read) · GZIP · BZIP2 · XZ (selected applets)</p>
+      <p class="distribution">Bundled in some embedded/rescue/container deployments</p>
+
+      <ul class="card-links"><li><a href="https://busybox.net/downloads/BusyBox.html">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Count once. Package figures cover all applet uses and are excluded from archive-program reach comparisons.</p><p><strong>Backend</strong> BusyBox multicall archive and codec applets</p><p><strong>Also listed as</strong> busybox tar, busybox gzip, busybox cpio, busybox unzip</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>busybox</code> · 293,776 reporting systems · package rank 136</li><li><code>busybox-static</code> · 3,976 reporting systems · package rank 8,524</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="dar" data-priority="0"
+      data-coverage="direct" data-search="DAR dar Archiver Command-line archive tools Linux · Unix · Windows DAR Optional Disk ARchive backup and archive engine with selectable compressions dar dar_xform dar_slave DAR" aria-labelledby="software-dar">
+      <div class="card-head">
+        <h3 id="software-dar">DAR</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Archiver · Linux · Unix · Windows</p>
+      <p class="formats"><strong>Formats</strong> DAR</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=DAR">View benchmark results</a></li><li><a href="https://github.com/Edrusb/DAR">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Native backup archive and restore controls; specialized feature comparison.</p><p><strong>Backend</strong> Disk ARchive backup and archive engine with selectable compressions</p><p><strong>Also listed as</strong> dar, dar_xform, dar_slave</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>dar</code> · 376 reporting systems · package rank 22,441</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>dar</code> · 366 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="arj" data-priority="0"
+      data-coverage="direct" data-search="ARJ (open-source archiver) arj Archiver Command-line archive tools Linux · Unix ARJ Optional legacy-format tool Open-source ARJ-compatible implementation arj arj-register ARJ" aria-labelledby="software-arj">
+      <div class="card-head">
+        <h3 id="software-arj">ARJ (open-source archiver)</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Archiver · Linux · Unix</p>
+      <p class="formats"><strong>Formats</strong> ARJ</p>
+      <p class="distribution">Optional legacy-format tool</p>
+      <p class="result-meta">2 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=ARJ">View benchmark results</a></li><li><a href="https://packages.debian.org/stable/arj">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>This entry refers to the Debian packaged open-source ARJ.</p><p><strong>Backend</strong> Open-source ARJ-compatible implementation</p><p><strong>Also listed as</strong> arj, arj-register</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>arj</code> · 6,378 reporting systems · package rank 6,977</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="lhasa" data-priority="0"
+      data-coverage="unmeasured" data-search="Lhasa lhasa Reader Command-line archive tools Linux · Unix · macOS · Windows LHA · LZH Optional Lhasa decoder for LHA/LZH lha (Lhasa compatibility command) liblhasa Lhasa" aria-labelledby="software-lhasa">
+      <div class="card-head">
+        <h3 id="software-lhasa">Lhasa</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Reader · Linux · Unix · macOS · Windows</p>
+      <p class="formats"><strong>Formats</strong> LHA · LZH</p>
+      <p class="distribution">Optional</p>
+
+      <ul class="card-links"><li><a href="https://github.com/fragglet/lhasa">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Extract-only; a lha binary name alone cannot identify the original LHa writer.</p><p><strong>Backend</strong> Lhasa decoder for LHA/LZH</p><p><strong>Also listed as</strong> lha (Lhasa compatibility command), liblhasa</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>lhasa</code> · 1,360 reporting systems · package rank 13,546</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>lhasa</code> · 647 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="makeself" data-priority="0"
+      data-coverage="unmeasured" data-search="Makeself makeself Archive interface Command-line archive tools Linux · Unix · macOS SFX shell script · TAR Optional GNU/BSD tar plus selectable external compressors makeself.sh makeself-header.sh Makeself" aria-labelledby="software-makeself">
+      <div class="card-head">
+        <h3 id="software-makeself">Makeself</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Archive interface · Linux · Unix · macOS</p>
+      <p class="formats"><strong>Formats</strong> SFX shell script · TAR</p>
+      <p class="distribution">Optional</p>
+
+      <ul class="card-links"><li><a href="https://makeself.io/">Publisher source 1</a></li><li><a href="https://github.com/megastep/makeself">Publisher source 2</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Compare packaging role and store resulting script as data; backend compression numbers are separate.</p><p><strong>Backend</strong> GNU/BSD tar plus selectable external compressors</p><p><strong>Also listed as</strong> makeself.sh, makeself-header.sh</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>makeself</code> · 194 reporting systems · package rank 29,632</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>makeself</code> · 339 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="zpaq" data-priority="0"
+      data-coverage="unmeasured" data-search="ZPAQ zpaq Archiver Command-line archive tools Linux · Windows · Unix ZPAQ Optional ZPAQ context mixing and incremental deduplication zpaq ZPAQ" aria-labelledby="software-zpaq">
+      <div class="card-head">
+        <h3 id="software-zpaq">ZPAQ</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Archiver · Linux · Windows · Unix</p>
+      <p class="formats"><strong>Formats</strong> ZPAQ</p>
+      <p class="distribution">Optional</p>
+
+      <ul class="card-links"><li><a href="https://mattmahoney.net/dc/zpaq.html">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Different archive design and use case from stream compressors.</p><p><strong>Backend</strong> ZPAQ context mixing and incremental deduplication</p><p><strong>Also listed as</strong> zpaq</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>zpaq</code> · 561 reporting systems · package rank 19,080</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>zpaq</code> · 326 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="zpaqfranz" data-priority="0"
+      data-coverage="unmeasured" data-search="Zpaqfranz zpaqfranz Separate distribution Command-line archive tools Windows · Linux · macOS · BSD ZPAQ Optional ZPAQ derivative with extended backup features zpaqfranz Zpaqfranz" aria-labelledby="software-zpaqfranz">
+      <div class="card-head">
+        <h3 id="software-zpaqfranz">Zpaqfranz</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Separate distribution · Windows · Linux · macOS · BSD</p>
+      <p class="formats"><strong>Formats</strong> ZPAQ</p>
+      <p class="distribution">Optional</p>
+
+      <ul class="card-links"><li><a href="https://github.com/fcorbelli/zpaqfranz">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Separate maintained application, overlapping ZPAQ compression lineage.</p><p><strong>Backend</strong> ZPAQ derivative with extended backup features</p><p><strong>Also listed as</strong> zpaqfranz</p><dl class="evidence"><div><dt>Homebrew formulae</dt><dd><ul><li><code>zpaqfranz</code> · 426 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="libzip-tools" data-priority="0"
+      data-coverage="unmeasured" data-search="libzip tools libzip-tools Archiver Command-line archive tools Linux · macOS · BSD · Windows ZIP Optional libzip CLI tools for archive editing and testing ziptool zipcmp zipmerge libzip tools" aria-labelledby="software-libzip-tools">
+      <div class="card-head">
+        <h3 id="software-libzip-tools">libzip tools</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Archiver · Linux · macOS · BSD · Windows</p>
+      <p class="formats"><strong>Formats</strong> ZIP</p>
+      <p class="distribution">Optional</p>
+
+      <ul class="card-links"><li><a href="https://libzip.org/documentation/ziptool.html">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>The Homebrew formula includes the library and is excluded from program-reach comparisons.</p><p><strong>Backend</strong> libzip CLI tools for archive editing and testing</p><p><strong>Also listed as</strong> ziptool, zipcmp, zipmerge</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>ziptool</code> · 1,891 reporting systems · package rank 11,506</li><li><code>zipcmp</code> · 1,886 reporting systems · package rank 11,514</li><li><code>zipmerge</code> · 1,878 reporting systems · package rank 11,530</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>libzip</code> · 30,762 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="makecab" data-priority="0"
+      data-coverage="unmeasured" data-search="Microsoft MakeCab makecab Archiver Command-line archive tools Windows CAB Windows command available on supported Windows versions Windows Cabinet writer; MSZIP/LZX variants makecab.exe Cabinet Maker Microsoft MakeCab" aria-labelledby="software-makecab">
+      <div class="card-head">
+        <h3 id="software-makecab">Microsoft MakeCab</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Archiver · Windows</p>
+      <p class="formats"><strong>Formats</strong> CAB</p>
+      <p class="distribution">Windows command available on supported Windows versions</p>
+
+      <ul class="card-links"><li><a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/makecab">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>CAB creation reference.</p><p><strong>Backend</strong> Windows Cabinet writer; MSZIP/LZX variants</p><p><strong>Also listed as</strong> makecab.exe, Cabinet Maker</p></details>
+    </article>
+
+    <article class="card" data-program="cabextract" data-priority="0"
+      data-coverage="unmeasured" data-search="cabextract cabextract Reader Command-line archive tools Linux · macOS · Unix · Windows CAB Optional libmspack CAB decoding cabextract cabextract" aria-labelledby="software-cabextract">
+      <div class="card-head">
+        <h3 id="software-cabextract">cabextract</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Reader · Linux · macOS · Unix · Windows</p>
+      <p class="formats"><strong>Formats</strong> CAB</p>
+      <p class="distribution">Optional</p>
+
+      <ul class="card-links"><li><a href="https://www.cabextract.org.uk/">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>CAB extraction utility independent of MakeCab writer.</p><p><strong>Backend</strong> libmspack CAB decoding</p><p><strong>Also listed as</strong> cabextract</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>cabextract</code> · 22,912 reporting systems · package rank 3,837</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>cabextract</code> · 9,968 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="jdk-jar" data-priority="0"
+      data-coverage="direct" data-search="JDK jar jdk-jar Archiver Command-line archive tools Windows · macOS · Linux · Unix JAR · ZIP Supplied by JDK distributions Java ZIP/ZLIB and JAR manifest tooling jar JDK jar Java jar jar" aria-labelledby="software-jdk-jar">
+      <div class="card-head">
+        <h3 id="software-jdk-jar">JDK jar</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Archiver · Windows · macOS · Linux · Unix</p>
+      <p class="formats"><strong>Formats</strong> JAR · ZIP</p>
+      <p class="distribution">Supplied by JDK distributions</p>
+      <p class="result-meta">6 benchmark results across 2 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=JDK%20jar">View benchmark results</a></li><li><a href="https://docs.oracle.com/en/java/javase/25/docs/specs/man/jar.html">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Runtime package figures cover many tools, so they are excluded from program-reach comparisons.</p><p><strong>Backend</strong> Java ZIP/ZLIB and JAR manifest tooling</p><p><strong>Also listed as</strong> jar</p></details>
+    </article>
+
+    <article class="card" data-program="pax" data-priority="0"
+      data-coverage="direct" data-search="MirBSD pax pax Archiver Command-line archive tools Linux · BSD · Unix TAR · ustar · CPIO Optional; identify exact package and platform MirBSD pax portable archiver lineage pax pax" aria-labelledby="software-pax">
+      <div class="card-head">
+        <h3 id="software-pax">MirBSD pax</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Archiver · Linux · BSD · Unix</p>
+      <p class="formats"><strong>Formats</strong> TAR · ustar · CPIO</p>
+      <p class="distribution">Optional; identify exact package and platform</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=pax">View benchmark results</a></li><li><a href="https://packages.debian.org/stable/pax">Publisher source 1</a></li><li><a href="https://packages.ubuntu.com/noble/pax">Publisher source 2</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Different provider from libarchive and GNU tar. POSIX pax interchange and package names cover more than one implementation.</p><p><strong>Backend</strong> MirBSD pax portable archiver lineage</p><p><strong>Also listed as</strong> pax</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>pax</code> · 2,539 reporting systems · package rank 10,333</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="gnu-sharutils" data-priority="0"
+      data-coverage="direct" data-search="GNU sharutils gnu-sharutils Archiver Command-line archive tools Linux · Unix · macOS Shell archive · uuencode Optional legacy-format suite GNU shell archive creator and encoding utilities shar unshar uuencode uudecode GNU sharutils" aria-labelledby="software-gnu-sharutils">
+      <div class="card-head">
+        <h3 id="software-gnu-sharutils">GNU sharutils</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Archiver · Linux · Unix · macOS</p>
+      <p class="formats"><strong>Formats</strong> Shell archive · uuencode</p>
+      <p class="distribution">Optional legacy-format suite</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=GNU%20sharutils">View benchmark results</a></li><li><a href="https://www.gnu.org/software/sharutils/">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Group shell archive encoder and reader. Legacy archive compatibility and size-only baselines are useful.</p><p><strong>Backend</strong> GNU shell archive creator and encoding utilities</p><p><strong>Also listed as</strong> shar, unshar, uuencode, uudecode</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>sharutils</code> · 7,830 reporting systems · package rank 6,287</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="gnu-ar" data-priority="0"
+      data-coverage="direct" data-search="GNU ar gnu-ar Archiver Command-line archive tools Linux · Unix · macOS · Windows ar static archives Compiler toolchain distribution or add-on GNU Binutils archive tool ar x86_64-linux-gnu-ar GNU ar" aria-labelledby="software-gnu-ar">
+      <div class="card-head">
+        <h3 id="software-gnu-ar">GNU ar</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Archiver · Linux · Unix · macOS · Windows</p>
+      <p class="formats"><strong>Formats</strong> ar static archives</p>
+      <p class="distribution">Compiler toolchain distribution or add-on</p>
+      <p class="result-meta">2 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=GNU%20ar">View benchmark results</a></li><li><a href="https://sourceware.org/binutils/docs/binutils/ar.html">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Archives are uncompressed. Binutils package events cover the entire toolchain and are excluded from program-reach comparisons.</p><p><strong>Backend</strong> GNU Binutils archive tool</p><p><strong>Also listed as</strong> ar, x86_64-linux-gnu-ar</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>binutils</code> · 188,353 reporting systems · package rank 390</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>binutils</code> · 71,703 events</li></ul></dd></div></dl></details>
+    </article>
+    </div></section><section class="software-group" data-group="stream-cli" aria-labelledby="group-stream-cli"><h2 id="group-stream-cli">Stream compressors and recompressors</h2><div class="card-grid">
+    <article class="card" data-program="gnu-gzip" data-priority="1"
+      data-coverage="direct" data-search="GNU gzip gnu-gzip Stream compressor Stream compressors and recompressors Linux · Unix · macOS · Windows GZIP · DEFLATE Debian base/essential; identify gzip build by version GNU gzip Deflate encoder gzip gunzip zcat gzip GNU gzip" aria-labelledby="software-gnu-gzip">
+      <div class="card-head">
+        <h3 id="software-gnu-gzip">GNU gzip</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Bundled workflow">Priority</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · Unix · macOS · Windows</p>
+      <p class="formats"><strong>Formats</strong> GZIP · DEFLATE</p>
+      <p class="distribution">Debian base/essential; identify gzip build by version</p>
+      <p class="result-meta">11 benchmark results across 2 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=gzip">View benchmark results</a></li><li><a href="https://www.gnu.org/software/gzip/">Publisher source 1</a></li><li><a href="https://packages.debian.org/stable/gzip">Publisher source 2</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>GNU decoder aliases share one program entry.</p><p><strong>Backend</strong> GNU gzip Deflate encoder</p><p><strong>Also listed as</strong> gzip, gunzip, zcat</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>gzip</code> · 299,682 reporting systems · package rank 23</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>gzip</code> · 5,013 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="pigz" data-priority="1"
+      data-coverage="direct" data-search="pigz pigz Stream compressor Stream compressors and recompressors Linux · Unix · macOS · Windows GZIP · DEFLATE Optional Parallel gzip-compatible encoding using zlib pigz unpigz pigz" aria-labelledby="software-pigz">
+      <div class="card-head">
+        <h3 id="software-pigz">pigz</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Interoperability">Priority</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · Unix · macOS · Windows</p>
+      <p class="formats"><strong>Formats</strong> GZIP · DEFLATE</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=pigz">View benchmark results</a></li><li><a href="https://zlib.net/pigz/">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>GZIP-compatible stream; thread settings matter for a fair comparison.</p><p><strong>Backend</strong> Parallel gzip-compatible encoding using zlib</p><p><strong>Also listed as</strong> pigz, unpigz</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>pigz</code> · 75,474 reporting systems · package rank 1,601</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>pigz</code> · 30,057 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="zopfli" data-priority="1"
+      data-coverage="direct" data-search="Zopfli CLI zopfli Stream compressor Stream compressors and recompressors Linux · macOS · Windows GZIP · zlib · raw DEFLATE Optional Google high-effort Deflate implementation zopfli zopflipng Zopfli Zopfli CLI" aria-labelledby="software-zopfli">
+      <div class="card-head">
+        <h3 id="software-zopfli">Zopfli CLI</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Interoperability">Priority</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · macOS · Windows</p>
+      <p class="formats"><strong>Formats</strong> GZIP · zlib · raw DEFLATE</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">2 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=Zopfli">View benchmark results</a></li><li><a href="https://github.com/google/zopfli">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Group sibling executables by upstream project; use a compatible standard decoder and distinguish CLI gzip from PNG optimization.</p><p><strong>Backend</strong> Google high-effort Deflate implementation</p><p><strong>Also listed as</strong> zopfli, zopflipng</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>zopfli</code> · 167 reporting systems · package rank 31,473</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>zopfli</code> · 641 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="advancecomp" data-priority="0"
+      data-coverage="direct" data-search="AdvanceCOMP advancecomp Archiver Stream compressors and recompressors Linux · Windows · macOS ZIP · GZIP · PNG · MNG Optional AdvanceCOMP recompression tools with Deflate options advzip advdef advpng advmng AdvanceCOMP" aria-labelledby="software-advancecomp">
+      <div class="card-head">
+        <h3 id="software-advancecomp">AdvanceCOMP</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Archiver · Linux · Windows · macOS</p>
+      <p class="formats"><strong>Formats</strong> ZIP · GZIP · PNG · MNG</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=AdvanceCOMP">View benchmark results</a></li><li><a href="https://www.advancemame.it/comp-readme">Publisher source 1</a></li><li><a href="https://github.com/amadvance/advancecomp">Publisher source 2</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>One suite; distinguish repack timing from fresh archive creation.</p><p><strong>Backend</strong> AdvanceCOMP recompression tools with Deflate options</p><p><strong>Also listed as</strong> advzip, advdef, advpng, advmng</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>advancecomp</code> · 2,715 reporting systems · package rank 10,018</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>advancecomp</code> · 368 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="xz-utils" data-priority="1"
+      data-coverage="direct" data-search="XZ Utils xz-utils Stream compressor Stream compressors and recompressors Linux · Unix · macOS · Windows XZ · LZMA · raw LZMA2 Common distro package; platform binaries and library installation differ XZ Utils / liblzma xz unxz xzcat lzma unlzma XZ Utils xz" aria-labelledby="software-xz-utils">
+      <div class="card-head">
+        <h3 id="software-xz-utils">XZ Utils</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Interoperability">Priority</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · Unix · macOS · Windows</p>
+      <p class="formats"><strong>Formats</strong> XZ · LZMA · raw LZMA2</p>
+      <p class="distribution">Common distro package; platform binaries and library installation differ</p>
+      <p class="result-meta">8 benchmark results across 3 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=XZ%20Utils">View benchmark results</a></li><li><a href="https://tukaani.org/xz/">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Homebrew&#x27;s xz formula contains binaries and library, so explicit requests are used as a package signal.</p><p><strong>Backend</strong> XZ Utils / liblzma</p><p><strong>Also listed as</strong> xz, unxz, xzcat, lzma, unlzma</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>xz-utils</code> · 294,261 reporting systems · package rank 134</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>xz</code> · 617,433 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="pixz" data-priority="0"
+      data-coverage="direct" data-search="pixz pixz Stream compressor Stream compressors and recompressors Linux · Unix · macOS XZ · indexed TAR/XZ Optional Parallel indexed XZ with liblzma pixz unpixz pixz" aria-labelledby="software-pixz">
+      <div class="card-head">
+        <h3 id="software-pixz">pixz</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · Unix · macOS</p>
+      <p class="formats"><strong>Formats</strong> XZ · indexed TAR/XZ</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=pixz">View benchmark results</a></li><li><a href="https://github.com/vasi/pixz">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Compatible XZ stream with optional TAR indexing behavior.</p><p><strong>Backend</strong> Parallel indexed XZ with liblzma</p><p><strong>Also listed as</strong> pixz, unpixz</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>pixz</code> · 8,087 reporting systems · package rank 6,200</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>pixz</code> · 627 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="bzip2" data-priority="1"
+      data-coverage="direct" data-search="bzip2 bzip2 Stream compressor Stream compressors and recompressors Linux · Unix · macOS · Windows BZIP2 Common packaged tool, plus library used by many systems Reference bzip2/Burrows-Wheeler implementation bzip2 bunzip2 bzcat bzip2recover bzip2" aria-labelledby="software-bzip2">
+      <div class="card-head">
+        <h3 id="software-bzip2">bzip2</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Interoperability">Priority</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · Unix · macOS · Windows</p>
+      <p class="formats"><strong>Formats</strong> BZIP2</p>
+      <p class="distribution">Common packaged tool, plus library used by many systems</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=bzip2">View benchmark results</a></li><li><a href="https://sourceware.org/bzip2/">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Use executable package counts and omit libbz2 runtime counts.</p><p><strong>Backend</strong> Reference bzip2/Burrows-Wheeler implementation</p><p><strong>Also listed as</strong> bzip2, bunzip2, bzcat, bzip2recover</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>bzip2</code> · 291,797 reporting systems · package rank 155</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>bzip2</code> · 12,128 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="pbzip2" data-priority="1"
+      data-coverage="direct" data-search="Parallel bzip2 pbzip2 Stream compressor Stream compressors and recompressors Linux · Unix · macOS · Windows BZIP2 Optional Parallel block compression backed by libbz2 pbzip2 pbunzip2 pbzcat pbzip2" aria-labelledby="software-pbzip2">
+      <div class="card-head">
+        <h3 id="software-pbzip2">Parallel bzip2</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Interoperability">Priority</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · Unix · macOS · Windows</p>
+      <p class="formats"><strong>Formats</strong> BZIP2</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=pbzip2">View benchmark results</a></li><li><a href="https://launchpad.net/pbzip2">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Independent CLI for the same wire format; lock thread count or report scaling separately.</p><p><strong>Backend</strong> Parallel block compression backed by libbz2</p><p><strong>Also listed as</strong> pbzip2, pbunzip2, pbzcat</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>pbzip2</code> · 9,032 reporting systems · package rank 5,919</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>pbzip2</code> · 507 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="lbzip2" data-priority="1"
+      data-coverage="direct" data-search="lbzip2 lbzip2 Stream compressor Stream compressors and recompressors Linux · Unix · macOS BZIP2 Optional Threaded bzip2-compatible encoder/decoder lbzip2 lbunzip2 lbzcat lbzip2" aria-labelledby="software-lbzip2">
+      <div class="card-head">
+        <h3 id="software-lbzip2">lbzip2</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Interoperability">Priority</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · Unix · macOS</p>
+      <p class="formats"><strong>Formats</strong> BZIP2</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=lbzip2">View benchmark results</a></li><li><a href="https://github.com/kjn/lbzip2">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Different implementation from pbzip2, same interchange family.</p><p><strong>Backend</strong> Threaded bzip2-compatible encoder/decoder</p><p><strong>Also listed as</strong> lbzip2, lbunzip2, lbzcat</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>lbzip2</code> · 1,496 reporting systems · package rank 13,028</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>lbzip2</code> · 186 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="lzip" data-priority="1"
+      data-coverage="direct" data-search="lzip lzip Stream compressor Stream compressors and recompressors Linux · Unix · macOS · Windows LZIP Optional Lempel-Ziv-Markov chain LZMA variant in LZIP framing lzip lzip" aria-labelledby="software-lzip">
+      <div class="card-head">
+        <h3 id="software-lzip">lzip</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Interoperability">Priority</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · Unix · macOS · Windows</p>
+      <p class="formats"><strong>Formats</strong> LZIP</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=lzip">View benchmark results</a></li><li><a href="https://www.nongnu.org/lzip/lzip.html">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Reference LZIP writer/reader with a format distinct from XZ.</p><p><strong>Backend</strong> Lempel-Ziv-Markov chain LZMA variant in LZIP framing</p><p><strong>Also listed as</strong> lzip</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>lzip</code> · 11,134 reporting systems · package rank 5,452</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>lzip</code> · 2,613 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="plzip" data-priority="1"
+      data-coverage="direct" data-search="plzip plzip Stream compressor Stream compressors and recompressors Linux · Unix · macOS LZIP Optional Threaded LZIP compressor backed by lzlib plzip plzip" aria-labelledby="software-plzip">
+      <div class="card-head">
+        <h3 id="software-plzip">plzip</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Interoperability">Priority</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · Unix · macOS</p>
+      <p class="formats"><strong>Formats</strong> LZIP</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=plzip">View benchmark results</a></li><li><a href="https://www.nongnu.org/lzip/plzip.html">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Parallel implementation of LZIP.</p><p><strong>Backend</strong> Threaded LZIP compressor backed by lzlib</p><p><strong>Also listed as</strong> plzip</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>plzip</code> · 18,237 reporting systems · package rank 4,524</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>plzip</code> · 249 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="pdlzip" data-priority="0"
+      data-coverage="direct" data-search="pdlzip pdlzip Stream compressor Stream compressors and recompressors Linux · Unix · macOS · Windows LZIP Optional Small public-domain LZIP implementation pdlzip pdlzip" aria-labelledby="software-pdlzip">
+      <div class="card-head">
+        <h3 id="software-pdlzip">pdlzip</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · Unix · macOS · Windows</p>
+      <p class="formats"><strong>Formats</strong> LZIP</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=pdlzip">View benchmark results</a></li><li><a href="https://www.nongnu.org/lzip/pdlzip.html">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Separate implementation of the same format.</p><p><strong>Backend</strong> Small public-domain LZIP implementation</p><p><strong>Also listed as</strong> pdlzip</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>pdlzip</code> · 37 reporting systems · package rank 55,251</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="lunzip" data-priority="0"
+      data-coverage="unmeasured" data-search="lunzip lunzip Reader Stream compressors and recompressors Linux · Unix · macOS · Windows LZIP Optional Small LZIP decompressor; distinct implementation for constrained systems lunzip lunzip" aria-labelledby="software-lunzip">
+      <div class="card-head">
+        <h3 id="software-lunzip">lunzip</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Reader · Linux · Unix · macOS · Windows</p>
+      <p class="formats"><strong>Formats</strong> LZIP</p>
+      <p class="distribution">Optional</p>
+
+      <ul class="card-links"><li><a href="https://www.nongnu.org/lzip/lunzip.html">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Independent program for decode only.</p><p><strong>Backend</strong> Small LZIP decompressor; distinct implementation for constrained systems</p><p><strong>Also listed as</strong> lunzip</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>lunzip</code> · 164 reporting systems · package rank 31,699</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="zstandard" data-priority="1"
+      data-coverage="direct" data-search="Zstandard zstandard Stream compressor Stream compressors and recompressors Windows · macOS · Linux · Unix Zstandard Optional or bundled in some distro images Reference Meta Zstandard CLI/library zstd unzstd zstdcat zstdmt pzstd Zstandard zstd" aria-labelledby="software-zstandard">
+      <div class="card-head">
+        <h3 id="software-zstandard">Zstandard</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Interoperability">Priority</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Windows · macOS · Linux · Unix</p>
+      <p class="formats"><strong>Formats</strong> Zstandard</p>
+      <p class="distribution">Optional or bundled in some distro images</p>
+      <p class="result-meta">110 benchmark results across 4 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=Zstandard">View benchmark results</a></li><li><a href="https://github.com/facebook/zstd">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Aliases and bundled parallel helper counted with one upstream project.</p><p><strong>Backend</strong> Reference Meta Zstandard CLI/library</p><p><strong>Also listed as</strong> zstd, unzstd, zstdcat, zstdmt, pzstd</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>zstd</code> · 255,770 reporting systems · package rank 249</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>zstd</code> · 135,476 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="lz4" data-priority="1"
+      data-coverage="direct" data-search="LZ4 lz4 Stream compressor Stream compressors and recompressors Windows · macOS · Linux · Unix LZ4 frame · LZ4 legacy Optional or bundled in some distro images Reference LZ4 CLI including fast and HC settings lz4 unlz4 lz4cat lz4c LZ4" aria-labelledby="software-lz4">
+      <div class="card-head">
+        <h3 id="software-lz4">LZ4</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Interoperability">Priority</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Windows · macOS · Linux · Unix</p>
+      <p class="formats"><strong>Formats</strong> LZ4 frame · LZ4 legacy</p>
+      <p class="distribution">Optional or bundled in some distro images</p>
+      <p class="result-meta">83 benchmark results across 4 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=LZ4">View benchmark results</a></li><li><a href="https://github.com/lz4/lz4">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Fast and high-compression settings are profiles within the same implementation.</p><p><strong>Backend</strong> Reference LZ4 CLI including fast and HC settings</p><p><strong>Also listed as</strong> lz4, unlz4, lz4cat, lz4c</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>lz4</code> · 7,077 reporting systems · package rank 6,607</li><li><code>liblz4-tool</code> · 939 reporting systems · package rank 15,823</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>lz4</code> · 16,948 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="brotli" data-priority="1"
+      data-coverage="direct" data-search="Brotli brotli Stream compressor Stream compressors and recompressors Windows · macOS · Linux · Unix Brotli Optional command; browser HTTP decoders are outside this catalog Reference Google Brotli CLI/library brotli Brotli" aria-labelledby="software-brotli">
+      <div class="card-head">
+        <h3 id="software-brotli">Brotli</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Interoperability">Priority</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Windows · macOS · Linux · Unix</p>
+      <p class="formats"><strong>Formats</strong> Brotli</p>
+      <p class="distribution">Optional command; browser HTTP decoders are outside this catalog</p>
+      <p class="result-meta">57 benchmark results across 2 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=Brotli">View benchmark results</a></li><li><a href="https://github.com/google/brotli">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Stream format; package events may cover developer uses.</p><p><strong>Backend</strong> Reference Google Brotli CLI/library</p><p><strong>Also listed as</strong> brotli</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>brotli</code> · 1,024 reporting systems · package rank 15,373</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>brotli</code> · 11,698 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="lzop" data-priority="1"
+      data-coverage="direct" data-search="lzop lzop Stream compressor Stream compressors and recompressors Linux · Unix · macOS · Windows LZOP Optional LZO stream codec lzop lzop" aria-labelledby="software-lzop">
+      <div class="card-head">
+        <h3 id="software-lzop">lzop</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Interoperability">Priority</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · Unix · macOS · Windows</p>
+      <p class="formats"><strong>Formats</strong> LZOP</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=lzop">View benchmark results</a></li><li><a href="https://www.lzop.org/">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Legacy fast interchange baseline; LZO library installations are excluded.</p><p><strong>Backend</strong> LZO stream codec</p><p><strong>Also listed as</strong> lzop</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>lzop</code> · 38,205 reporting systems · package rank 2,649</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>lzop</code> · 480 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="ncompress" data-priority="1"
+      data-coverage="direct" data-search="ncompress ncompress Stream compressor Stream compressors and recompressors Linux · Unix · macOS Unix compress (.Z) Optional on modern Linux LZW historical compress format compress uncompress ncompress" aria-labelledby="software-ncompress">
+      <div class="card-head">
+        <h3 id="software-ncompress">ncompress</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Interoperability">Priority</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · Unix · macOS</p>
+      <p class="formats"><strong>Formats</strong> Unix compress (.Z)</p>
+      <p class="distribution">Optional on modern Linux</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=ncompress">View benchmark results</a></li><li><a href="https://github.com/vapier/ncompress">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Some gzip installations also supply uncompress. Identify the tested binary.</p><p><strong>Backend</strong> LZW historical compress format</p><p><strong>Also listed as</strong> compress, uncompress</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>ncompress</code> · 3,191 reporting systems · package rank 9,287</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>ncompress</code> · 83 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="lzfse" data-priority="1"
+      data-coverage="direct" data-search="LZFSE reference CLI lzfse Stream compressor Stream compressors and recompressors macOS · Linux · Windows LZFSE · LZVN macOS has system compression APIs; the standalone executable is optional Apple open-source LZFSE reference implementation lzfse LZFSE" aria-labelledby="software-lzfse">
+      <div class="card-head">
+        <h3 id="software-lzfse">LZFSE reference CLI</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span><span class="priority" title="Interoperability">Priority</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · macOS · Linux · Windows</p>
+      <p class="formats"><strong>Formats</strong> LZFSE · LZVN</p>
+      <p class="distribution">macOS has system compression APIs; the standalone executable is optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=LZFSE">View benchmark results</a></li><li><a href="https://github.com/lzfse/lzfse">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Package-distributed reference tool separate from built-in API reach.</p><p><strong>Backend</strong> Apple open-source LZFSE reference implementation</p><p><strong>Also listed as</strong> lzfse</p><dl class="evidence"><div><dt>Homebrew formulae</dt><dd><ul><li><code>lzfse</code> · 745 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="lrzip" data-priority="0"
+      data-coverage="direct" data-search="Long Range ZIP lrzip Stream compressor Stream compressors and recompressors Linux · macOS · Unix LRZIP Optional Long-range redundancy + selectable codec backend lrzip lrunzip lrztar lrzuntar lrzip" aria-labelledby="software-lrzip">
+      <div class="card-head">
+        <h3 id="software-lrzip">Long Range ZIP</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · macOS · Unix</p>
+      <p class="formats"><strong>Formats</strong> LRZIP</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">6 benchmark results across 2 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=lrzip">View benchmark results</a></li><li><a href="https://github.com/ckolivas/lrzip">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Can be fronted by a tar wrapper; LRZIP is independent of PKZIP despite its name.</p><p><strong>Backend</strong> Long-range redundancy + selectable codec backend</p><p><strong>Also listed as</strong> lrzip, lrunzip, lrztar, lrzuntar</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>lrzip</code> · 2,218 reporting systems · package rank 10,818</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>lrzip</code> · 477 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="rzip" data-priority="0"
+      data-coverage="direct" data-search="rzip rzip Stream compressor Stream compressors and recompressors Linux · Unix RZIP Optional Long-range matching with bzip2 backend rzip runzip rzip" aria-labelledby="software-rzip">
+      <div class="card-head">
+        <h3 id="software-rzip">rzip</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · Unix</p>
+      <p class="formats"><strong>Formats</strong> RZIP</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=rzip">View benchmark results</a></li><li><a href="https://rzip.samba.org/">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Different program/format from lrzip.</p><p><strong>Backend</strong> Long-range matching with bzip2 backend</p><p><strong>Also listed as</strong> rzip, runzip</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>rzip</code> · 775 reporting systems · package rank 16,943</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>rzip</code> · 33 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="snzip" data-priority="0"
+      data-coverage="direct" data-search="snzip snzip Stream compressor Stream compressors and recompressors Linux · macOS · Unix Snappy framed streams Optional snzip CLI drives the Snappy compressor snzip snzip" aria-labelledby="software-snzip">
+      <div class="card-head">
+        <h3 id="software-snzip">snzip</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · macOS · Unix</p>
+      <p class="formats"><strong>Formats</strong> Snappy framed streams</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=snzip">View benchmark results</a></li><li><a href="https://github.com/kubo/snzip">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Use snzip tool counts; standalone Snappy library figures are outside this entry.</p><p><strong>Backend</strong> snzip CLI drives the Snappy compressor</p><p><strong>Also listed as</strong> snzip</p><dl class="evidence"><div><dt>Homebrew formulae</dt><dd><ul><li><code>snzip</code> · 155 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="igzip" data-priority="0"
+      data-coverage="unmeasured" data-search="Intel igzip igzip Stream compressor Stream compressors and recompressors Linux · Windows · macOS GZIP · DEFLATE Optional; ISA-L builds include the CLI Intel ISA-L implementation igzip Intel igzip" aria-labelledby="software-igzip">
+      <div class="card-head">
+        <h3 id="software-igzip">Intel igzip</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux · Windows · macOS</p>
+      <p class="formats"><strong>Formats</strong> GZIP · DEFLATE</p>
+      <p class="distribution">Optional; ISA-L builds include the CLI</p>
+
+      <ul class="card-links"><li><a href="https://github.com/intel/isa-l">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Homebrew ISA-L formula covers a library plus tools, so count it as package availability evidence only.</p><p><strong>Backend</strong> Intel ISA-L implementation</p><p><strong>Also listed as</strong> igzip</p><dl class="evidence"><div><dt>Homebrew formulae</dt><dd><ul><li><code>isa-l</code> · 855 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="libdeflate-gzip" data-priority="0"
+      data-coverage="direct" data-search="libdeflate-gzip libdeflate-gzip Stream compressor Stream compressors and recompressors Windows · macOS · Linux · Unix GZIP · DEFLATE Optional libdeflate command-line gzip implementation libdeflate-gzip libdeflate-gunzip libdeflate-gzip" aria-labelledby="software-libdeflate-gzip">
+      <div class="card-head">
+        <h3 id="software-libdeflate-gzip">libdeflate-gzip</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Windows · macOS · Linux · Unix</p>
+      <p class="formats"><strong>Formats</strong> GZIP · DEFLATE</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=libdeflate-gzip">View benchmark results</a></li><li><a href="https://github.com/ebiggers/libdeflate">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Independent implementation; Homebrew formula includes a library and is package availability evidence only.</p><p><strong>Backend</strong> libdeflate command-line gzip implementation</p><p><strong>Also listed as</strong> libdeflate-gzip, libdeflate-gunzip</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>libdeflate-tools</code> · 29 reporting systems · package rank 59,529</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>libdeflate</code> · 8,874 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="lzma-sdk" data-priority="0"
+      data-coverage="direct" data-search="LZMA SDK standalone CLI lzma-sdk Stream compressor Stream compressors and recompressors Windows · Linux · Unix LZMA-alone Optional standalone SDK utilities; available as lzma-alone in Debian and Ubuntu 7-Zip SDK&#x27;s standalone LZMA reference CLI lzma_alone LzmaUtil LZMA SDK lzma-alone lzma_alone" aria-labelledby="software-lzma-sdk">
+      <div class="card-head">
+        <h3 id="software-lzma-sdk">LZMA SDK standalone CLI</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Windows · Linux · Unix</p>
+      <p class="formats"><strong>Formats</strong> LZMA-alone</p>
+      <p class="distribution">Optional standalone SDK utilities; available as lzma-alone in Debian and Ubuntu</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=LZMA%20SDK">View benchmark results</a></li><li><a href="https://www.7-zip.org/sdk.html">Publisher source 1</a></li><li><a href="https://packages.ubuntu.com/noble/lzma-alone">Publisher source 2</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Benchmark the separately packaged CLI as a standalone workload. Engine lineage overlaps 7-Zip.</p><p><strong>Backend</strong> 7-Zip SDK&#x27;s standalone LZMA reference CLI</p><p><strong>Also listed as</strong> lzma_alone, LzmaUtil</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>lzma-alone</code> · 96 reporting systems · package rank 39,917</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="snappy-tools" data-priority="0"
+      data-coverage="direct" data-search="snappy-tools snappy-tools Stream compressor Stream compressors and recompressors Linux Snappy framed streams Optional; Ubuntu universe package Ubuntu&#x27;s packaged Snappy stream utility snappy snappy-tools snappy" aria-labelledby="software-snappy-tools">
+      <div class="card-head">
+        <h3 id="software-snappy-tools">snappy-tools</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Linux</p>
+      <p class="formats"><strong>Formats</strong> Snappy framed streams</p>
+      <p class="distribution">Optional; Ubuntu universe package</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=snappy-tools">View benchmark results</a></li><li><a href="https://packages.ubuntu.com/noble/snappy-tools">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>A different distribution and implementation from snzip; the tested Ubuntu binary is snappy.</p><p><strong>Backend</strong> Ubuntu&#x27;s packaged Snappy stream utility</p><p><strong>Also listed as</strong> snappy</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>snappy-tools</code> · 19 reporting systems · package rank 68,238</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="lzham" data-priority="0"
+      data-coverage="direct" data-search="LZHAM reference CLI lzham Stream compressor Stream compressors and recompressors Windows · Linux · macOS LZHAM Optional source build LZHAM reference codec utility lzhamtest LZHAM lzhamtest LZHAM test CLI" aria-labelledby="software-lzham">
+      <div class="card-head">
+        <h3 id="software-lzham">LZHAM reference CLI</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Stream compressor · Windows · Linux · macOS</p>
+      <p class="formats"><strong>Formats</strong> LZHAM</p>
+      <p class="distribution">Optional source build</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=LZHAM%20test%20CLI">View benchmark results</a></li><li><a href="https://github.com/richgel999/lzham_codec">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Standalone codec tool shipped in the reference repository; the library itself is outside the program count.</p><p><strong>Backend</strong> LZHAM reference codec utility</p><p><strong>Also listed as</strong> lzhamtest</p></details>
+    </article>
+    </div></section><section class="software-group" data-group="specialized" aria-labelledby="group-specialized"><h2 id="group-specialized">Specialized compressors, image builders and backups</h2><div class="card-grid">
+    <article class="card" data-program="openzl" data-priority="0"
+      data-coverage="direct" data-search="OpenZL zli openzl Schema-aware compressor Specialized compressors, image builders and backups Windows · macOS · Linux OpenZL typed streams Optional release CLI OpenZL composed transforms and entropy codecs zli OpenZL OpenZL zli" aria-labelledby="software-openzl">
+      <div class="card-head">
+        <h3 id="software-openzl">OpenZL zli</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Schema-aware compressor · Windows · macOS · Linux</p>
+      <p class="formats"><strong>Formats</strong> OpenZL typed streams</p>
+      <p class="distribution">Optional release CLI</p>
+      <p class="result-meta">8 benchmark results across 2 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=OpenZL">View benchmark results</a></li><li><a href="https://github.com/facebook/openzl">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Compare generic profiles separately from schema-aware plugins; stream data needs an external filename convention.</p><p><strong>Backend</strong> OpenZL composed transforms and entropy codecs</p><p><strong>Also listed as</strong> zli</p></details>
+    </article>
+
+    <article class="card" data-program="wimlib" data-priority="0"
+      data-coverage="unmeasured" data-search="wimlib-imagex wimlib Image or filesystem tool Specialized compressors, image builders and backups Windows · Linux · macOS · Unix WIM · ESD Optional wimlib WIM implementation with compression/deduplication wimlib-imagex imagex compatibility links wimlib-imagex" aria-labelledby="software-wimlib">
+      <div class="card-head">
+        <h3 id="software-wimlib">wimlib-imagex</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Image or filesystem tool · Windows · Linux · macOS · Unix</p>
+      <p class="formats"><strong>Formats</strong> WIM · ESD</p>
+      <p class="distribution">Optional</p>
+
+      <ul class="card-links"><li><a href="https://wimlib.net/">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Windows image lifecycle baseline.</p><p><strong>Backend</strong> wimlib WIM implementation with compression/deduplication</p><p><strong>Also listed as</strong> wimlib-imagex, imagex compatibility links</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>wimtools</code> · 4,077 reporting systems · package rank 8,447</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>wimlib</code> · 72,828 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="squashfs-tools" data-priority="0"
+      data-coverage="direct" data-search="Squashfs tools squashfs-tools Image or filesystem tool Specialized compressors, image builders and backups Linux SquashFS Optional filesystem build tooling Read-only compressed filesystem image toolchain mksquashfs unsquashfs SquashFS tools" aria-labelledby="software-squashfs-tools">
+      <div class="card-head">
+        <h3 id="software-squashfs-tools">Squashfs tools</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Image or filesystem tool · Linux</p>
+      <p class="formats"><strong>Formats</strong> SquashFS</p>
+      <p class="distribution">Optional filesystem build tooling</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=SquashFS%20tools">View benchmark results</a></li><li><a href="https://github.com/plougher/squashfs-tools">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Filesystem metadata and random access create a different evaluation target.</p><p><strong>Backend</strong> Read-only compressed filesystem image toolchain</p><p><strong>Also listed as</strong> mksquashfs, unsquashfs</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>squashfs-tools</code> · 31,885 reporting systems · package rank 3,079</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>squashfs</code> · 12,828 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="borg" data-priority="0"
+      data-coverage="direct" data-search="BorgBackup borg Backup tool Specialized compressors, image builders and backups Linux · macOS · BSD Borg repositories Optional Chunk deduplication, optional compression and encryption borg borgbackup BorgBackup" aria-labelledby="software-borg">
+      <div class="card-head">
+        <h3 id="software-borg">BorgBackup</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Backup tool · Linux · macOS · BSD</p>
+      <p class="formats"><strong>Formats</strong> Borg repositories</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=BorgBackup">View benchmark results</a></li><li><a href="https://www.borgbackup.org/">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Repository format and incremental retention change both denominator and semantics.</p><p><strong>Backend</strong> Chunk deduplication, optional compression and encryption</p><p><strong>Also listed as</strong> borg, borgbackup</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>borgbackup</code> · 8,507 reporting systems · package rank 6,065</li><li><code>borgbackup2</code> · 166 reporting systems · package rank 31,478</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>borgbackup</code> · 4,875 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="restic" data-priority="0"
+      data-coverage="direct" data-search="restic restic Backup tool Specialized compressors, image builders and backups Windows · macOS · Linux · BSD restic repositories Optional Content-defined chunks and optional Zstandard in repository v2 restic restic" aria-labelledby="software-restic">
+      <div class="card-head">
+        <h3 id="software-restic">restic</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Backup tool · Windows · macOS · Linux · BSD</p>
+      <p class="formats"><strong>Formats</strong> restic repositories</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=restic">View benchmark results</a></li><li><a href="https://restic.net/">Publisher source 1</a></li><li><a href="https://restic.readthedocs.io/en/stable/047_tuning_parameters.html">Publisher source 2</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Evaluate backup/restore separately from a transferable archive.</p><p><strong>Backend</strong> Content-defined chunks and optional Zstandard in repository v2</p><p><strong>Also listed as</strong> restic</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>restic</code> · 5,377 reporting systems · package rank 7,527</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>restic</code> · 27,302 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="kopia" data-priority="0"
+      data-coverage="unmeasured" data-search="Kopia kopia Backup tool Specialized compressors, image builders and backups Windows · macOS · Linux Kopia repositories Optional Content-addressed backup with selectable compression kopia kopiaui Kopia" aria-labelledby="software-kopia">
+      <div class="card-head">
+        <h3 id="software-kopia">Kopia</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Backup tool · Windows · macOS · Linux</p>
+      <p class="formats"><strong>Formats</strong> Kopia repositories</p>
+      <p class="distribution">Optional</p>
+
+      <ul class="card-links"><li><a href="https://kopia.io/docs/features/">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>CLI and desktop UI share a repository format and one product count.</p><p><strong>Backend</strong> Content-addressed backup with selectable compression</p><p><strong>Also listed as</strong> kopia, kopiaui</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>kopia</code> · 349 reporting systems · package rank 23,170</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>kopia</code> · 2,375 events</li></ul></dd></div><div><dt>Homebrew casks</dt><dd><ul><li><code>kopiaui</code> · 2,782 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="oxipng" data-priority="0"
+      data-coverage="unmeasured" data-search="OxiPNG oxipng Image or filesystem tool Specialized compressors, image builders and backups Windows · macOS · Linux PNG · APNG Optional Lossless image-aware PNG optimizer with Deflate oxipng OxiPNG" aria-labelledby="software-oxipng">
+      <div class="card-head">
+        <h3 id="software-oxipng">OxiPNG</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Image or filesystem tool · Windows · macOS · Linux</p>
+      <p class="formats"><strong>Formats</strong> PNG · APNG</p>
+      <p class="distribution">Optional</p>
+
+      <ul class="card-links"><li><a href="https://github.com/shssoichiro/oxipng">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Report image size and preservation separately.</p><p><strong>Backend</strong> Lossless image-aware PNG optimizer with Deflate</p><p><strong>Also listed as</strong> oxipng</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>oxipng</code> · 36 reporting systems · package rank 55,756</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>oxipng</code> · 9,025 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="jpeg-xl" data-priority="0"
+      data-coverage="unmeasured" data-search="JPEG XL reference tools jpeg-xl Image or filesystem tool Specialized compressors, image builders and backups Windows · macOS · Linux JXL · JPEG (lossless recompression profile) Optional libjxl reference implementation cjxl djxl JPEG XL reference tools" aria-labelledby="software-jpeg-xl">
+      <div class="card-head">
+        <h3 id="software-jpeg-xl">JPEG XL reference tools</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Image or filesystem tool · Windows · macOS · Linux</p>
+      <p class="formats"><strong>Formats</strong> JXL · JPEG (lossless recompression profile)</p>
+      <p class="distribution">Optional</p>
+
+      <ul class="card-links"><li><a href="https://github.com/libjxl/libjxl">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Lossy profiles are outside byte-for-byte benchmark comparisons.</p><p><strong>Backend</strong> libjxl reference implementation</p><p><strong>Also listed as</strong> cjxl, djxl</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>libjxl-tools</code> · 257 reporting systems · package rank 26,529</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>jpeg-xl</code> · 87,858 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="pngcrush" data-priority="0"
+      data-coverage="unmeasured" data-search="pngcrush pngcrush Image or filesystem tool Specialized compressors, image builders and backups Windows · macOS · Linux PNG Optional PNG image optimizer using zlib and filter selection pngcrush pngcrush" aria-labelledby="software-pngcrush">
+      <div class="card-head">
+        <h3 id="software-pngcrush">pngcrush</h3>
+        <div class="badges"><span class="status unmeasured">Unmeasured</span></div>
+      </div>
+      <p class="descriptor">Image or filesystem tool · Windows · macOS · Linux</p>
+      <p class="formats"><strong>Formats</strong> PNG</p>
+      <p class="distribution">Optional</p>
+
+      <ul class="card-links"><li><a href="https://pmt.sourceforge.io/pngcrush/">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Constrain preserved metadata for exactness claims.</p><p><strong>Backend</strong> PNG image optimizer using zlib and filter selection</p><p><strong>Also listed as</strong> pngcrush</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>pngcrush</code> · 1,022 reporting systems · package rank 15,396</li></ul></dd></div><div><dt>Homebrew formulae</dt><dd><ul><li><code>pngcrush</code> · 1,817 events</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="genisoimage" data-priority="0"
+      data-coverage="direct" data-search="genisoimage genisoimage Image or filesystem tool Specialized compressors, image builders and backups Linux · Unix ISO9660 · Joliet · Rock Ridge Optional; some systems instead ship mkisofs or xorriso cdrkit ISO image builder genisoimage genisoimage" aria-labelledby="software-genisoimage">
+      <div class="card-head">
+        <h3 id="software-genisoimage">genisoimage</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Image or filesystem tool · Linux · Unix</p>
+      <p class="formats"><strong>Formats</strong> ISO9660 · Joliet · Rock Ridge</p>
+      <p class="distribution">Optional; some systems instead ship mkisofs or xorriso</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=genisoimage">View benchmark results</a></li><li><a href="https://packages.debian.org/stable/genisoimage">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>The image baseline ordinarily stores file data uncompressed. cdrkit-wide formula events cover other programs.</p><p><strong>Backend</strong> cdrkit ISO image builder</p><p><strong>Also listed as</strong> genisoimage</p><dl class="evidence"><div><dt>Debian Popularity Contest</dt><dd><ul><li><code>genisoimage</code> · 45,196 reporting systems · package rank 2,270</li></ul></dd></div></dl></details>
+    </article>
+
+    <article class="card" data-program="dwarfs" data-priority="0"
+      data-coverage="direct" data-search="DwarFS dwarfs Image or filesystem tool Specialized compressors, image builders and backups Linux · macOS · Windows DwarFS Optional Deduplicating compressed read-only filesystem mkdwarfs dwarfsextract dwarfsck DwarFS" aria-labelledby="software-dwarfs">
+      <div class="card-head">
+        <h3 id="software-dwarfs">DwarFS</h3>
+        <div class="badges"><span class="status direct">Direct round trips</span></div>
+      </div>
+      <p class="descriptor">Image or filesystem tool · Linux · macOS · Windows</p>
+      <p class="formats"><strong>Formats</strong> DwarFS</p>
+      <p class="distribution">Optional</p>
+      <p class="result-meta">3 benchmark results across 1 series</p>
+      <ul class="card-links"><li><a class="measurement-link" href="benchmarks.html#program=DwarFS">View benchmark results</a></li><li><a href="https://github.com/mhx/dwarfs">Publisher source</a></li></ul>
+      <details class="program-details"><summary>Details and package evidence</summary><p>Image build, file extraction and mounted access are specialized measurements.</p><p><strong>Backend</strong> Deduplicating compressed read-only filesystem</p><p><strong>Also listed as</strong> mkdwarfs, dwarfsextract, dwarfsck</p></details>
+    </article>
+    </div></section>
+  </div>
+  <footer class="footer">Publisher links open their own documentation. The catalog and benchmark dashboard work offline.</footer>
+</main>
+<script>
+(() => {
+  "use strict";
+  const form = document.getElementById("filters");
+  const query = document.getElementById("query");
+  const scope = document.getElementById("scope");
+  const coverage = document.getElementById("coverage");
+  const category = document.getElementById("group");
+  const empty = document.getElementById("no-results");
+  const count = document.getElementById("list-count");
+  const normalize = value => value.normalize("NFKC").toLowerCase();
+  const sections = Array.from(document.querySelectorAll(".software-group"), section => ({
+    section,
+    cards: Array.from(section.querySelectorAll("[data-program]"), card => ({
+      card,
+      search: normalize(card.dataset.search)
+    }))
+  }));
+  const totals = { all: 0, priority: 0 };
+  for (const { cards } of sections) {
+    totals.all += cards.length;
+    totals.priority += cards.filter(({ card }) => card.dataset.priority === "1").length;
+  }
+  const numbers = new Intl.NumberFormat("en");
+  function update() {
+    const terms = normalize(query.value).trim().split(/\s+/).filter(Boolean);
+    const priority = scope.value === "priority";
+    let visible = 0;
+    for (const { section, cards } of sections) {
+      const selectedGroup = !category.value || section.dataset.group === category.value;
+      let sectionCount = 0;
+      for (const { card, search } of cards) {
+        const status = card.dataset.coverage;
+        const selectedCoverage = coverage.value === "measured" ?
+          status !== "unmeasured" : !coverage.value || status === coverage.value;
+        const show = selectedGroup &&
+          (!priority || card.dataset.priority === "1") &&
+          selectedCoverage &&
+          terms.every(term => search.includes(term));
+        card.hidden = !show;
+        if (show) sectionCount += 1;
+      }
+      section.hidden = sectionCount === 0;
+      visible += sectionCount;
+    }
+    empty.hidden = visible !== 0;
+    count.textContent = numbers.format(visible) + " of " + numbers.format(totals[scope.value]) +
+      (priority ? " priority programs" : " programs") + " shown";
+  }
+  form.hidden = false;
+  form.addEventListener("input", update);
+  form.addEventListener("submit", event => event.preventDefault());
+  form.addEventListener("reset", () => requestAnimationFrame(update));
+  update();
+})();
+</script>
+</body>
+</html>

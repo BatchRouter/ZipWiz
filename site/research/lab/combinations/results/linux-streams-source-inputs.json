@@ -1,0 +1,43 @@
+{
+  "cases": {
+    "ripgrep": {
+      "format": "pax-tar",
+      "file_count": 212,
+      "input_bytes": 3025946,
+      "input_sha256": "a4774eb2b25cf8c57dcbfdde2afd5a249fcdaa0146d47f12fbd024455f3968dd",
+      "stream_bytes": 3205120,
+      "stream_sha256": "c9ee242131c48d172aa17fbfbc81023c01dfc0daa2ddd5d67d045338981b728f",
+      "manifest_name": "fixtures.json",
+      "manifest_sha256": "f79de16dc5df14c8f13b479d2cead701d09e81ef7d1f26cd3e8961367e72c510"
+    },
+    "silesia-dickens": {
+      "format": "raw",
+      "file_count": 1,
+      "input_bytes": 10192446,
+      "input_sha256": "c789507353c709ae8a97f1d099944d2f7b0b47f66edd5b4d085a51f4fe2568a6",
+      "stream_bytes": 10192446,
+      "stream_sha256": "b24c37886142e11d0ee687db6ab06f936207aa7f2ea1fd1d9a36763c7a507e6a",
+      "manifest_name": "fixtures.json",
+      "manifest_sha256": "f79de16dc5df14c8f13b479d2cead701d09e81ef7d1f26cd3e8961367e72c510"
+    },
+    "dwd-hamburg": {
+      "format": "raw",
+      "file_count": 1,
+      "input_bytes": 8414208,
+      "input_sha256": "baba2f90f29d4be6df53580d3d0c548e2bedc1e7337b685d881fb1a2c0878f16",
+      "stream_bytes": 8414208,
+      "stream_sha256": "ce43c003b634e4d1d11a52631735d8f3ab2680001434d7de43f88c98079b7f5d",
+      "manifest_name": "transfer-fixtures.json",
+      "manifest_sha256": "3e474124123a20bd2a1d0187dda69b9448095160b8f4fe1a1de62b7d2fc1f7c3"
+    }
+  },
+  "tar": {
+    "format": "pax",
+    "encoding": "utf-8",
+    "mtime": 1577836800,
+    "uid": 0,
+    "gid": 0,
+    "mode_octal": "0644",
+    "directory_headers": false
+  }
+}

@@ -1,0 +1,7 @@
+phase,round,position,case,method,files,input_bytes,archive_bytes,pack_ns,restore_ns,archive_sha256,verified,status,error,program,format
+warmup,0,0,ripgrep,powershell-archive-optimal,212,3025946,657154,6230217500,6843138000,b2843620dab8379cafffe5aad49164e2c4b726977034e27d2cad3895879cc0f6,1,measured,,PowerShell Archive,zip
+warmup,0,1,silesia-dickens,explorer-shell-zip,1,10192446,3959942,2082138400,965491000,aaca831cd7dc6399125deaff8150b9e315bc22452de86956704c8f0defcfe2fd,1,measured,,Windows File Explorer,zip
+measure,1,0,ripgrep,powershell-archive-optimal,212,3025946,657154,15223043700,19605190800,b6667850b90c6bf0bbc4e416abe6db3dc2d176c01cbf5fab91a575d6be27a231,1,measured,,PowerShell Archive,zip
+measure,1,1,silesia-dickens,explorer-shell-zip,1,10192446,,,,,0,failed,pack: powershell.exe exited with code 1,Windows File Explorer,zip
+measure,2,0,ripgrep,powershell-archive-optimal,212,3025946,657154,4643096600,5579771900,7eeffef5078879233120b50000c53ffade7e0005c3a360f190d48dd7a2677197,1,measured,,PowerShell Archive,zip
+measure,2,1,silesia-dickens,explorer-shell-zip,1,10192446,,,,,0,failed,pack: powershell.exe exited with code 1,Windows File Explorer,zip

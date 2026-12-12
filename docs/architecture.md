@@ -1,0 +1,5 @@
+# Archive engine interfaces
+
+Both binaries call the same synchronous Rust library. The desktop runs file operations on a worker thread. The engine receives archive options, gathers explicit input paths, and stages writes. Its backends operate on an empty private extraction directory. Overwrite operations belong to the engine and require an explicit choice.
+
+The native and foreign backends implement `create(archive: &Path, sources: &[Source], options: &Options)`, `list(archive: &Path, options: &Options) -> Result<Vec<Entry>>`, `extract(archive: &Path, dest: &Path, members: &[String], options: &Options)` and `test(archive: &Path, options: &Options)`. Operations without a return value return `anyhow::Result<()>`. Foreign formats also expose `capabilities() -> Vec<Capability>`. Options carry an explicit target format for creation even when the working filename is temporary. All directory entry names use forward slashes and omit a trailing slash. The native signature is the eight bytes `5a 57 5a 1a 42 52 01 0a`.

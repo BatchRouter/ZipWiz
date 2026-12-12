@@ -1,0 +1,474 @@
+//! The native, streaming ZipWiz archive format.
+
+mod attributes;
+mod numeric;
+mod tree;
+
+use age::{Decryptor, Encryptor, Identity, Recipient, scrypt, secrecy::SecretString};
+use anyhow::{Context, Result, bail, ensure};
+use liblzma::stream::{Check, Filters, LzmaOptions, PRESET_EXTREME, Stream};
+use std::cell::Cell;
+use std::fs::{self, File};
+use std::io::{self, BufReader, Read, Seek, Write};
+use std::path::Path;
+use zipwiz_model::{Entry, Options, Preset, Source};
+
+pub const MAGIC: [u8; 8] = [0x5a, 0x57, 0x5a, 0x1a, 0x42, 0x52, 0x01, 0x0a];
+pub(crate) const MAX_RAW_BYTES: u64 = 64 << 30;
+const MAX_ARCHIVE_BYTES: u64 = MAX_RAW_BYTES + (1 << 30);
+const AGE_PASSPHRASE: u8 = 1;
+const SCRYPT_CREATE_LOG_N: u8 = 17;
+const SCRYPT_MAX_LOG_N: u8 = 18;
+const MAX_AGE_HEADER_BYTES: usize = 64 << 10;
+const MAX_XZ_DECODER_MEMORY: u64 = 128 << 20;
+const MAX_ZSTD_WINDOW_LOG: u32 = 27;
+
+#[derive(Clone, Copy)]
+enum Encoder {
+    Zstd(i32),
+    Xz(u32),
+}
+
+impl Encoder {
+    fn choose(options: &Options) -> Result<Self> {
+        match options.preset {
+            Preset::Maximum => {
+                let level = options.level.unwrap_or(9);
+                ensure!(
+                    (0..=9).contains(&level),
+                    "Maximum LZMA2 level must be in 0..=9"
+                );
+                Ok(Self::Xz(level as u32))
+            }
+            preset => {
+                let level = options
+                    .level
+                    .unwrap_or(if preset == Preset::Quick { 1 } else { 3 });
+                ensure!(
+                    (-7..=22).contains(&level),
+                    "Zstandard level must be in -7..=22"
+                );
+                Ok(Self::Zstd(level))
+            }
+        }
+    }
+
+    fn tag(self) -> u8 {
+        match self {
+            Self::Zstd(_) => 1,
+            Self::Xz(_) => 2,
+        }
+    }
+
+    fn write<W: Write>(
+        self,
+        output: W,
+        size: Option<u64>,
+        write_payload: impl FnOnce(&mut dyn Write) -> Result<()>,
+    ) -> Result<W> {
+        match self {
+            Self::Zstd(level) => {
+                let mut encoder = zstd::stream::write::Encoder::new(output, level)?;
+                encoder.set_pledged_src_size(size)?;
+                write_payload(&mut encoder)?;
+                Ok(encoder.finish()?)
+            }
+            Self::Xz(level) => {
+                let mut options = LzmaOptions::new_preset(level | PRESET_EXTREME)?;
+                // Short payloads cannot benefit from history larger than their entire length.
+                let dictionary = size
+                    .unwrap_or(32 << 20)
+                    .clamp(4096, 32 << 20)
+                    .next_power_of_two();
+                options.dict_size(dictionary as u32).position_bits(0);
+                let mut filters = Filters::new();
+                filters.lzma2(&options);
+                let stream = Stream::new_stream_encoder(&filters, Check::None)?;
+                let mut encoder = liblzma::write::XzEncoder::new_stream(output, stream);
+                write_payload(&mut encoder)?;
+                Ok(encoder.finish()?)
+            }
+        }
+    }
+}
+
+pub(crate) struct HashWriter<W> {
+    output: W,
+    hash: blake3::Hasher,
+}
+
+impl<W> HashWriter<W> {
+    pub(crate) fn new(output: W) -> Self {
+        Self {
+            output,
+            hash: blake3::Hasher::new(),
+        }
+    }
+
+    pub(crate) fn finish(self) -> (W, blake3::Hash) {
+        (self.output, self.hash.finalize())
+    }
+}
+
+impl<W: Write> Write for HashWriter<W> {
+    fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+        let written = self.output.write(data)?;
+        self.hash.update(&data[..written]);
+        Ok(written)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.output.flush()
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct Counter(u64);
+
+impl Write for Counter {
+    fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+        self.0 += data.len() as u64;
+        Ok(data.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+impl Encoder {
+    fn sample(self, data: &[u8]) -> Result<u64> {
+        let count = self.write(Counter::default(), Some(data.len() as u64), |writer| {
+            writer.write_all(data)?;
+            Ok(())
+        })?;
+        Ok(count.0)
+    }
+}
+
+/// Estimate native codec output for an independent sample. File metadata and
+/// cross-file matches are outside this estimate.
+pub fn sample_size(data: &[u8], options: &Options) -> Result<u64> {
+    let encoder = Encoder::choose(options)?;
+    if let Some(size) = numeric::sample(data, encoder, options)? {
+        return Ok(size);
+    }
+    encoder.sample(data)
+}
+
+/// Estimate the ordinary codec for a sample from a multi-file archive.
+pub fn sample_size_unfiltered(data: &[u8], options: &Options) -> Result<u64> {
+    Encoder::choose(options)?.sample(data)
+}
+
+/// Create a complete archive at a new path. The file is staged in its parent
+/// directory and is published only once compression and encryption finish.
+pub fn create(archive: &Path, sources: &[Source], options: &Options) -> Result<()> {
+    let password = options.password.as_deref();
+    ensure!(
+        password.is_none_or(|value| !value.is_empty()),
+        "an archive password cannot be empty"
+    );
+    let encoder = Encoder::choose(options)?;
+    let parent = archive
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    ensure!(
+        !archive.exists(),
+        "archive already exists: {}",
+        archive.display()
+    );
+    let filter = numeric::choose(sources, encoder, options)?;
+    let mut plan = tree::Plan::build(
+        sources,
+        filter.is_none() && matches!(encoder, Encoder::Xz(_)),
+    )?;
+    let raw_size = plan.raw_size;
+    let mut compressed = tempfile::tempfile().context("creating compressed archive spool")?;
+    let (tag, digest) = if let Some(filter) = filter {
+        let mut digest = None;
+        Encoder::Zstd(filter.level).write(&mut compressed, None, |writer| {
+            digest = Some(filter.write_to(writer, plan.table())?);
+            Ok(())
+        })?;
+        (
+            numeric::TAG,
+            digest.context("numeric encoder produced no digest")?,
+        )
+    } else {
+        let mut digest = None;
+        encoder.write(&mut compressed, Some(raw_size), |writer| {
+            let mut hashed = HashWriter::new(writer);
+            plan.write_to(&mut hashed)?;
+            digest = Some(hashed.finish().1);
+            Ok(())
+        })?;
+        (
+            encoder.tag(),
+            digest.context("archive encoder produced no digest")?,
+        )
+    };
+    let compressed_size = compressed.stream_position()?;
+    ensure!(
+        (1..=MAX_ARCHIVE_BYTES).contains(&compressed_size),
+        "compressed archive exceeds its limit"
+    );
+    compressed.rewind()?;
+    drop(plan);
+
+    let mut staging = tempfile::NamedTempFile::new_in(parent).context("staging the new archive")?;
+    staging.write_all(&MAGIC)?;
+    staging.write_all(&[if password.is_some() {
+        AGE_PASSPHRASE
+    } else {
+        0
+    }])?;
+    if let Some(password) = password {
+        let mut recipient = scrypt::Recipient::new(SecretString::from(password.to_owned()));
+        recipient.set_work_factor(SCRYPT_CREATE_LOG_N);
+        let encryptor = Encryptor::with_recipients(std::iter::once(&recipient as &dyn Recipient))?;
+        let mut encrypted = encryptor.wrap_output(&mut staging)?;
+        write_body(
+            &mut encrypted,
+            tag,
+            raw_size,
+            compressed_size,
+            digest,
+            compressed,
+        )?;
+        encrypted.finish()?;
+    } else {
+        write_body(
+            &mut staging,
+            tag,
+            raw_size,
+            compressed_size,
+            digest,
+            compressed,
+        )?;
+    }
+    ensure!(
+        staging.as_file().metadata()?.len() <= MAX_ARCHIVE_BYTES,
+        "archive exceeds its file size limit"
+    );
+    staging.as_file().sync_all()?;
+    staging
+        .persist_noclobber(archive)
+        .with_context(|| format!("publishing archive {}", archive.display()))?;
+    Ok(())
+}
+
+fn write_body(
+    output: &mut impl Write,
+    tag: u8,
+    raw_size: u64,
+    compressed_size: u64,
+    digest: blake3::Hash,
+    mut compressed: File,
+) -> Result<()> {
+    output.write_all(&[tag])?;
+    output.write_all(&raw_size.to_le_bytes())?;
+    output.write_all(&compressed_size.to_le_bytes())?;
+    output.write_all(digest.as_bytes())?;
+    ensure!(
+        io::copy(&mut compressed, output)? == compressed_size,
+        "compressed spool was truncated"
+    );
+    Ok(())
+}
+
+/// Report whether the outer native header marks a passphrase archive.
+pub fn is_encrypted(archive: &Path) -> Result<bool> {
+    let (_, encrypted) = open_archive(archive)?;
+    Ok(encrypted)
+}
+
+fn open_archive(archive: &Path) -> Result<(File, bool)> {
+    let mut input = tree::open_regular(archive)
+        .with_context(|| format!("opening archive {}", archive.display()))?;
+    ensure!(
+        input.metadata()?.len() <= MAX_ARCHIVE_BYTES,
+        "archive exceeds its file size limit"
+    );
+    let mut header = [0; 9];
+    input
+        .read_exact(&mut header)
+        .context("reading native archive signature")?;
+    ensure!(
+        header[..8] == MAGIC,
+        "not a supported ZipWiz native archive"
+    );
+    match header[8] {
+        0 => Ok((input, false)),
+        AGE_PASSPHRASE => Ok((input, true)),
+        _ => bail!("unknown native archive flags"),
+    }
+}
+
+struct HeaderReader<'a, R> {
+    input: R,
+    remaining: &'a Cell<Option<usize>>,
+}
+
+impl<R: Read> Read for HeaderReader<'_, R> {
+    fn read(&mut self, output: &mut [u8]) -> io::Result<usize> {
+        let Some(remaining) = self.remaining.get() else {
+            return self.input.read(output);
+        };
+        if output.is_empty() {
+            return Ok(0);
+        }
+        if remaining == 0 {
+            return Err(io::Error::other("password envelope header exceeds 64 KiB"));
+        }
+        let limit = output.len().min(remaining);
+        let length = self.input.read(&mut output[..limit])?;
+        self.remaining.set(Some(remaining - length));
+        Ok(length)
+    }
+}
+
+fn read_archive(archive: &Path, options: &Options) -> Result<tree::Tree> {
+    let (input, encrypted) = open_archive(archive)?;
+    if !encrypted {
+        return read_body(input);
+    }
+    let password = options
+        .password
+        .as_deref()
+        .filter(|value| !value.is_empty())
+        .context("this archive requires a password")?;
+    // The unbuffered age constructor reads exactly its header and nonce.
+    // Buffer the underlying file to keep these small reads cheap.
+    let remaining = Cell::new(Some(MAX_AGE_HEADER_BYTES));
+    let input = HeaderReader {
+        input: BufReader::new(input),
+        remaining: &remaining,
+    };
+    let decryptor = Decryptor::new(input).context("invalid ZipWiz password envelope")?;
+    ensure!(
+        decryptor.is_scrypt(),
+        "ZipWiz requires a passphrase-encrypted age payload"
+    );
+    remaining.set(None);
+    let mut identity = scrypt::Identity::new(SecretString::from(password.to_owned()));
+    identity.set_max_work_factor(SCRYPT_MAX_LOG_N);
+    let plaintext = decryptor
+        .decrypt(std::iter::once(&identity as &dyn Identity))
+        .context("could not open encrypted archive with the supplied password")?;
+    read_body(plaintext).context("validating encrypted archive")
+}
+
+fn read_body(mut input: impl Read) -> Result<tree::Tree> {
+    let mut header = [0; 49];
+    input
+        .read_exact(&mut header)
+        .context("reading native payload header")?;
+    let raw_size = u64::from_le_bytes(header[1..9].try_into()?);
+    let compressed_size = u64::from_le_bytes(header[9..17].try_into()?);
+    ensure!(
+        (1..=MAX_RAW_BYTES).contains(&raw_size),
+        "invalid decoded archive size"
+    );
+    ensure!(
+        (1..=MAX_ARCHIVE_BYTES).contains(&compressed_size),
+        "invalid compressed archive size"
+    );
+
+    let mut spool =
+        HashWriter::new(tempfile::tempfile().context("creating decoded archive spool")?);
+    let mut compressed = BufReader::with_capacity(64 << 10, (&mut input).take(compressed_size));
+    let mut filtered_table_size = None;
+    let written = match header[0] {
+        1 => {
+            let mut decoder =
+                zstd::stream::read::Decoder::with_buffer(&mut compressed)?.single_frame();
+            decoder.window_log_max(MAX_ZSTD_WINDOW_LOG)?;
+            copy_bounded(&mut decoder, &mut spool, raw_size)?
+        }
+        2 => {
+            let stream = Stream::new_stream_decoder(MAX_XZ_DECODER_MEMORY, 0)?;
+            let mut decoder = liblzma::bufread::XzDecoder::new_stream(&mut compressed, stream);
+            copy_bounded(&mut decoder, &mut spool, raw_size)?
+        }
+        numeric::TAG => {
+            let mut decoder =
+                zstd::stream::read::Decoder::with_buffer(&mut compressed)?.single_frame();
+            decoder.window_log_max(MAX_ZSTD_WINDOW_LOG)?;
+            filtered_table_size = Some(numeric::decode(decoder, &mut spool, raw_size)?);
+            raw_size
+        }
+        _ => bail!("unknown native compression codec"),
+    };
+    ensure!(
+        written == raw_size,
+        "decoded archive size does not match its header"
+    );
+    ensure!(
+        compressed.get_ref().limit() == 0 && compressed.buffer().is_empty(),
+        "compressed payload has an invalid length or trailing bytes"
+    );
+    ensure!(
+        input.read(&mut [0])? == 0,
+        "archive contains trailing bytes"
+    );
+    let (mut spool, actual_digest) = spool.finish();
+    ensure!(
+        actual_digest.as_bytes() == &header[17..],
+        "ZipWiz archive integrity check failed"
+    );
+    ensure!(
+        spool.stream_position()? == raw_size,
+        "decoded archive spool has an invalid size"
+    );
+    spool.rewind()?;
+    tree::Tree::read(spool, raw_size, filtered_table_size)
+}
+
+fn copy_bounded(mut reader: impl Read, output: &mut impl Write, limit: u64) -> Result<u64> {
+    let copied = io::copy(&mut (&mut reader).take(limit), output)?;
+    // Read one byte beyond the limit without writing it to the spool. This also
+    // drives the decoder through any checksum or frame trailer.
+    ensure!(
+        reader.read(&mut [0])? == 0,
+        "decoded archive exceeds its declared size"
+    );
+    Ok(copied)
+}
+
+/// Fully verify the archive, then return its entries in path order.
+pub fn list(archive: &Path, options: &Options) -> Result<Vec<Entry>> {
+    Ok(read_archive(archive, options)?.list())
+}
+
+/// Verify before writing into the engine's empty, private staging directory.
+pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Options) -> Result<()> {
+    check_destination(dest)?;
+    let verified = read_archive(archive, options)?;
+    check_destination(dest)?;
+    verified.extract(dest, members)
+}
+
+fn check_destination(dest: &Path) -> Result<()> {
+    let metadata = fs::symlink_metadata(dest)
+        .with_context(|| format!("opening extraction directory {}", dest.display()))?;
+    ensure!(
+        metadata.is_dir() && !tree::is_link(&metadata),
+        "extraction destination must be a regular directory"
+    );
+    ensure!(
+        fs::read_dir(dest)?.next().is_none(),
+        "native extraction needs an empty staging directory"
+    );
+    Ok(())
+}
+
+/// Fully validate the archive, including its payload and member table.
+pub fn test(archive: &Path, options: &Options) -> Result<()> {
+    read_archive(archive, options)?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;

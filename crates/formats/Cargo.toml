@@ -1,0 +1,22 @@
+[package]
+name = "zipwiz-formats"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow = "1"
+bzip2 = "0.6"
+filetime = "0.2"
+flate2 = "1"
+getrandom = "0.4"
+lzma-rust2 = "0.26"
+sevenz-rust2 = { version = "0.27", default-features = false, features = ["compress", "aes256", "bzip2", "deflate", "ppmd", "lz4", "zstd"] }
+tar = { version = "0.4", default-features = false }
+zip = { version = "9.9", default-features = false, features = ["aes-crypto", "bzip2", "deflate", "deflate64", "lzma", "ppmd", "xz", "zstd", "legacy-zip", "time"] }
+zipwiz-model = { path = "../model" }
+zstd = { version = "0.14", default-features = false }
+
+tempfile = "3"
+time = "0.3"
+

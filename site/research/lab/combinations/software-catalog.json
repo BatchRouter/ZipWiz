@@ -1,0 +1,4121 @@
+{
+  "schemaVersion": 1,
+  "snapshotDate": "2026-12-12",
+  "sources": {
+    "debian": {
+      "source": "https://popcon.debian.org/by_inst.gz",
+      "lastModified": "Sat, 12 Dec 2026 14:13:27 GMT",
+      "sha256": "e5863052ac33141ce6a8c7f7facec4c296e686cce0a59d7cb097d6d86d2aa192",
+      "retrievedAt": "2026-12-12T20:48:58+00:00",
+      "information": "https://popcon.debian.org/",
+      "packageRows": 232248,
+      "unit": "Reporting systems with a given binary package installed",
+      "period": "Point-in-time report",
+      "submissionsConsidered": 299786
+    },
+    "homebrewFormula": {
+      "source": "https://formulae.brew.sh/api/analytics/install-on-request/homebrew-core/365d.json",
+      "lastModified": "Sat, 12 Dec 2026 20:34:47 GMT",
+      "sha256": "ac3e70c1ab6f7a4545e6cf9cf41c2255846851d5a4026e0f508970e47b3b6349",
+      "retrievedAt": "2026-12-12T20:48:58+00:00",
+      "information": "https://formulae.brew.sh/docs/api/",
+      "startDate": "2025-12-12",
+      "endDate": "2026-12-12",
+      "totalEvents": 94826861,
+      "unit": "Explicit formula installation attempts"
+    },
+    "homebrewCask": {
+      "source": "https://formulae.brew.sh/api/analytics/cask-install/homebrew-cask/365d.json",
+      "lastModified": "Sat, 12 Dec 2026 20:34:47 GMT",
+      "sha256": "9aee25714bdf951fac8ed98732e6a0197f98ef3164ca3cb04879d865ac98f2d6",
+      "retrievedAt": "2026-12-12T20:48:58+00:00",
+      "information": "https://docs.brew.sh/Analytics",
+      "startDate": "2025-12-12",
+      "endDate": "2026-12-12",
+      "totalEvents": 26591143,
+      "unit": "Successful cask install events"
+    }
+  },
+  "groups": [
+    {
+      "id": "os-integrated",
+      "name": "OS and shell integration"
+    },
+    {
+      "id": "desktop-archive",
+      "name": "Desktop archive products"
+    },
+    {
+      "id": "archive-cli",
+      "name": "Command-line archive tools"
+    },
+    {
+      "id": "stream-cli",
+      "name": "Stream compressors and recompressors"
+    },
+    {
+      "id": "specialized",
+      "name": "Specialized compressors, image builders and backups"
+    }
+  ],
+  "priorityReasons": {
+    "bundled": "Documented OS/default distribution or shell workflow",
+    "format-owner": "Native or reference writer for a key interchange format",
+    "desktop": "Distribution, user-facing compatibility and platform coverage",
+    "interop": "Package reach or useful interoperable performance/control baseline"
+  },
+  "summary": {
+    "programCount": 74,
+    "priorityCount": 34,
+    "groupCounts": {
+      "os-integrated": 3,
+      "desktop-archive": 15,
+      "archive-cli": 18,
+      "stream-cli": 27,
+      "specialized": 11
+    },
+    "numericEvidenceCount": 58,
+    "countsByEvidenceSource": {
+      "debian": 52,
+      "homebrewFormula": 40,
+      "homebrewCask": 6
+    },
+    "priorityNumericEvidenceCount": 28,
+    "publisherPages": 96
+  },
+  "programs": [
+    {
+      "id": "explorer",
+      "name": "Windows File Explorer",
+      "group": "os-integrated",
+      "priority": true,
+      "priorityReason": "bundled",
+      "platforms": [
+        "Windows"
+      ],
+      "role": "frontend",
+      "formats": [
+        "ZIP",
+        "TAR",
+        "7z",
+        "RAR (read)"
+      ],
+      "backend": "Windows archive integration; capabilities differ by release",
+      "aliases": [
+        "Compressed Folders"
+      ],
+      "benchmarkAliases": [
+        "Windows Explorer",
+        "Windows File Explorer",
+        "Explorer Compressed Folders",
+        "Explorer ZIP"
+      ],
+      "distribution": "Built into Windows",
+      "officialSources": [
+        "https://support.microsoft.com/en-us/windows/experience/storage-filemanagement/zip-and-unzip-files"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Check create and import separately; Microsoft documents no encrypted archive operations for its Windows 11 24H2 workflow.",
+      "measurementConstraint": "The benchmark uses Explorer's native compressed-folder COM interface and records the scripted ZIP workflow.",
+      "benchmarkSurfaces": [
+        "Windows compressed-folder shell"
+      ]
+    },
+    {
+      "id": "archive-utility",
+      "name": "Finder / Archive Utility",
+      "group": "os-integrated",
+      "priority": true,
+      "priorityReason": "bundled",
+      "platforms": [
+        "macOS"
+      ],
+      "role": "frontend",
+      "formats": [
+        "ZIP"
+      ],
+      "backend": "Apple Finder compression and Archive Utility",
+      "aliases": [
+        "Archive Utility.app",
+        "Finder Compress"
+      ],
+      "benchmarkAliases": [
+        "Finder",
+        "Archive Utility"
+      ],
+      "distribution": "Built into macOS",
+      "officialSources": [
+        "https://support.apple.com/guide/mac-help/zip-and-unzip-files-and-folders-on-mac-mchlp2528/mac"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Apple's supported Finder workflow is the ZIP baseline.",
+      "measurementConstraint": "The Finder/Archive Utility workflow requires a native macOS host. Windows ZIP and packaged Linux ZIP runs are separate."
+    },
+    {
+      "id": "powershell-archive",
+      "name": "PowerShell Archive module",
+      "group": "os-integrated",
+      "priority": true,
+      "priorityReason": "bundled",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux"
+      ],
+      "role": "archive",
+      "formats": [
+        "ZIP"
+      ],
+      "backend": ".NET System.IO.Compression.ZipArchive",
+      "aliases": [
+        "Compress-Archive",
+        "Expand-Archive",
+        "Microsoft.PowerShell.Archive"
+      ],
+      "benchmarkAliases": [
+        "PowerShell Archive",
+        "PowerShell Compress-Archive",
+        "PowerShell Archive module"
+      ],
+      "distribution": "Windows PowerShell includes the module; also available in PowerShell on macOS and Linux",
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.archive/compress-archive"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Publisher documents hidden-file behavior and API limits."
+    },
+    {
+      "id": "winrar",
+      "name": "WinRAR / RAR",
+      "group": "desktop-archive",
+      "priority": true,
+      "priorityReason": "format-owner",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux",
+        "FreeBSD",
+        "Android"
+      ],
+      "role": "archive",
+      "formats": [
+        "RAR",
+        "ZIP",
+        "7z (read)",
+        "TAR (read)"
+      ],
+      "backend": "RARLAB RAR engine",
+      "aliases": [
+        "WinRAR.exe",
+        "rar",
+        "unrar",
+        "UnRAR.dll",
+        "RAR for Android"
+      ],
+      "benchmarkAliases": [
+        "RAR",
+        "RAR CLI",
+        "WinRAR (RAR CLI)"
+      ],
+      "distribution": "Optional commercial desktop and CLI; official UnRAR is a decoder",
+      "officialSources": [
+        "https://www.win-rar.com/products-winrar.html",
+        "https://www.rarlab.com/download.htm"
+      ],
+      "packageKeys": {
+        "debian": [
+          "rar",
+          "unrar"
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": [
+          "rar"
+        ]
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "rar",
+            "installations": 5352,
+            "votes": 922,
+            "packageRank": 7544
+          },
+          {
+            "key": "unrar",
+            "installations": 14321,
+            "votes": 2121,
+            "packageRank": 4936
+          }
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": [
+          {
+            "key": "rar",
+            "events": 38834
+          }
+        ]
+      },
+      "notes": "Count the vendor GUI, CLI and companion UnRAR as one family. RARLAB publishes Windows GUI and Unix-family CLIs."
+    },
+    {
+      "id": "winzip",
+      "name": "WinZip",
+      "group": "desktop-archive",
+      "priority": true,
+      "priorityReason": "desktop",
+      "platforms": [
+        "Windows",
+        "macOS"
+      ],
+      "role": "archive",
+      "formats": [
+        "ZIP",
+        "ZIPX",
+        "RAR (read)",
+        "7z (read)"
+      ],
+      "backend": "WinZip implementation; methods vary by edition",
+      "aliases": [
+        "WinZip Mac",
+        "WinZip Command Line Support Add-on",
+        "WZZIP",
+        "WZUNZIP"
+      ],
+      "benchmarkAliases": [
+        "WinZip"
+      ],
+      "distribution": "Optional commercial software",
+      "officialSources": [
+        "https://www.winzip.com/en/learn/file-formats/",
+        "https://www.winzip.com/en/product/winzip/mac/",
+        "https://www.winzip.com/en/download/command-line/"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": [
+          "winzip"
+        ]
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": [
+          {
+            "key": "winzip",
+            "events": 648
+          }
+        ]
+      },
+      "notes": "ZIPX is an important interchange target; check exact methods and edition.",
+      "measurementConstraint": "The Windows CLI add-on requires WinZip 17 or later. This run lacked an installed evaluation or an official portable WinZip setup."
+    },
+    {
+      "id": "7zip",
+      "name": "7-Zip",
+      "group": "desktop-archive",
+      "priority": true,
+      "priorityReason": "format-owner",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux"
+      ],
+      "role": "archive",
+      "formats": [
+        "7z",
+        "ZIP",
+        "TAR",
+        "XZ",
+        "GZIP",
+        "BZIP2",
+        "WIM",
+        "RAR (read)"
+      ],
+      "backend": "7-Zip engine including LZMA/LZMA2, PPMd and Deflate",
+      "aliases": [
+        "7z",
+        "7zz",
+        "7za",
+        "7zr",
+        "7z.exe",
+        "7zG.exe",
+        "p7zip"
+      ],
+      "benchmarkAliases": [
+        "7-Zip",
+        "7zz",
+        "7z"
+      ],
+      "distribution": "Optional; GUI on Windows, official CLIs on macOS and Linux",
+      "officialSources": [
+        "https://www.7-zip.org/",
+        "https://www.7-zip.org/download.html",
+        "https://github.com/ip7z/7zip"
+      ],
+      "packageKeys": {
+        "debian": [
+          "7zip",
+          "7zip-standalone",
+          "p7zip",
+          "p7zip-full"
+        ],
+        "homebrewFormula": [
+          "sevenzip",
+          "p7zip"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "7zip",
+            "installations": 102442,
+            "votes": 26500,
+            "packageRank": 1271
+          },
+          {
+            "key": "7zip-standalone",
+            "installations": 331,
+            "votes": 88,
+            "packageRank": 23688
+          },
+          {
+            "key": "p7zip",
+            "installations": 46119,
+            "votes": 1603,
+            "packageRank": 2211
+          },
+          {
+            "key": "p7zip-full",
+            "installations": 54789,
+            "votes": 4804,
+            "packageRank": 1985
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "sevenzip",
+            "events": 135035
+          },
+          {
+            "key": "p7zip",
+            "events": 110558
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Historical p7zip is a separate port lineage; grouped conservatively with 7-Zip for the product count."
+    },
+    {
+      "id": "peazip",
+      "name": "PeaZip",
+      "group": "desktop-archive",
+      "priority": true,
+      "priorityReason": "desktop",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux",
+        "BSD"
+      ],
+      "role": "frontend",
+      "formats": [
+        "7z",
+        "ZIP",
+        "TAR",
+        "PEA",
+        "Zstandard",
+        "RAR (read)"
+      ],
+      "backend": "7-Zip and other CLI backends including its PEA engine",
+      "aliases": [
+        "PeaZip Portable",
+        "pea"
+      ],
+      "benchmarkAliases": [
+        "PeaZip PEA",
+        "PeaZip (PEA CLI)",
+        "PeaZip native PEA",
+        "PeaZip pea",
+        "PeaZip",
+        "PEA kernel"
+      ],
+      "distribution": "Optional; backend choice varies by format and build",
+      "officialSources": [
+        "https://github.com/peazip/PeaZip",
+        "https://peazip.github.io/"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": [
+          "peazip"
+        ]
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Time a backend once for codec performance and separately test the PeaZip workflow if relevant.",
+      "measurementConstraint": "The native PEA CLI can be measured by itself. Each PeaZip GUI workflow routes to its configured format backend."
+    },
+    {
+      "id": "bandizip",
+      "name": "Bandizip",
+      "group": "desktop-archive",
+      "priority": true,
+      "priorityReason": "desktop",
+      "platforms": [
+        "Windows",
+        "macOS"
+      ],
+      "role": "archive",
+      "formats": [
+        "ZIP",
+        "7z",
+        "TAR",
+        "ZIPX",
+        "RAR (read)"
+      ],
+      "backend": "Bandizip bundled implementations; capabilities documented per edition",
+      "aliases": [
+        "Bandizip for macOS",
+        "bz.x64.exe",
+        "bc.exe"
+      ],
+      "benchmarkAliases": [
+        "Bandizip",
+        "Bandizip console",
+        "Bandizip CLI",
+        "Bandizip (console)"
+      ],
+      "distribution": "Optional; capabilities depend on edition/OS",
+      "officialSources": [
+        "https://www.bandisoft.com/bandizip/",
+        "https://www.bandisoft.com/bandizip.mac/"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": [
+          "bandizip"
+        ]
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Published format support differs between extraction and creation."
+    },
+    {
+      "id": "keka",
+      "name": "Keka",
+      "group": "desktop-archive",
+      "priority": true,
+      "priorityReason": "desktop",
+      "platforms": [
+        "macOS"
+      ],
+      "role": "frontend",
+      "formats": [
+        "ZIP",
+        "7z",
+        "TAR",
+        "DMG",
+        "XZ",
+        "Zstandard",
+        "RAR (read)"
+      ],
+      "backend": "Bundled 7-Zip and bsdtar among other helpers",
+      "aliases": [
+        "Keka Finder integration"
+      ],
+      "benchmarkAliases": [
+        "Keka"
+      ],
+      "distribution": "Optional, including a Mac App Store channel",
+      "officialSources": [
+        "https://www.keka.io/en/",
+        "https://www.keka.io/changelog/",
+        "https://github.com/aonez/Keka/wiki/Terminal-support"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": [
+          "keka",
+          "keka@beta"
+        ]
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": [
+          {
+            "key": "keka",
+            "events": 45918
+          },
+          {
+            "key": "keka@beta",
+            "events": 126
+          }
+        ]
+      },
+      "notes": "Official changelog names the upstream helpers; product coverage overlaps their codec coverage.",
+      "measurementConstraint": "Keka's app and its CLI live inside the macOS application bundle and require native macOS access."
+    },
+    {
+      "id": "nanazip",
+      "name": "NanaZip",
+      "group": "desktop-archive",
+      "priority": true,
+      "priorityReason": "desktop",
+      "platforms": [
+        "Windows"
+      ],
+      "role": "fork",
+      "formats": [
+        "7z",
+        "ZIP",
+        "TAR",
+        "Zstandard",
+        "Brotli",
+        "RAR (read)"
+      ],
+      "backend": "7-Zip derivative with synchronized upstream and additional integrations",
+      "aliases": [
+        "NanaZip Classic",
+        "NanaZip Preview",
+        "NanaZip.Universal.Console.exe"
+      ],
+      "benchmarkAliases": [
+        "NanaZip",
+        "NanaZip CLI",
+        "NanaZip (CLI)"
+      ],
+      "distribution": "Optional, including Microsoft Store and portable packages",
+      "officialSources": [
+        "https://github.com/M2Team/NanaZip"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Separate distributable product and Windows integration; shared 7-Zip backend family."
+    },
+    {
+      "id": "the-unarchiver",
+      "name": "The Unarchiver",
+      "group": "desktop-archive",
+      "priority": true,
+      "priorityReason": "desktop",
+      "platforms": [
+        "macOS"
+      ],
+      "role": "decoder",
+      "formats": [
+        "ZIP",
+        "7z",
+        "RAR",
+        "TAR"
+      ],
+      "backend": "XADMaster archive decoding",
+      "aliases": [
+        "unar",
+        "lsar"
+      ],
+      "benchmarkAliases": [
+        "The Unarchiver",
+        "unar",
+        "The Unarchiver (unar)"
+      ],
+      "distribution": "Optional; associated open CLI binaries are available separately",
+      "officialSources": [
+        "https://theunarchiver.com/",
+        "https://github.com/MacPaw/XADMaster"
+      ],
+      "packageKeys": {
+        "debian": [
+          "unar"
+        ],
+        "homebrewFormula": [
+          "unar"
+        ],
+        "homebrewCask": [
+          "the-unarchiver"
+        ]
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "unar",
+            "installations": 40185,
+            "votes": 3765,
+            "packageRank": 2547
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "unar",
+            "events": 56370
+          }
+        ],
+        "homebrewCask": [
+          {
+            "key": "the-unarchiver",
+            "events": 22755
+          }
+        ]
+      },
+      "notes": "Extracts and lists; use as an independent reader.",
+      "measurementConstraint": "Linux can exercise the upstream unar decoder. The macOS application workflow requires a native macOS host."
+    },
+    {
+      "id": "betterzip",
+      "name": "BetterZip",
+      "group": "desktop-archive",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "macOS"
+      ],
+      "role": "archive",
+      "formats": [
+        "ZIP",
+        "7z",
+        "TAR",
+        "RAR (optional writer)"
+      ],
+      "backend": "Multiple archive backends; external licensed RAR writer when configured",
+      "aliases": [
+        "BetterZip Quick Look"
+      ],
+      "benchmarkAliases": [
+        "BetterZip"
+      ],
+      "distribution": "Optional commercial software",
+      "officialSources": [
+        "https://macitbetter.com/"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": [
+          "betterzip"
+        ]
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": [
+          {
+            "key": "betterzip",
+            "events": 3186
+          }
+        ]
+      },
+      "notes": "Mac archive browsing/editing and command-line integration are feature comparisons."
+    },
+    {
+      "id": "ark",
+      "name": "Ark",
+      "group": "desktop-archive",
+      "priority": true,
+      "priorityReason": "desktop",
+      "platforms": [
+        "Linux",
+        "Windows"
+      ],
+      "role": "frontend",
+      "formats": [
+        "ZIP",
+        "7z",
+        "TAR",
+        "GZIP",
+        "BZIP2",
+        "RAR (read)"
+      ],
+      "backend": "KDE Kerfuffle plugin stack; libarchive and external helpers",
+      "aliases": [
+        "KDE Ark"
+      ],
+      "benchmarkAliases": [
+        "Ark"
+      ],
+      "distribution": "Included by some KDE distributions; optional elsewhere",
+      "officialSources": [
+        "https://apps.kde.org/ark/",
+        "https://invent.kde.org/utilities/ark"
+      ],
+      "packageKeys": {
+        "debian": [
+          "ark"
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "ark",
+            "installations": 34046,
+            "votes": 10213,
+            "packageRank": 2927
+          }
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Check distro build and backend before attributing format support."
+    },
+    {
+      "id": "file-roller",
+      "name": "File Roller",
+      "group": "desktop-archive",
+      "priority": true,
+      "priorityReason": "desktop",
+      "platforms": [
+        "Linux",
+        "BSD"
+      ],
+      "role": "frontend",
+      "formats": [
+        "ZIP",
+        "7z",
+        "TAR",
+        "CPIO",
+        "RAR (read)"
+      ],
+      "backend": "GNOME Archive Manager; library and external program handlers",
+      "aliases": [
+        "GNOME Archive Manager",
+        "file-roller"
+      ],
+      "benchmarkAliases": [
+        "File Roller"
+      ],
+      "distribution": "GNOME desktop app; selected distro images bundle it",
+      "officialSources": [
+        "https://gitlab.gnome.org/GNOME/file-roller"
+      ],
+      "packageKeys": {
+        "debian": [
+          "file-roller"
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "file-roller",
+            "installations": 78811,
+            "votes": 20296,
+            "packageRank": 1530
+          }
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "GNOME Files integrated archiving and File Roller are distinct workflows to qualify."
+    },
+    {
+      "id": "engrampa",
+      "name": "Engrampa",
+      "group": "desktop-archive",
+      "priority": true,
+      "priorityReason": "desktop",
+      "platforms": [
+        "Linux",
+        "BSD"
+      ],
+      "role": "frontend",
+      "formats": [
+        "ZIP",
+        "TAR",
+        "7z",
+        "GZIP",
+        "RAR (read)"
+      ],
+      "backend": "MATE fork of File Roller; external helpers vary",
+      "aliases": [
+        "MATE Archive Manager",
+        "engrampa"
+      ],
+      "benchmarkAliases": [
+        "Engrampa"
+      ],
+      "distribution": "Included by some MATE distributions",
+      "officialSources": [
+        "https://github.com/mate-desktop/engrampa"
+      ],
+      "packageKeys": {
+        "debian": [
+          "engrampa"
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "engrampa",
+            "installations": 11079,
+            "votes": 5153,
+            "packageRank": 5461
+          }
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Separate MATE product; overlaps File Roller and CLI engine results."
+    },
+    {
+      "id": "xarchiver",
+      "name": "Xarchiver",
+      "group": "desktop-archive",
+      "priority": true,
+      "priorityReason": "desktop",
+      "platforms": [
+        "Linux",
+        "BSD"
+      ],
+      "role": "frontend",
+      "formats": [
+        "ZIP",
+        "7z",
+        "TAR",
+        "GZIP",
+        "BZIP2",
+        "RAR (read)"
+      ],
+      "backend": "GTK frontend to installed command-line tools",
+      "aliases": [
+        "xarchiver"
+      ],
+      "benchmarkAliases": [
+        "Xarchiver"
+      ],
+      "distribution": "Optional; shipped with some desktop distributions",
+      "officialSources": [
+        "https://github.com/ib/xarchiver"
+      ],
+      "packageKeys": {
+        "debian": [
+          "xarchiver"
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "xarchiver",
+            "installations": 30191,
+            "votes": 4591,
+            "packageRank": 3227
+          }
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "One of several XFCE-era GUI choices; no universal distro default assumed.",
+      "measurementConstraint": "The Linux batch path uses noninteractive extraction. Archive creation prompts for an output name."
+    },
+    {
+      "id": "pkzip",
+      "name": "PKZIP / SecureZIP",
+      "group": "desktop-archive",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux",
+        "Unix"
+      ],
+      "role": "archive",
+      "formats": [
+        "ZIP"
+      ],
+      "backend": "PKWARE ZIP and optional SecureZIP encryption profiles",
+      "aliases": [
+        "PKZIP for Windows",
+        "PKZIP CLI",
+        "SecureZIP"
+      ],
+      "benchmarkAliases": [
+        "PKZIP / SecureZIP"
+      ],
+      "distribution": "Optional commercial software",
+      "officialSources": [
+        "https://www.pkware.com/pkzip"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Count related PKWARE desktop/server editions together."
+    },
+    {
+      "id": "powerarchiver",
+      "name": "PowerArchiver",
+      "group": "desktop-archive",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Windows"
+      ],
+      "role": "archive",
+      "formats": [
+        "ZIP",
+        "7z",
+        "TAR",
+        "PA",
+        "RAR (read)"
+      ],
+      "backend": "PowerArchiver implementation and bundled archive backends",
+      "aliases": [
+        "PowerArchiver Command Line"
+      ],
+      "benchmarkAliases": [
+        "PowerArchiver"
+      ],
+      "distribution": "Optional commercial software",
+      "officialSources": [
+        "https://www.powerarchiver.com/"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Include PA and multi-format compatibility in feature coverage when justified."
+    },
+    {
+      "id": "info-zip",
+      "name": "Info-ZIP",
+      "group": "archive-cli",
+      "priority": true,
+      "priorityReason": "interop",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux",
+        "Unix"
+      ],
+      "role": "archive",
+      "formats": [
+        "ZIP"
+      ],
+      "backend": "Info-ZIP Zip and UnZip project",
+      "aliases": [
+        "zip",
+        "unzip",
+        "zipinfo",
+        "zipcloak",
+        "zipsplit"
+      ],
+      "benchmarkAliases": [
+        "Info-ZIP",
+        "Info-ZIP zip",
+        "Info-ZIP zip/unzip"
+      ],
+      "distribution": "Widely packaged; command names alone do not identify their implementation",
+      "officialSources": [
+        "https://infozip.sourceforge.net/",
+        "https://packages.debian.org/stable/zip",
+        "https://packages.debian.org/stable/unzip"
+      ],
+      "packageKeys": {
+        "debian": [
+          "zip",
+          "unzip"
+        ],
+        "homebrewFormula": [
+          "zip",
+          "unzip"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "zip",
+            "installations": 105096,
+            "votes": 15940,
+            "packageRank": 1224
+          },
+          {
+            "key": "unzip",
+            "installations": 220956,
+            "votes": 39204,
+            "packageRank": 296
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "zip",
+            "events": 11938
+          },
+          {
+            "key": "unzip",
+            "events": 41680
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "One ZIP tool family. Zip and UnZip package metrics remain individually reported."
+    },
+    {
+      "id": "libarchive",
+      "name": "libarchive command-line tools",
+      "group": "archive-cli",
+      "priority": true,
+      "priorityReason": "bundled",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux",
+        "BSD"
+      ],
+      "role": "archive",
+      "formats": [
+        "TAR",
+        "ZIP",
+        "CPIO",
+        "7z",
+        "RAR (read)"
+      ],
+      "backend": "libarchive handlers and configured compression filters",
+      "aliases": [
+        "bsdtar",
+        "bsdcpio",
+        "bsdcat",
+        "Windows tar.exe",
+        "macOS /usr/bin/tar"
+      ],
+      "benchmarkAliases": [
+        "bsdtar",
+        "tar/bsdtar",
+        "bsdcpio",
+        "bsdcat"
+      ],
+      "distribution": "Windows and macOS tar can be libarchive; optional on Debian",
+      "officialSources": [
+        "https://www.libarchive.org/",
+        "https://github.com/libarchive/libarchive",
+        "https://devblogs.microsoft.com/commandline/tar-and-curl-come-to-windows/"
+      ],
+      "packageKeys": {
+        "debian": [
+          "libarchive-tools",
+          "bsdtar",
+          "bsdcpio"
+        ],
+        "homebrewFormula": [
+          "libarchive"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "libarchive-tools",
+            "installations": 4510,
+            "votes": 511,
+            "packageRank": 8097
+          },
+          {
+            "key": "bsdtar",
+            "installations": 157,
+            "votes": 1,
+            "packageRank": 32228
+          },
+          {
+            "key": "bsdcpio",
+            "installations": 11,
+            "votes": 1,
+            "packageRank": 80265
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "libarchive",
+            "events": 30435
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Record exact build and filter. Filtered TAR can launch an external compressor rather than a linked library."
+    },
+    {
+      "id": "gnu-tar",
+      "name": "GNU tar",
+      "group": "archive-cli",
+      "priority": true,
+      "priorityReason": "bundled",
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS",
+        "Windows"
+      ],
+      "role": "archive",
+      "formats": [
+        "TAR",
+        "ustar",
+        "PAX",
+        "filtered TAR"
+      ],
+      "backend": "GNU tar plus configured compression programs",
+      "aliases": [
+        "tar",
+        "gtar",
+        "tar with -z/-J/--zstd"
+      ],
+      "benchmarkAliases": [
+        "GNU tar"
+      ],
+      "distribution": "Debian base/essential; optional GNU tool on macOS and Windows",
+      "officialSources": [
+        "https://www.gnu.org/software/tar/",
+        "https://packages.debian.org/stable/tar"
+      ],
+      "packageKeys": {
+        "debian": [
+          "tar"
+        ],
+        "homebrewFormula": [
+          "gnu-tar"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "tar",
+            "installations": 299697,
+            "votes": 274144,
+            "packageRank": 16
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "gnu-tar",
+            "events": 301248
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "GNU and libarchive tar are distinct implementations."
+    },
+    {
+      "id": "gnu-cpio",
+      "name": "GNU cpio",
+      "group": "archive-cli",
+      "priority": true,
+      "priorityReason": "interop",
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS",
+        "Windows"
+      ],
+      "role": "archive",
+      "formats": [
+        "CPIO",
+        "TAR"
+      ],
+      "backend": "GNU cpio archive implementation",
+      "aliases": [
+        "cpio",
+        "gcpio"
+      ],
+      "benchmarkAliases": [
+        "GNU cpio",
+        "cpio"
+      ],
+      "distribution": "Optional or used by distro tooling",
+      "officialSources": [
+        "https://www.gnu.org/software/cpio/"
+      ],
+      "packageKeys": {
+        "debian": [
+          "cpio"
+        ],
+        "homebrewFormula": [
+          "cpio"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "cpio",
+            "installations": 299451,
+            "votes": 117607,
+            "packageRank": 43
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "cpio",
+            "events": 681
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Uncompressed baseline unless explicitly paired with a compressor; distinct from bsdcpio."
+    },
+    {
+      "id": "busybox",
+      "name": "BusyBox archive applets",
+      "group": "archive-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux"
+      ],
+      "role": "archive",
+      "formats": [
+        "TAR",
+        "CPIO",
+        "ZIP (read)",
+        "GZIP",
+        "BZIP2",
+        "XZ (selected applets)"
+      ],
+      "backend": "BusyBox multicall archive and codec applets",
+      "aliases": [
+        "busybox tar",
+        "busybox gzip",
+        "busybox cpio",
+        "busybox unzip"
+      ],
+      "benchmarkAliases": [
+        "BusyBox archive applets"
+      ],
+      "distribution": "Bundled in some embedded/rescue/container deployments",
+      "officialSources": [
+        "https://busybox.net/downloads/BusyBox.html"
+      ],
+      "packageKeys": {
+        "debian": [
+          "busybox",
+          "busybox-static"
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "busybox",
+            "installations": 293776,
+            "votes": 109019,
+            "packageRank": 136,
+            "mixedUsePackage": true
+          },
+          {
+            "key": "busybox-static",
+            "installations": 3976,
+            "votes": 2064,
+            "packageRank": 8524,
+            "mixedUsePackage": true
+          }
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Count once. Package figures cover all applet uses and are excluded from archive-program reach comparisons."
+    },
+    {
+      "id": "dar",
+      "name": "DAR",
+      "group": "archive-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "Unix",
+        "Windows"
+      ],
+      "role": "archive",
+      "formats": [
+        "DAR"
+      ],
+      "backend": "Disk ARchive backup and archive engine with selectable compressions",
+      "aliases": [
+        "dar",
+        "dar_xform",
+        "dar_slave"
+      ],
+      "benchmarkAliases": [
+        "DAR"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://github.com/Edrusb/DAR"
+      ],
+      "packageKeys": {
+        "debian": [
+          "dar"
+        ],
+        "homebrewFormula": [
+          "dar"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "dar",
+            "installations": 376,
+            "votes": 78,
+            "packageRank": 22441
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "dar",
+            "events": 366
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Native backup archive and restore controls; specialized feature comparison."
+    },
+    {
+      "id": "arj",
+      "name": "ARJ (open-source archiver)",
+      "group": "archive-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "Unix"
+      ],
+      "role": "archive",
+      "formats": [
+        "ARJ"
+      ],
+      "backend": "Open-source ARJ-compatible implementation",
+      "aliases": [
+        "arj",
+        "arj-register"
+      ],
+      "benchmarkAliases": [
+        "ARJ"
+      ],
+      "distribution": "Optional legacy-format tool",
+      "officialSources": [
+        "https://packages.debian.org/stable/arj"
+      ],
+      "packageKeys": {
+        "debian": [
+          "arj"
+        ],
+        "homebrewFormula": [
+          "arj"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "arj",
+            "installations": 6378,
+            "votes": 541,
+            "packageRank": 6977
+          }
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "This entry refers to the Debian packaged open-source ARJ."
+    },
+    {
+      "id": "lhasa",
+      "name": "Lhasa",
+      "group": "archive-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS",
+        "Windows"
+      ],
+      "role": "decoder",
+      "formats": [
+        "LHA",
+        "LZH"
+      ],
+      "backend": "Lhasa decoder for LHA/LZH",
+      "aliases": [
+        "lha (Lhasa compatibility command)",
+        "liblhasa"
+      ],
+      "benchmarkAliases": [
+        "Lhasa"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://github.com/fragglet/lhasa"
+      ],
+      "packageKeys": {
+        "debian": [
+          "lhasa"
+        ],
+        "homebrewFormula": [
+          "lhasa"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "lhasa",
+            "installations": 1360,
+            "votes": 154,
+            "packageRank": 13546
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "lhasa",
+            "events": 647
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Extract-only; a lha binary name alone cannot identify the original LHa writer."
+    },
+    {
+      "id": "makeself",
+      "name": "Makeself",
+      "group": "archive-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS"
+      ],
+      "role": "frontend",
+      "formats": [
+        "SFX shell script",
+        "TAR"
+      ],
+      "backend": "GNU/BSD tar plus selectable external compressors",
+      "aliases": [
+        "makeself.sh",
+        "makeself-header.sh"
+      ],
+      "benchmarkAliases": [
+        "Makeself"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://makeself.io/",
+        "https://github.com/megastep/makeself"
+      ],
+      "packageKeys": {
+        "debian": [
+          "makeself"
+        ],
+        "homebrewFormula": [
+          "makeself"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "makeself",
+            "installations": 194,
+            "votes": 21,
+            "packageRank": 29632
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "makeself",
+            "events": 339
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Compare packaging role and store resulting script as data; backend compression numbers are separate."
+    },
+    {
+      "id": "zpaq",
+      "name": "ZPAQ",
+      "group": "archive-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "Windows",
+        "Unix"
+      ],
+      "role": "archive",
+      "formats": [
+        "ZPAQ"
+      ],
+      "backend": "ZPAQ context mixing and incremental deduplication",
+      "aliases": [
+        "zpaq"
+      ],
+      "benchmarkAliases": [
+        "ZPAQ"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://mattmahoney.net/dc/zpaq.html"
+      ],
+      "packageKeys": {
+        "debian": [
+          "zpaq"
+        ],
+        "homebrewFormula": [
+          "zpaq"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "zpaq",
+            "installations": 561,
+            "votes": 56,
+            "packageRank": 19080
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "zpaq",
+            "events": 326
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Different archive design and use case from stream compressors."
+    },
+    {
+      "id": "zpaqfranz",
+      "name": "Zpaqfranz",
+      "group": "archive-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Windows",
+        "Linux",
+        "macOS",
+        "BSD"
+      ],
+      "role": "fork",
+      "formats": [
+        "ZPAQ"
+      ],
+      "backend": "ZPAQ derivative with extended backup features",
+      "aliases": [
+        "zpaqfranz"
+      ],
+      "benchmarkAliases": [
+        "Zpaqfranz"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://github.com/fcorbelli/zpaqfranz"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [
+          "zpaqfranz"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [
+          {
+            "key": "zpaqfranz",
+            "events": 426
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Separate maintained application, overlapping ZPAQ compression lineage."
+    },
+    {
+      "id": "libzip-tools",
+      "name": "libzip tools",
+      "group": "archive-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "macOS",
+        "BSD",
+        "Windows"
+      ],
+      "role": "archive",
+      "formats": [
+        "ZIP"
+      ],
+      "backend": "libzip CLI tools for archive editing and testing",
+      "aliases": [
+        "ziptool",
+        "zipcmp",
+        "zipmerge"
+      ],
+      "benchmarkAliases": [
+        "libzip tools"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://libzip.org/documentation/ziptool.html"
+      ],
+      "packageKeys": {
+        "debian": [
+          "ziptool",
+          "zipcmp",
+          "zipmerge"
+        ],
+        "homebrewFormula": [
+          "libzip"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "ziptool",
+            "installations": 1891,
+            "votes": 221,
+            "packageRank": 11506
+          },
+          {
+            "key": "zipcmp",
+            "installations": 1886,
+            "votes": 220,
+            "packageRank": 11514
+          },
+          {
+            "key": "zipmerge",
+            "installations": 1878,
+            "votes": 220,
+            "packageRank": 11530
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "libzip",
+            "events": 30762,
+            "mixedUsePackage": true
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "The Homebrew formula includes the library and is excluded from program-reach comparisons."
+    },
+    {
+      "id": "makecab",
+      "name": "Microsoft MakeCab",
+      "group": "archive-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Windows"
+      ],
+      "role": "archive",
+      "formats": [
+        "CAB"
+      ],
+      "backend": "Windows Cabinet writer; MSZIP/LZX variants",
+      "aliases": [
+        "makecab.exe",
+        "Cabinet Maker"
+      ],
+      "benchmarkAliases": [
+        "Microsoft MakeCab"
+      ],
+      "distribution": "Windows command available on supported Windows versions",
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/makecab"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "CAB creation reference."
+    },
+    {
+      "id": "cabextract",
+      "name": "cabextract",
+      "group": "archive-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "macOS",
+        "Unix",
+        "Windows"
+      ],
+      "role": "decoder",
+      "formats": [
+        "CAB"
+      ],
+      "backend": "libmspack CAB decoding",
+      "aliases": [
+        "cabextract"
+      ],
+      "benchmarkAliases": [
+        "cabextract"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://www.cabextract.org.uk/"
+      ],
+      "packageKeys": {
+        "debian": [
+          "cabextract"
+        ],
+        "homebrewFormula": [
+          "cabextract"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "cabextract",
+            "installations": 22912,
+            "votes": 2351,
+            "packageRank": 3837
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "cabextract",
+            "events": 9968
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "CAB extraction utility independent of MakeCab writer."
+    },
+    {
+      "id": "jdk-jar",
+      "name": "JDK jar",
+      "group": "archive-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux",
+        "Unix"
+      ],
+      "role": "archive",
+      "formats": [
+        "JAR",
+        "ZIP"
+      ],
+      "backend": "Java ZIP/ZLIB and JAR manifest tooling",
+      "aliases": [
+        "jar"
+      ],
+      "benchmarkAliases": [
+        "JDK jar",
+        "Java jar",
+        "jar"
+      ],
+      "distribution": "Supplied by JDK distributions",
+      "officialSources": [
+        "https://docs.oracle.com/en/java/javase/25/docs/specs/man/jar.html"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Runtime package figures cover many tools, so they are excluded from program-reach comparisons."
+    },
+    {
+      "id": "pax",
+      "name": "MirBSD pax",
+      "group": "archive-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "BSD",
+        "Unix"
+      ],
+      "role": "archive",
+      "formats": [
+        "TAR",
+        "ustar",
+        "CPIO"
+      ],
+      "backend": "MirBSD pax portable archiver lineage",
+      "aliases": [
+        "pax"
+      ],
+      "benchmarkAliases": [
+        "pax"
+      ],
+      "distribution": "Optional; identify exact package and platform",
+      "officialSources": [
+        "https://packages.debian.org/stable/pax",
+        "https://packages.ubuntu.com/noble/pax"
+      ],
+      "packageKeys": {
+        "debian": [
+          "pax"
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "pax",
+            "installations": 2539,
+            "votes": 1433,
+            "packageRank": 10333
+          }
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Different provider from libarchive and GNU tar. POSIX pax interchange and package names cover more than one implementation."
+    },
+    {
+      "id": "gnu-sharutils",
+      "name": "GNU sharutils",
+      "group": "archive-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS"
+      ],
+      "role": "archive",
+      "formats": [
+        "Shell archive",
+        "uuencode"
+      ],
+      "backend": "GNU shell archive creator and encoding utilities",
+      "aliases": [
+        "shar",
+        "unshar",
+        "uuencode",
+        "uudecode"
+      ],
+      "benchmarkAliases": [
+        "GNU sharutils"
+      ],
+      "distribution": "Optional legacy-format suite",
+      "officialSources": [
+        "https://www.gnu.org/software/sharutils/"
+      ],
+      "packageKeys": {
+        "debian": [
+          "sharutils"
+        ],
+        "homebrewFormula": [
+          "sharutils"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "sharutils",
+            "installations": 7830,
+            "votes": 688,
+            "packageRank": 6287
+          }
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Group shell archive encoder and reader. Legacy archive compatibility and size-only baselines are useful."
+    },
+    {
+      "id": "gnu-ar",
+      "name": "GNU ar",
+      "group": "archive-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS",
+        "Windows"
+      ],
+      "role": "archive",
+      "formats": [
+        "ar static archives"
+      ],
+      "backend": "GNU Binutils archive tool",
+      "aliases": [
+        "ar",
+        "x86_64-linux-gnu-ar"
+      ],
+      "benchmarkAliases": [
+        "GNU ar"
+      ],
+      "distribution": "Compiler toolchain distribution or add-on",
+      "officialSources": [
+        "https://sourceware.org/binutils/docs/binutils/ar.html"
+      ],
+      "packageKeys": {
+        "debian": [
+          "binutils"
+        ],
+        "homebrewFormula": [
+          "binutils"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "binutils",
+            "installations": 188353,
+            "votes": 61072,
+            "packageRank": 390,
+            "mixedUsePackage": true
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "binutils",
+            "events": 71703,
+            "mixedUsePackage": true
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Archives are uncompressed. Binutils package events cover the entire toolchain and are excluded from program-reach comparisons."
+    },
+    {
+      "id": "gnu-gzip",
+      "name": "GNU gzip",
+      "group": "stream-cli",
+      "priority": true,
+      "priorityReason": "bundled",
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS",
+        "Windows"
+      ],
+      "role": "stream",
+      "formats": [
+        "GZIP",
+        "DEFLATE"
+      ],
+      "backend": "GNU gzip Deflate encoder",
+      "aliases": [
+        "gzip",
+        "gunzip",
+        "zcat"
+      ],
+      "benchmarkAliases": [
+        "gzip",
+        "GNU gzip"
+      ],
+      "distribution": "Debian base/essential; identify gzip build by version",
+      "officialSources": [
+        "https://www.gnu.org/software/gzip/",
+        "https://packages.debian.org/stable/gzip"
+      ],
+      "packageKeys": {
+        "debian": [
+          "gzip"
+        ],
+        "homebrewFormula": [
+          "gzip"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "gzip",
+            "installations": 299682,
+            "votes": 272418,
+            "packageRank": 23
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "gzip",
+            "events": 5013
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "GNU decoder aliases share one program entry."
+    },
+    {
+      "id": "pigz",
+      "name": "pigz",
+      "group": "stream-cli",
+      "priority": true,
+      "priorityReason": "interop",
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS",
+        "Windows"
+      ],
+      "role": "stream",
+      "formats": [
+        "GZIP",
+        "DEFLATE"
+      ],
+      "backend": "Parallel gzip-compatible encoding using zlib",
+      "aliases": [
+        "pigz",
+        "unpigz"
+      ],
+      "benchmarkAliases": [
+        "pigz"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://zlib.net/pigz/"
+      ],
+      "packageKeys": {
+        "debian": [
+          "pigz"
+        ],
+        "homebrewFormula": [
+          "pigz"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "pigz",
+            "installations": 75474,
+            "votes": 28931,
+            "packageRank": 1601
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "pigz",
+            "events": 30057
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "GZIP-compatible stream; thread settings matter for a fair comparison."
+    },
+    {
+      "id": "zopfli",
+      "name": "Zopfli CLI",
+      "group": "stream-cli",
+      "priority": true,
+      "priorityReason": "interop",
+      "platforms": [
+        "Linux",
+        "macOS",
+        "Windows"
+      ],
+      "role": "stream",
+      "formats": [
+        "GZIP",
+        "zlib",
+        "raw DEFLATE"
+      ],
+      "backend": "Google high-effort Deflate implementation",
+      "aliases": [
+        "zopfli",
+        "zopflipng"
+      ],
+      "benchmarkAliases": [
+        "Zopfli",
+        "Zopfli CLI"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://github.com/google/zopfli"
+      ],
+      "packageKeys": {
+        "debian": [
+          "zopfli"
+        ],
+        "homebrewFormula": [
+          "zopfli"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "zopfli",
+            "installations": 167,
+            "votes": 17,
+            "packageRank": 31473
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "zopfli",
+            "events": 641
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Group sibling executables by upstream project; use a compatible standard decoder and distinguish CLI gzip from PNG optimization."
+    },
+    {
+      "id": "advancecomp",
+      "name": "AdvanceCOMP",
+      "group": "stream-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "role": "archive",
+      "formats": [
+        "ZIP",
+        "GZIP",
+        "PNG",
+        "MNG"
+      ],
+      "backend": "AdvanceCOMP recompression tools with Deflate options",
+      "aliases": [
+        "advzip",
+        "advdef",
+        "advpng",
+        "advmng"
+      ],
+      "benchmarkAliases": [
+        "AdvanceCOMP"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://www.advancemame.it/comp-readme",
+        "https://github.com/amadvance/advancecomp"
+      ],
+      "packageKeys": {
+        "debian": [
+          "advancecomp"
+        ],
+        "homebrewFormula": [
+          "advancecomp"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "advancecomp",
+            "installations": 2715,
+            "votes": 226,
+            "packageRank": 10018
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "advancecomp",
+            "events": 368
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "One suite; distinguish repack timing from fresh archive creation."
+    },
+    {
+      "id": "xz-utils",
+      "name": "XZ Utils",
+      "group": "stream-cli",
+      "priority": true,
+      "priorityReason": "interop",
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS",
+        "Windows"
+      ],
+      "role": "stream",
+      "formats": [
+        "XZ",
+        "LZMA",
+        "raw LZMA2"
+      ],
+      "backend": "XZ Utils / liblzma",
+      "aliases": [
+        "xz",
+        "unxz",
+        "xzcat",
+        "lzma",
+        "unlzma"
+      ],
+      "benchmarkAliases": [
+        "XZ Utils",
+        "xz"
+      ],
+      "distribution": "Common distro package; platform binaries and library installation differ",
+      "officialSources": [
+        "https://tukaani.org/xz/"
+      ],
+      "packageKeys": {
+        "debian": [
+          "xz-utils"
+        ],
+        "homebrewFormula": [
+          "xz"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "xz-utils",
+            "installations": 294261,
+            "votes": 98581,
+            "packageRank": 134
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "xz",
+            "events": 617433
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Homebrew's xz formula contains binaries and library, so explicit requests are used as a package signal."
+    },
+    {
+      "id": "pixz",
+      "name": "pixz",
+      "group": "stream-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS"
+      ],
+      "role": "stream",
+      "formats": [
+        "XZ",
+        "indexed TAR/XZ"
+      ],
+      "backend": "Parallel indexed XZ with liblzma",
+      "aliases": [
+        "pixz",
+        "unpixz"
+      ],
+      "benchmarkAliases": [
+        "pixz"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://github.com/vasi/pixz"
+      ],
+      "packageKeys": {
+        "debian": [
+          "pixz"
+        ],
+        "homebrewFormula": [
+          "pixz"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "pixz",
+            "installations": 8087,
+            "votes": 791,
+            "packageRank": 6200
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "pixz",
+            "events": 627
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Compatible XZ stream with optional TAR indexing behavior."
+    },
+    {
+      "id": "bzip2",
+      "name": "bzip2",
+      "group": "stream-cli",
+      "priority": true,
+      "priorityReason": "interop",
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS",
+        "Windows"
+      ],
+      "role": "stream",
+      "formats": [
+        "BZIP2"
+      ],
+      "backend": "Reference bzip2/Burrows-Wheeler implementation",
+      "aliases": [
+        "bzip2",
+        "bunzip2",
+        "bzcat",
+        "bzip2recover"
+      ],
+      "benchmarkAliases": [
+        "bzip2"
+      ],
+      "distribution": "Common packaged tool, plus library used by many systems",
+      "officialSources": [
+        "https://sourceware.org/bzip2/"
+      ],
+      "packageKeys": {
+        "debian": [
+          "bzip2"
+        ],
+        "homebrewFormula": [
+          "bzip2"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "bzip2",
+            "installations": 291797,
+            "votes": 48803,
+            "packageRank": 155
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "bzip2",
+            "events": 12128
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Use executable package counts and omit libbz2 runtime counts."
+    },
+    {
+      "id": "pbzip2",
+      "name": "Parallel bzip2",
+      "group": "stream-cli",
+      "priority": true,
+      "priorityReason": "interop",
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS",
+        "Windows"
+      ],
+      "role": "stream",
+      "formats": [
+        "BZIP2"
+      ],
+      "backend": "Parallel block compression backed by libbz2",
+      "aliases": [
+        "pbzip2",
+        "pbunzip2",
+        "pbzcat"
+      ],
+      "benchmarkAliases": [
+        "pbzip2"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://launchpad.net/pbzip2"
+      ],
+      "packageKeys": {
+        "debian": [
+          "pbzip2"
+        ],
+        "homebrewFormula": [
+          "pbzip2"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "pbzip2",
+            "installations": 9032,
+            "votes": 909,
+            "packageRank": 5919
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "pbzip2",
+            "events": 507
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Independent CLI for the same wire format; lock thread count or report scaling separately."
+    },
+    {
+      "id": "lbzip2",
+      "name": "lbzip2",
+      "group": "stream-cli",
+      "priority": true,
+      "priorityReason": "interop",
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS"
+      ],
+      "role": "stream",
+      "formats": [
+        "BZIP2"
+      ],
+      "backend": "Threaded bzip2-compatible encoder/decoder",
+      "aliases": [
+        "lbzip2",
+        "lbunzip2",
+        "lbzcat"
+      ],
+      "benchmarkAliases": [
+        "lbzip2"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://github.com/kjn/lbzip2"
+      ],
+      "packageKeys": {
+        "debian": [
+          "lbzip2"
+        ],
+        "homebrewFormula": [
+          "lbzip2"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "lbzip2",
+            "installations": 1496,
+            "votes": 127,
+            "packageRank": 13028
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "lbzip2",
+            "events": 186
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Different implementation from pbzip2, same interchange family."
+    },
+    {
+      "id": "lzip",
+      "name": "lzip",
+      "group": "stream-cli",
+      "priority": true,
+      "priorityReason": "interop",
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS",
+        "Windows"
+      ],
+      "role": "stream",
+      "formats": [
+        "LZIP"
+      ],
+      "backend": "Lempel-Ziv-Markov chain LZMA variant in LZIP framing",
+      "aliases": [
+        "lzip"
+      ],
+      "benchmarkAliases": [
+        "lzip"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://www.nongnu.org/lzip/lzip.html"
+      ],
+      "packageKeys": {
+        "debian": [
+          "lzip"
+        ],
+        "homebrewFormula": [
+          "lzip"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "lzip",
+            "installations": 11134,
+            "votes": 687,
+            "packageRank": 5452
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "lzip",
+            "events": 2613
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Reference LZIP writer/reader with a format distinct from XZ."
+    },
+    {
+      "id": "plzip",
+      "name": "plzip",
+      "group": "stream-cli",
+      "priority": true,
+      "priorityReason": "interop",
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS"
+      ],
+      "role": "stream",
+      "formats": [
+        "LZIP"
+      ],
+      "backend": "Threaded LZIP compressor backed by lzlib",
+      "aliases": [
+        "plzip"
+      ],
+      "benchmarkAliases": [
+        "plzip"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://www.nongnu.org/lzip/plzip.html"
+      ],
+      "packageKeys": {
+        "debian": [
+          "plzip"
+        ],
+        "homebrewFormula": [
+          "plzip"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "plzip",
+            "installations": 18237,
+            "votes": 1591,
+            "packageRank": 4524
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "plzip",
+            "events": 249
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Parallel implementation of LZIP."
+    },
+    {
+      "id": "pdlzip",
+      "name": "pdlzip",
+      "group": "stream-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS",
+        "Windows"
+      ],
+      "role": "stream",
+      "formats": [
+        "LZIP"
+      ],
+      "backend": "Small public-domain LZIP implementation",
+      "aliases": [
+        "pdlzip"
+      ],
+      "benchmarkAliases": [
+        "pdlzip"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://www.nongnu.org/lzip/pdlzip.html"
+      ],
+      "packageKeys": {
+        "debian": [
+          "pdlzip"
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "pdlzip",
+            "installations": 37,
+            "votes": 5,
+            "packageRank": 55251
+          }
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Separate implementation of the same format."
+    },
+    {
+      "id": "lunzip",
+      "name": "lunzip",
+      "group": "stream-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS",
+        "Windows"
+      ],
+      "role": "decoder",
+      "formats": [
+        "LZIP"
+      ],
+      "backend": "Small LZIP decompressor; distinct implementation for constrained systems",
+      "aliases": [
+        "lunzip"
+      ],
+      "benchmarkAliases": [
+        "lunzip"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://www.nongnu.org/lzip/lunzip.html"
+      ],
+      "packageKeys": {
+        "debian": [
+          "lunzip"
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "lunzip",
+            "installations": 164,
+            "votes": 10,
+            "packageRank": 31699
+          }
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Independent program for decode only."
+    },
+    {
+      "id": "zstandard",
+      "name": "Zstandard",
+      "group": "stream-cli",
+      "priority": true,
+      "priorityReason": "interop",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux",
+        "Unix"
+      ],
+      "role": "stream",
+      "formats": [
+        "Zstandard"
+      ],
+      "backend": "Reference Meta Zstandard CLI/library",
+      "aliases": [
+        "zstd",
+        "unzstd",
+        "zstdcat",
+        "zstdmt",
+        "pzstd"
+      ],
+      "benchmarkAliases": [
+        "Zstandard",
+        "zstd"
+      ],
+      "distribution": "Optional or bundled in some distro images",
+      "officialSources": [
+        "https://github.com/facebook/zstd"
+      ],
+      "packageKeys": {
+        "debian": [
+          "zstd"
+        ],
+        "homebrewFormula": [
+          "zstd"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "zstd",
+            "installations": 255770,
+            "votes": 66476,
+            "packageRank": 249
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "zstd",
+            "events": 135476
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Aliases and bundled parallel helper counted with one upstream project."
+    },
+    {
+      "id": "lz4",
+      "name": "LZ4",
+      "group": "stream-cli",
+      "priority": true,
+      "priorityReason": "interop",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux",
+        "Unix"
+      ],
+      "role": "stream",
+      "formats": [
+        "LZ4 frame",
+        "LZ4 legacy"
+      ],
+      "backend": "Reference LZ4 CLI including fast and HC settings",
+      "aliases": [
+        "lz4",
+        "unlz4",
+        "lz4cat",
+        "lz4c"
+      ],
+      "benchmarkAliases": [
+        "LZ4"
+      ],
+      "distribution": "Optional or bundled in some distro images",
+      "officialSources": [
+        "https://github.com/lz4/lz4"
+      ],
+      "packageKeys": {
+        "debian": [
+          "lz4",
+          "liblz4-tool"
+        ],
+        "homebrewFormula": [
+          "lz4"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "lz4",
+            "installations": 7077,
+            "votes": 1204,
+            "packageRank": 6607
+          },
+          {
+            "key": "liblz4-tool",
+            "installations": 939,
+            "votes": 3,
+            "packageRank": 15823
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "lz4",
+            "events": 16948
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Fast and high-compression settings are profiles within the same implementation."
+    },
+    {
+      "id": "brotli",
+      "name": "Brotli",
+      "group": "stream-cli",
+      "priority": true,
+      "priorityReason": "interop",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux",
+        "Unix"
+      ],
+      "role": "stream",
+      "formats": [
+        "Brotli"
+      ],
+      "backend": "Reference Google Brotli CLI/library",
+      "aliases": [
+        "brotli"
+      ],
+      "benchmarkAliases": [
+        "Brotli"
+      ],
+      "distribution": "Optional command; browser HTTP decoders are outside this catalog",
+      "officialSources": [
+        "https://github.com/google/brotli"
+      ],
+      "packageKeys": {
+        "debian": [
+          "brotli"
+        ],
+        "homebrewFormula": [
+          "brotli"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "brotli",
+            "installations": 1024,
+            "votes": 105,
+            "packageRank": 15373
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "brotli",
+            "events": 11698
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Stream format; package events may cover developer uses."
+    },
+    {
+      "id": "lzop",
+      "name": "lzop",
+      "group": "stream-cli",
+      "priority": true,
+      "priorityReason": "interop",
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS",
+        "Windows"
+      ],
+      "role": "stream",
+      "formats": [
+        "LZOP"
+      ],
+      "backend": "LZO stream codec",
+      "aliases": [
+        "lzop"
+      ],
+      "benchmarkAliases": [
+        "lzop"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://www.lzop.org/"
+      ],
+      "packageKeys": {
+        "debian": [
+          "lzop"
+        ],
+        "homebrewFormula": [
+          "lzop"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "lzop",
+            "installations": 38205,
+            "votes": 4209,
+            "packageRank": 2649
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "lzop",
+            "events": 480
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Legacy fast interchange baseline; LZO library installations are excluded."
+    },
+    {
+      "id": "ncompress",
+      "name": "ncompress",
+      "group": "stream-cli",
+      "priority": true,
+      "priorityReason": "interop",
+      "platforms": [
+        "Linux",
+        "Unix",
+        "macOS"
+      ],
+      "role": "stream",
+      "formats": [
+        "Unix compress (.Z)"
+      ],
+      "backend": "LZW historical compress format",
+      "aliases": [
+        "compress",
+        "uncompress"
+      ],
+      "benchmarkAliases": [
+        "ncompress"
+      ],
+      "distribution": "Optional on modern Linux",
+      "officialSources": [
+        "https://github.com/vapier/ncompress"
+      ],
+      "packageKeys": {
+        "debian": [
+          "ncompress"
+        ],
+        "homebrewFormula": [
+          "ncompress"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "ncompress",
+            "installations": 3191,
+            "votes": 211,
+            "packageRank": 9287
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "ncompress",
+            "events": 83
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Some gzip installations also supply uncompress. Identify the tested binary."
+    },
+    {
+      "id": "lzfse",
+      "name": "LZFSE reference CLI",
+      "group": "stream-cli",
+      "priority": true,
+      "priorityReason": "interop",
+      "platforms": [
+        "macOS",
+        "Linux",
+        "Windows"
+      ],
+      "role": "stream",
+      "formats": [
+        "LZFSE",
+        "LZVN"
+      ],
+      "backend": "Apple open-source LZFSE reference implementation",
+      "aliases": [
+        "lzfse"
+      ],
+      "benchmarkAliases": [
+        "LZFSE"
+      ],
+      "distribution": "macOS has system compression APIs; the standalone executable is optional",
+      "officialSources": [
+        "https://github.com/lzfse/lzfse"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [
+          "lzfse"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [
+          {
+            "key": "lzfse",
+            "events": 745
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Package-distributed reference tool separate from built-in API reach."
+    },
+    {
+      "id": "lrzip",
+      "name": "Long Range ZIP",
+      "group": "stream-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "macOS",
+        "Unix"
+      ],
+      "role": "stream",
+      "formats": [
+        "LRZIP"
+      ],
+      "backend": "Long-range redundancy + selectable codec backend",
+      "aliases": [
+        "lrzip",
+        "lrunzip",
+        "lrztar",
+        "lrzuntar"
+      ],
+      "benchmarkAliases": [
+        "lrzip"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://github.com/ckolivas/lrzip"
+      ],
+      "packageKeys": {
+        "debian": [
+          "lrzip"
+        ],
+        "homebrewFormula": [
+          "lrzip"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "lrzip",
+            "installations": 2218,
+            "votes": 214,
+            "packageRank": 10818
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "lrzip",
+            "events": 477
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Can be fronted by a tar wrapper; LRZIP is independent of PKZIP despite its name."
+    },
+    {
+      "id": "rzip",
+      "name": "rzip",
+      "group": "stream-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "Unix"
+      ],
+      "role": "stream",
+      "formats": [
+        "RZIP"
+      ],
+      "backend": "Long-range matching with bzip2 backend",
+      "aliases": [
+        "rzip",
+        "runzip"
+      ],
+      "benchmarkAliases": [
+        "rzip"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://rzip.samba.org/"
+      ],
+      "packageKeys": {
+        "debian": [
+          "rzip"
+        ],
+        "homebrewFormula": [
+          "rzip"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "rzip",
+            "installations": 775,
+            "votes": 52,
+            "packageRank": 16943
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "rzip",
+            "events": 33
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Different program/format from lrzip."
+    },
+    {
+      "id": "snzip",
+      "name": "snzip",
+      "group": "stream-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "macOS",
+        "Unix"
+      ],
+      "role": "stream",
+      "formats": [
+        "Snappy framed streams"
+      ],
+      "backend": "snzip CLI drives the Snappy compressor",
+      "aliases": [
+        "snzip"
+      ],
+      "benchmarkAliases": [
+        "snzip"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://github.com/kubo/snzip"
+      ],
+      "packageKeys": {
+        "debian": [
+          "snzip"
+        ],
+        "homebrewFormula": [
+          "snzip"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [
+          {
+            "key": "snzip",
+            "events": 155
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Use snzip tool counts; standalone Snappy library figures are outside this entry."
+    },
+    {
+      "id": "igzip",
+      "name": "Intel igzip",
+      "group": "stream-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "role": "stream",
+      "formats": [
+        "GZIP",
+        "DEFLATE"
+      ],
+      "backend": "Intel ISA-L implementation",
+      "aliases": [
+        "igzip"
+      ],
+      "benchmarkAliases": [
+        "Intel igzip"
+      ],
+      "distribution": "Optional; ISA-L builds include the CLI",
+      "officialSources": [
+        "https://github.com/intel/isa-l"
+      ],
+      "packageKeys": {
+        "debian": [
+          "igzip"
+        ],
+        "homebrewFormula": [
+          "isa-l"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [
+          {
+            "key": "isa-l",
+            "events": 855,
+            "mixedUsePackage": true
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Homebrew ISA-L formula covers a library plus tools, so count it as package availability evidence only."
+    },
+    {
+      "id": "openzl",
+      "name": "OpenZL zli",
+      "group": "specialized",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux"
+      ],
+      "role": "domain",
+      "formats": [
+        "OpenZL typed streams"
+      ],
+      "backend": "OpenZL composed transforms and entropy codecs",
+      "aliases": [
+        "zli"
+      ],
+      "benchmarkAliases": [
+        "OpenZL",
+        "OpenZL zli"
+      ],
+      "distribution": "Optional release CLI",
+      "officialSources": [
+        "https://github.com/facebook/openzl"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Compare generic profiles separately from schema-aware plugins; stream data needs an external filename convention."
+    },
+    {
+      "id": "wimlib",
+      "name": "wimlib-imagex",
+      "group": "specialized",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Windows",
+        "Linux",
+        "macOS",
+        "Unix"
+      ],
+      "role": "image",
+      "formats": [
+        "WIM",
+        "ESD"
+      ],
+      "backend": "wimlib WIM implementation with compression/deduplication",
+      "aliases": [
+        "wimlib-imagex",
+        "imagex compatibility links"
+      ],
+      "benchmarkAliases": [
+        "wimlib-imagex"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://wimlib.net/"
+      ],
+      "packageKeys": {
+        "debian": [
+          "wimtools"
+        ],
+        "homebrewFormula": [
+          "wimlib"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "wimtools",
+            "installations": 4077,
+            "votes": 468,
+            "packageRank": 8447
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "wimlib",
+            "events": 72828
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Windows image lifecycle baseline."
+    },
+    {
+      "id": "squashfs-tools",
+      "name": "Squashfs tools",
+      "group": "specialized",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux"
+      ],
+      "role": "image",
+      "formats": [
+        "SquashFS"
+      ],
+      "backend": "Read-only compressed filesystem image toolchain",
+      "aliases": [
+        "mksquashfs",
+        "unsquashfs"
+      ],
+      "benchmarkAliases": [
+        "SquashFS tools"
+      ],
+      "distribution": "Optional filesystem build tooling",
+      "officialSources": [
+        "https://github.com/plougher/squashfs-tools"
+      ],
+      "packageKeys": {
+        "debian": [
+          "squashfs-tools"
+        ],
+        "homebrewFormula": [
+          "squashfs"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "squashfs-tools",
+            "installations": 31885,
+            "votes": 18926,
+            "packageRank": 3079
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "squashfs",
+            "events": 12828
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Filesystem metadata and random access create a different evaluation target."
+    },
+    {
+      "id": "borg",
+      "name": "BorgBackup",
+      "group": "specialized",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "macOS",
+        "BSD"
+      ],
+      "role": "backup",
+      "formats": [
+        "Borg repositories"
+      ],
+      "backend": "Chunk deduplication, optional compression and encryption",
+      "aliases": [
+        "borg",
+        "borgbackup"
+      ],
+      "benchmarkAliases": [
+        "BorgBackup"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://www.borgbackup.org/"
+      ],
+      "packageKeys": {
+        "debian": [
+          "borgbackup",
+          "borgbackup2"
+        ],
+        "homebrewFormula": [
+          "borgbackup",
+          "borgbackup@1"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "borgbackup",
+            "installations": 8507,
+            "votes": 3864,
+            "packageRank": 6065
+          },
+          {
+            "key": "borgbackup2",
+            "installations": 166,
+            "votes": 29,
+            "packageRank": 31478
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "borgbackup",
+            "events": 4875
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Repository format and incremental retention change both denominator and semantics."
+    },
+    {
+      "id": "restic",
+      "name": "restic",
+      "group": "specialized",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux",
+        "BSD"
+      ],
+      "role": "backup",
+      "formats": [
+        "restic repositories"
+      ],
+      "backend": "Content-defined chunks and optional Zstandard in repository v2",
+      "aliases": [
+        "restic"
+      ],
+      "benchmarkAliases": [
+        "restic"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://restic.net/",
+        "https://restic.readthedocs.io/en/stable/047_tuning_parameters.html"
+      ],
+      "packageKeys": {
+        "debian": [
+          "restic"
+        ],
+        "homebrewFormula": [
+          "restic"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "restic",
+            "installations": 5377,
+            "votes": 3163,
+            "packageRank": 7527
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "restic",
+            "events": 27302
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Evaluate backup/restore separately from a transferable archive."
+    },
+    {
+      "id": "kopia",
+      "name": "Kopia",
+      "group": "specialized",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux"
+      ],
+      "role": "backup",
+      "formats": [
+        "Kopia repositories"
+      ],
+      "backend": "Content-addressed backup with selectable compression",
+      "aliases": [
+        "kopia",
+        "kopiaui"
+      ],
+      "benchmarkAliases": [
+        "Kopia"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://kopia.io/docs/features/"
+      ],
+      "packageKeys": {
+        "debian": [
+          "kopia"
+        ],
+        "homebrewFormula": [
+          "kopia"
+        ],
+        "homebrewCask": [
+          "kopiaui"
+        ]
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "kopia",
+            "installations": 349,
+            "votes": 194,
+            "packageRank": 23170
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "kopia",
+            "events": 2375
+          }
+        ],
+        "homebrewCask": [
+          {
+            "key": "kopiaui",
+            "events": 2782
+          }
+        ]
+      },
+      "notes": "CLI and desktop UI share a repository format and one product count."
+    },
+    {
+      "id": "oxipng",
+      "name": "OxiPNG",
+      "group": "specialized",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux"
+      ],
+      "role": "image",
+      "formats": [
+        "PNG",
+        "APNG"
+      ],
+      "backend": "Lossless image-aware PNG optimizer with Deflate",
+      "aliases": [
+        "oxipng"
+      ],
+      "benchmarkAliases": [
+        "OxiPNG"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://github.com/shssoichiro/oxipng"
+      ],
+      "packageKeys": {
+        "debian": [
+          "oxipng"
+        ],
+        "homebrewFormula": [
+          "oxipng"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "oxipng",
+            "installations": 36,
+            "votes": 2,
+            "packageRank": 55756
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "oxipng",
+            "events": 9025
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Report image size and preservation separately."
+    },
+    {
+      "id": "jpeg-xl",
+      "name": "JPEG XL reference tools",
+      "group": "specialized",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux"
+      ],
+      "role": "image",
+      "formats": [
+        "JXL",
+        "JPEG (lossless recompression profile)"
+      ],
+      "backend": "libjxl reference implementation",
+      "aliases": [
+        "cjxl",
+        "djxl"
+      ],
+      "benchmarkAliases": [
+        "JPEG XL reference tools"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://github.com/libjxl/libjxl"
+      ],
+      "packageKeys": {
+        "debian": [
+          "libjxl-tools"
+        ],
+        "homebrewFormula": [
+          "jpeg-xl"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "libjxl-tools",
+            "installations": 257,
+            "votes": 35,
+            "packageRank": 26529
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "jpeg-xl",
+            "events": 87858
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Lossy profiles are outside byte-for-byte benchmark comparisons."
+    },
+    {
+      "id": "pngcrush",
+      "name": "pngcrush",
+      "group": "specialized",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux"
+      ],
+      "role": "image",
+      "formats": [
+        "PNG"
+      ],
+      "backend": "PNG image optimizer using zlib and filter selection",
+      "aliases": [
+        "pngcrush"
+      ],
+      "benchmarkAliases": [
+        "pngcrush"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://pmt.sourceforge.io/pngcrush/"
+      ],
+      "packageKeys": {
+        "debian": [
+          "pngcrush"
+        ],
+        "homebrewFormula": [
+          "pngcrush"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "pngcrush",
+            "installations": 1022,
+            "votes": 98,
+            "packageRank": 15396
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "pngcrush",
+            "events": 1817
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Constrain preserved metadata for exactness claims."
+    },
+    {
+      "id": "libdeflate-gzip",
+      "name": "libdeflate-gzip",
+      "group": "stream-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux",
+        "Unix"
+      ],
+      "role": "stream",
+      "formats": [
+        "GZIP",
+        "DEFLATE"
+      ],
+      "backend": "libdeflate command-line gzip implementation",
+      "aliases": [
+        "libdeflate-gzip",
+        "libdeflate-gunzip"
+      ],
+      "benchmarkAliases": [
+        "libdeflate-gzip"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://github.com/ebiggers/libdeflate"
+      ],
+      "packageKeys": {
+        "debian": [
+          "libdeflate-tools"
+        ],
+        "homebrewFormula": [
+          "libdeflate"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "libdeflate-tools",
+            "installations": 29,
+            "votes": 1,
+            "packageRank": 59529
+          }
+        ],
+        "homebrewFormula": [
+          {
+            "key": "libdeflate",
+            "events": 8874,
+            "mixedUsePackage": true
+          }
+        ],
+        "homebrewCask": []
+      },
+      "notes": "Independent implementation; Homebrew formula includes a library and is package availability evidence only."
+    },
+    {
+      "id": "lzma-sdk",
+      "name": "LZMA SDK standalone CLI",
+      "group": "stream-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Windows",
+        "Linux",
+        "Unix"
+      ],
+      "role": "stream",
+      "formats": [
+        "LZMA-alone"
+      ],
+      "backend": "7-Zip SDK's standalone LZMA reference CLI",
+      "aliases": [
+        "lzma_alone",
+        "LzmaUtil"
+      ],
+      "benchmarkAliases": [
+        "LZMA SDK",
+        "lzma-alone",
+        "lzma_alone"
+      ],
+      "distribution": "Optional standalone SDK utilities; available as lzma-alone in Debian and Ubuntu",
+      "officialSources": [
+        "https://www.7-zip.org/sdk.html",
+        "https://packages.ubuntu.com/noble/lzma-alone"
+      ],
+      "packageKeys": {
+        "debian": [
+          "lzma-alone"
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "lzma-alone",
+            "installations": 96,
+            "votes": 3,
+            "packageRank": 39917
+          }
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Benchmark the separately packaged CLI as a standalone workload. Engine lineage overlaps 7-Zip."
+    },
+    {
+      "id": "snappy-tools",
+      "name": "snappy-tools",
+      "group": "stream-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux"
+      ],
+      "role": "stream",
+      "formats": [
+        "Snappy framed streams"
+      ],
+      "backend": "Ubuntu's packaged Snappy stream utility",
+      "aliases": [
+        "snappy"
+      ],
+      "benchmarkAliases": [
+        "snappy-tools",
+        "snappy"
+      ],
+      "distribution": "Optional; Ubuntu universe package",
+      "officialSources": [
+        "https://packages.ubuntu.com/noble/snappy-tools"
+      ],
+      "packageKeys": {
+        "debian": [
+          "snappy-tools"
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "snappy-tools",
+            "installations": 19,
+            "votes": 0,
+            "packageRank": 68238
+          }
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "A different distribution and implementation from snzip; the tested Ubuntu binary is snappy."
+    },
+    {
+      "id": "lzham",
+      "name": "LZHAM reference CLI",
+      "group": "stream-cli",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Windows",
+        "Linux",
+        "macOS"
+      ],
+      "role": "stream",
+      "formats": [
+        "LZHAM"
+      ],
+      "backend": "LZHAM reference codec utility",
+      "aliases": [
+        "lzhamtest"
+      ],
+      "benchmarkAliases": [
+        "LZHAM",
+        "lzhamtest",
+        "LZHAM test CLI"
+      ],
+      "distribution": "Optional source build",
+      "officialSources": [
+        "https://github.com/richgel999/lzham_codec"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Standalone codec tool shipped in the reference repository; the library itself is outside the program count."
+    },
+    {
+      "id": "genisoimage",
+      "name": "genisoimage",
+      "group": "specialized",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "Unix"
+      ],
+      "role": "image",
+      "formats": [
+        "ISO9660",
+        "Joliet",
+        "Rock Ridge"
+      ],
+      "backend": "cdrkit ISO image builder",
+      "aliases": [
+        "genisoimage"
+      ],
+      "benchmarkAliases": [
+        "genisoimage"
+      ],
+      "distribution": "Optional; some systems instead ship mkisofs or xorriso",
+      "officialSources": [
+        "https://packages.debian.org/stable/genisoimage"
+      ],
+      "packageKeys": {
+        "debian": [
+          "genisoimage"
+        ],
+        "homebrewFormula": [
+          "cdrkit"
+        ],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [
+          {
+            "key": "genisoimage",
+            "installations": 45196,
+            "votes": 5371,
+            "packageRank": 2270
+          }
+        ],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "The image baseline ordinarily stores file data uncompressed. cdrkit-wide formula events cover other programs."
+    },
+    {
+      "id": "dwarfs",
+      "name": "DwarFS",
+      "group": "specialized",
+      "priority": false,
+      "priorityReason": null,
+      "platforms": [
+        "Linux",
+        "macOS",
+        "Windows"
+      ],
+      "role": "image",
+      "formats": [
+        "DwarFS"
+      ],
+      "backend": "Deduplicating compressed read-only filesystem",
+      "aliases": [
+        "mkdwarfs",
+        "dwarfsextract",
+        "dwarfsck"
+      ],
+      "benchmarkAliases": [
+        "DwarFS"
+      ],
+      "distribution": "Optional",
+      "officialSources": [
+        "https://github.com/mhx/dwarfs"
+      ],
+      "packageKeys": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "evidence": {
+        "debian": [],
+        "homebrewFormula": [],
+        "homebrewCask": []
+      },
+      "notes": "Image build, file extraction and mounted access are specialized measurements."
+    }
+  ]
+}

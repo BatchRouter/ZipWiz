@@ -1,0 +1,40 @@
+phase,round,position,case,method,files,input_bytes,archive_bytes,pack_ns,restore_ns,archive_sha256,verified,status,error,program,format
+warmup,0,0,dwd-hamburg,nanazip-zip-deflate5,1,8414208,2600674,907159000,74683400,f436b7b468b2ef2824a4af82116c1015b77b5cbf4410c3de4626fa8abf28f146,1,measured,,NanaZip,zip
+warmup,0,1,dwd-hamburg,lab/path-solid-zstd8,1,8414208,2654447,227195300,45138100,31fd186a2ba6f04b9dccc53b2181dfa75af66d20a9d3f19b79149ef334b3f3fd,1,measured,,ZipWiz lab,zwl
+warmup,0,2,dwd-hamburg,bandizip8-zip-deflate5,1,8414208,2777557,213616800,59017500,9e7e0918e5aad82f1a6ee060f3b9d33dcc581b509d64b268781900413091c712,1,measured,,Bandizip,zip
+warmup,0,3,dwd-hamburg,windows-bsdtar-zstd3,1,8414208,2982815,88225300,47485500,73c41c14e617a84a1ca7b65e30abb953f10d35741328630706191887dd3429e5,1,measured,,Windows bsdtar,tar.zst
+warmup,0,4,dwd-hamburg,temurin-jar-deflate,1,8414208,2867050,1181546100,306285600,cbb0369c9b3755594712896731492a33bb446d83a87dd901720b2673c5ef9726,1,measured,,JDK jar,jar
+warmup,0,5,dwd-hamburg,7z-lzma2-5-solid,1,8414208,1330733,3849814700,115558900,5264147d483891d2f53fba4ee05692abafaaaf1483edfee5280d37d43c05731b,1,measured,,7-Zip,7z
+warmup,0,6,dwd-hamburg,rar5-normal,1,8414208,1266017,505057300,99442600,8457b2c871e8987e373cbc4907224ed471a4bf491b80fb40ecaa0e5aeec3c76e,1,measured,,WinRAR,rar
+warmup,0,7,dwd-hamburg,lab/path-solid-zstd3,1,8414208,2979372,73446000,46365300,3ef595c4bd0f40c98cf0e9c3572379fb576caa6eff9a8faf93ede4388cd6dd5e,1,measured,,ZipWiz lab,zwl
+warmup,0,8,dwd-hamburg,nanazip-7z-lzma2-5-solid,1,8414208,1330733,3719450500,127063300,5264147d483891d2f53fba4ee05692abafaaaf1483edfee5280d37d43c05731b,1,measured,,NanaZip,7z
+warmup,0,9,dwd-hamburg,7z-zip-deflate-5,1,8414208,2600674,839129800,76343400,f436b7b468b2ef2824a4af82116c1015b77b5cbf4410c3de4626fa8abf28f146,1,measured,,7-Zip,zip
+warmup,0,10,dwd-hamburg,bandizip8-7z-lzma2-5,1,8414208,1330745,3673270600,116145300,3bd224dd97af3dff1406395739ee20fd6abf5f35e08da838c538c456a16c5feb,1,measured,,Bandizip,7z
+warmup,0,11,dwd-hamburg,rar5-solid-best,1,8414208,1253585,853093800,105213600,530d50aa64ff7edc26c1dc211bf547911565f32f2b0fed5c015ad681a5e657bf,1,measured,,WinRAR,rar
+warmup,0,12,dwd-hamburg,windows-bsdtar-zstd9,1,8414208,2653822,373809200,95424300,f69b3e918c7463b9a30d3b04cc0f9cf721a424d130c1d3705f27b9b746755a6d,1,measured,,Windows bsdtar,tar.zst
+measure,1,0,dwd-hamburg,rar5-solid-best,1,8414208,1253585,1208474000,118642800,530d50aa64ff7edc26c1dc211bf547911565f32f2b0fed5c015ad681a5e657bf,1,measured,,WinRAR,rar
+measure,1,1,dwd-hamburg,rar5-normal,1,8414208,1266017,632634400,115397100,8457b2c871e8987e373cbc4907224ed471a4bf491b80fb40ecaa0e5aeec3c76e,1,measured,,WinRAR,rar
+measure,1,2,dwd-hamburg,lab/path-solid-zstd3,1,8414208,2979372,97196000,47739300,3ef595c4bd0f40c98cf0e9c3572379fb576caa6eff9a8faf93ede4388cd6dd5e,1,measured,,ZipWiz lab,zwl
+measure,1,3,dwd-hamburg,bandizip8-7z-lzma2-5,1,8414208,1330745,3562752100,131111500,3bd224dd97af3dff1406395739ee20fd6abf5f35e08da838c538c456a16c5feb,1,measured,,Bandizip,7z
+measure,1,4,dwd-hamburg,temurin-jar-deflate,1,8414208,2867050,1203087500,311730300,cbb0369c9b3755594712896731492a33bb446d83a87dd901720b2673c5ef9726,1,measured,,JDK jar,jar
+measure,1,5,dwd-hamburg,lab/path-solid-zstd8,1,8414208,2654447,248099400,46305500,31fd186a2ba6f04b9dccc53b2181dfa75af66d20a9d3f19b79149ef334b3f3fd,1,measured,,ZipWiz lab,zwl
+measure,1,6,dwd-hamburg,nanazip-zip-deflate5,1,8414208,2600674,832588500,85063200,f436b7b468b2ef2824a4af82116c1015b77b5cbf4410c3de4626fa8abf28f146,1,measured,,NanaZip,zip
+measure,1,7,dwd-hamburg,windows-bsdtar-zstd3,1,8414208,2982815,78972400,48943500,73c41c14e617a84a1ca7b65e30abb953f10d35741328630706191887dd3429e5,1,measured,,Windows bsdtar,tar.zst
+measure,1,8,dwd-hamburg,nanazip-7z-lzma2-5-solid,1,8414208,1330733,3479109500,128316700,5264147d483891d2f53fba4ee05692abafaaaf1483edfee5280d37d43c05731b,1,measured,,NanaZip,7z
+measure,1,9,dwd-hamburg,bandizip8-zip-deflate5,1,8414208,2777557,197843300,53208600,56160b9a43a3bb16d220526adb1fe03fdcb9f0898511e84d181e5ebc2b295f11,1,measured,,Bandizip,zip
+measure,1,10,dwd-hamburg,windows-bsdtar-zstd9,1,8414208,2653822,290829900,41923200,f69b3e918c7463b9a30d3b04cc0f9cf721a424d130c1d3705f27b9b746755a6d,1,measured,,Windows bsdtar,tar.zst
+measure,1,11,dwd-hamburg,7z-zip-deflate-5,1,8414208,2600674,748242700,68929900,f436b7b468b2ef2824a4af82116c1015b77b5cbf4410c3de4626fa8abf28f146,1,measured,,7-Zip,zip
+measure,1,12,dwd-hamburg,7z-lzma2-5-solid,1,8414208,1330733,3500511500,125059200,5264147d483891d2f53fba4ee05692abafaaaf1483edfee5280d37d43c05731b,1,measured,,7-Zip,7z
+measure,2,0,dwd-hamburg,7z-zip-deflate-5,1,8414208,2600674,856930100,72269800,f436b7b468b2ef2824a4af82116c1015b77b5cbf4410c3de4626fa8abf28f146,1,measured,,7-Zip,zip
+measure,2,1,dwd-hamburg,bandizip8-7z-lzma2-5,1,8414208,1330745,3633596000,122826700,3bd224dd97af3dff1406395739ee20fd6abf5f35e08da838c538c456a16c5feb,1,measured,,Bandizip,7z
+measure,2,2,dwd-hamburg,lab/path-solid-zstd3,1,8414208,2979372,80483600,53912200,3ef595c4bd0f40c98cf0e9c3572379fb576caa6eff9a8faf93ede4388cd6dd5e,1,measured,,ZipWiz lab,zwl
+measure,2,3,dwd-hamburg,nanazip-zip-deflate5,1,8414208,2600674,818309900,72492200,f436b7b468b2ef2824a4af82116c1015b77b5cbf4410c3de4626fa8abf28f146,1,measured,,NanaZip,zip
+measure,2,4,dwd-hamburg,rar5-normal,1,8414208,1266017,495754200,90248500,8457b2c871e8987e373cbc4907224ed471a4bf491b80fb40ecaa0e5aeec3c76e,1,measured,,WinRAR,rar
+measure,2,5,dwd-hamburg,nanazip-7z-lzma2-5-solid,1,8414208,1330733,3351435400,115843800,5264147d483891d2f53fba4ee05692abafaaaf1483edfee5280d37d43c05731b,1,measured,,NanaZip,7z
+measure,2,6,dwd-hamburg,lab/path-solid-zstd8,1,8414208,2654447,214528800,42702800,31fd186a2ba6f04b9dccc53b2181dfa75af66d20a9d3f19b79149ef334b3f3fd,1,measured,,ZipWiz lab,zwl
+measure,2,7,dwd-hamburg,rar5-solid-best,1,8414208,1253585,742832300,83913100,530d50aa64ff7edc26c1dc211bf547911565f32f2b0fed5c015ad681a5e657bf,1,measured,,WinRAR,rar
+measure,2,8,dwd-hamburg,7z-lzma2-5-solid,1,8414208,1330733,3318724900,111270300,5264147d483891d2f53fba4ee05692abafaaaf1483edfee5280d37d43c05731b,1,measured,,7-Zip,7z
+measure,2,9,dwd-hamburg,temurin-jar-deflate,1,8414208,2867050,1088430000,279927900,cbb0369c9b3755594712896731492a33bb446d83a87dd901720b2673c5ef9726,1,measured,,JDK jar,jar
+measure,2,10,dwd-hamburg,windows-bsdtar-zstd9,1,8414208,2653822,267311500,39448300,f69b3e918c7463b9a30d3b04cc0f9cf721a424d130c1d3705f27b9b746755a6d,1,measured,,Windows bsdtar,tar.zst
+measure,2,11,dwd-hamburg,bandizip8-zip-deflate5,1,8414208,2777557,187458900,49708200,9fd9f78d83ccc0609341ca46add5e21fc5f5b2623e21c6d641e8a92ad43e257a,1,measured,,Bandizip,zip
+measure,2,12,dwd-hamburg,windows-bsdtar-zstd3,1,8414208,2982815,76337100,39153400,73c41c14e617a84a1ca7b65e30abb953f10d35741328630706191887dd3429e5,1,measured,,Windows bsdtar,tar.zst

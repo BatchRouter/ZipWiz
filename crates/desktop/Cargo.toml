@@ -1,0 +1,16 @@
+[package]
+name = "zipwiz-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow = "1"
+eframe = { version = "0.34.3", default-features = false, features = ["accesskit", "default_fonts", "glow", "wayland", "x11"] }
+rfd = "0.17.2"
+tempfile = "3"
+wiz-ui = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "e28436fcc2e226fb1561e2c6e492fb004a4aa8f3" }
+zipwiz-engine = { path = "../engine" }
+zipwiz-model = { path = "../model" }
+zipwiz-recovery = { path = "../recovery" }

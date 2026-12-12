@@ -1,0 +1,2 @@
+Hello from ZipWiz.
+This sample belongs to the portable archive reader test.

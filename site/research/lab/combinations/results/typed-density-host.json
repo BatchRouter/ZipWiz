@@ -1,0 +1,301 @@
+{
+  "lane": "Windows typed single-file density experiment",
+  "started_utc": "2026-12-12T21:26:15.332516+00:00",
+  "finished_utc": "2026-12-12T21:27:38.294826+00:00",
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "python": "3.12.10",
+  "psutil": "7.2.2",
+  "logical_cpu_count": 12,
+  "affinity_logical_cpu": 4,
+  "scratch_volume": "C:",
+  "seed": 817316,
+  "timed_rounds": 3,
+  "unscored_warmups": 1,
+  "expected_rows": 60,
+  "verified_rows": 60,
+  "timeout_seconds": 180,
+  "runner_sha256": "e767c04faf13b14f70ba70db136fb3d327f53d13409a92edcbe19d7e8043b4c5",
+  "fixture_manifests": {
+    "transfer-fixtures.json": "3e474124123a20bd2a1d0187dda69b9448095160b8f4fe1a1de62b7d2fc1f7c3",
+    "fixtures.json": "f79de16dc5df14c8f13b479d2cead701d09e81ef7d1f26cd3e8961367e72c510"
+  },
+  "expected_case_methods": {
+    "numeric": [
+      "plain-zstd3",
+      "typed-split-bytedelta-zstd3",
+      "plain-zstd8",
+      "typed-split-bytedelta-zstd8",
+      "plain-zstd16",
+      "typed-split-bytedelta-zstd16"
+    ],
+    "dwd-hamburg": [
+      "plain-zstd3",
+      "typed-split-bytedelta-zstd3",
+      "plain-zstd8",
+      "typed-split-bytedelta-zstd8",
+      "plain-zstd16",
+      "typed-split-bytedelta-zstd16",
+      "7z-lzma2-5-solid",
+      "7z-lzma2-9-solid",
+      "rar5-solid-best"
+    ]
+  },
+  "cases": {
+    "dwd-hamburg": {
+      "file_count": 1,
+      "raw_bytes": 8414208,
+      "path_order_tree_sha256": "baba2f90f29d4be6df53580d3d0c548e2bedc1e7337b685d881fb1a2c0878f16",
+      "files": [
+        {
+          "bytes": 8414208,
+          "path": "hamburg-01975-2010-2019.i32le",
+          "sha256": "ce43c003b634e4d1d11a52631735d8f3ab2680001434d7de43f88c98079b7f5d"
+        }
+      ]
+    },
+    "numeric": {
+      "file_count": 1,
+      "raw_bytes": 16777216,
+      "path_order_tree_sha256": "87c1f31bd569c1f079d3c39f45a6543dbff82346467c3b9e69c6f6f77d598900",
+      "files": [
+        {
+          "bytes": 16777216,
+          "path": "telemetry.u32le",
+          "sha256": "7d88a33f8fc6f084159e9d57c64c0ddf3d656aa8e147502e1265300b83f570c2"
+        }
+      ]
+    }
+  },
+  "tools": {
+    "typed": {
+      "program": "ZipWiz typed lab",
+      "version": "ZipWiz typed lab 0.1.0 (Zstd 1.6.0)",
+      "executable": "zipwiz-typed-density.exe",
+      "executable_sha256": "62f15751c65f7a112a104966231b5f80f913562b224f500473f4ea0e0fc18695",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-pc-windows-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+      "build": "cargo build --release --locked --offline",
+      "source_sha256": {
+        "Cargo.toml": "8674ce9433c1810aa0d18305df7c73dec58081d4035e40b834518e20e4ad0de0",
+        "Cargo.lock": "fc5c92925a796ab6e892c78fb1f7d826ecfe9fed6517daa8da2fa293a8a435d0",
+        "src/main.rs": "509cf3bad4d2373c59b2a878ace6e2c11b8e3d816b7dd32eb887d52c36d1ca60"
+      }
+    },
+    "sevenzip": {
+      "program": "7-Zip",
+      "version": "26.06 x64 (7za)",
+      "executable": "7za.exe",
+      "executable_sha256": "dd3757f31c97e33776f2590317d4fb12f2da075db3dbb1e3f94d0f2a01d84ffa",
+      "upstream": "https://www.7-zip.org/download.html"
+    },
+    "rar": {
+      "program": "WinRAR",
+      "version": "RAR 7.23 x64 trial",
+      "executable": "Rar.exe",
+      "executable_sha256": "f561764bc3e9ed208744321a89a819b562edeaf06e203c02a06976121fda1991",
+      "package_sha256": "8ff0daf3ed564cc743c0e23ff2e253997ffc74460f9673f0b6dd037b2db4ce7b",
+      "license_sha256": "9fc8aa33ccafa04c1ce4c0a61047b341297d720adab1b77f67b5fe59f43bb59f",
+      "package_url": "https://www.rarlab.com/rar/winrar-x64-723.exe",
+      "signatures": {
+        "package": {
+          "status": "Valid",
+          "signer": "CN=win.rar GmbH, O=win.rar GmbH, L=Berlin, S=Berlin, C=DE, SERIALNUMBER=HRB 109885, OID.2.5.4.15=Private Organization, OID.1.3.6.1.4.1.311.60.2.1.1=Charlottenburg, OID.1.3.6.1.4.1.311.60.2.1.2=Berlin, OID.1.3.6.1.4.1.311.60.2.1.3=DE",
+          "thumbprint": "729AE1F8B489DE176CC099FF49937F85F9E412F7"
+        },
+        "console": {
+          "status": "Valid",
+          "signer": "CN=win.rar GmbH, O=win.rar GmbH, L=Berlin, S=Berlin, C=DE, SERIALNUMBER=HRB 109885, OID.2.5.4.15=Private Organization, OID.1.3.6.1.4.1.311.60.2.1.1=Charlottenburg, OID.1.3.6.1.4.1.311.60.2.1.2=Berlin, OID.1.3.6.1.4.1.311.60.2.1.3=DE",
+          "thumbprint": "729AE1F8B489DE176CC099FF49937F85F9E412F7"
+        }
+      }
+    }
+  },
+  "profiles": {
+    "plain-zstd3": {
+      "tool": "typed",
+      "extension": "zwtd",
+      "create": [
+        "create",
+        "plain",
+        "3",
+        "{member}",
+        "{archive}"
+      ],
+      "extract": [
+        "extract",
+        "{archive}",
+        "{restored}"
+      ]
+    },
+    "typed-split-bytedelta-zstd3": {
+      "tool": "typed",
+      "extension": "zwtd",
+      "create": [
+        "create",
+        "typed",
+        "3",
+        "{member}",
+        "{archive}"
+      ],
+      "extract": [
+        "extract",
+        "{archive}",
+        "{restored}"
+      ]
+    },
+    "plain-zstd8": {
+      "tool": "typed",
+      "extension": "zwtd",
+      "create": [
+        "create",
+        "plain",
+        "8",
+        "{member}",
+        "{archive}"
+      ],
+      "extract": [
+        "extract",
+        "{archive}",
+        "{restored}"
+      ]
+    },
+    "typed-split-bytedelta-zstd8": {
+      "tool": "typed",
+      "extension": "zwtd",
+      "create": [
+        "create",
+        "typed",
+        "8",
+        "{member}",
+        "{archive}"
+      ],
+      "extract": [
+        "extract",
+        "{archive}",
+        "{restored}"
+      ]
+    },
+    "plain-zstd16": {
+      "tool": "typed",
+      "extension": "zwtd",
+      "create": [
+        "create",
+        "plain",
+        "16",
+        "{member}",
+        "{archive}"
+      ],
+      "extract": [
+        "extract",
+        "{archive}",
+        "{restored}"
+      ]
+    },
+    "typed-split-bytedelta-zstd16": {
+      "tool": "typed",
+      "extension": "zwtd",
+      "create": [
+        "create",
+        "typed",
+        "16",
+        "{member}",
+        "{archive}"
+      ],
+      "extract": [
+        "extract",
+        "{archive}",
+        "{restored}"
+      ]
+    },
+    "7z-lzma2-5-solid": {
+      "tool": "sevenzip",
+      "extension": "7z",
+      "create": [
+        "a",
+        "-t7z",
+        "-m0=LZMA2",
+        "-mx=5",
+        "-ms=on",
+        "-mmt=1",
+        "-mtm=on",
+        "-mtc=off",
+        "-mta=off",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "{member}"
+      ],
+      "extract": [
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ]
+    },
+    "7z-lzma2-9-solid": {
+      "tool": "sevenzip",
+      "extension": "7z",
+      "create": [
+        "a",
+        "-t7z",
+        "-m0=LZMA2",
+        "-mx=9",
+        "-ms=on",
+        "-mmt=1",
+        "-mtm=on",
+        "-mtc=off",
+        "-mta=off",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "{member}"
+      ],
+      "extract": [
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ]
+    },
+    "rar5-solid-best": {
+      "tool": "rar",
+      "extension": "rar",
+      "create": [
+        "a",
+        "-cfg-",
+        "-idq",
+        "-ma5",
+        "-mt1",
+        "-r",
+        "-ep1",
+        "-ed",
+        "-tsm1",
+        "-tsa-",
+        "-tsc-",
+        "-m5",
+        "-s",
+        "-md32m",
+        "{archive}",
+        "{member}"
+      ],
+      "extract": [
+        "x",
+        "-cfg-",
+        "-idq",
+        "-mt1",
+        "-o-",
+        "{archive}",
+        "{restored_dir}"
+      ]
+    }
+  },
+  "verification": "format signature, exactly one original basename, whole original length and SHA-256",
+  "timing": "native file-to-file subprocess wall time, cached inputs, one logical CPU and fresh outputs",
+  "schema": "Explicit typed mode requires whole 16-byte rows with four interleaved little-endian 32-bit fields.",
+  "metadata": "Portable UTF-8 basename, original length, layout tag, Blake3 content and whole wire checks.",
+  "concurrency": "Shared NTFS volume and Windows host with other tasks. No fsync inside timed commands."
+}

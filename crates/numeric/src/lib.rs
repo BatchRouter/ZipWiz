@@ -22,7 +22,7 @@ fn encode_block(raw: &[u8], packed: &mut Vec<u8>) {
     for channel in 0..4 {
         let mut previous = 0u32;
         let start = 4 * channel;
-        for record in raw.chunks_exact(RECORD) {
+        for record in raw.as_chunks::<RECORD>().0 {
             let value = u32::from_le_bytes(
                 record[start..start + 4]
                     .try_into()
@@ -62,7 +62,7 @@ fn decode_block(packed: &[u8], raw: &mut [u8]) -> Result<()> {
     for channel in 0..4 {
         let mut previous = 0u32;
         let start = 4 * channel;
-        for record in raw.chunks_exact_mut(RECORD) {
+        for record in raw.as_chunks_mut::<RECORD>().0 {
             let code = next_code(&mut input)?;
             let delta = (code >> 1) ^ (code & 1).wrapping_neg();
             previous = previous.wrapping_add(delta);

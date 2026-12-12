@@ -1,0 +1,61 @@
+phase,round,position,case,method,files,input_bytes,archive_bytes,pack_ns,restore_ns,archive_sha256,verified,status,error,program,format
+warmup,0,0,numeric,typed-split-bytedelta-zstd8,1,16777216,1881881,229321900,73606400,8733f8aa725957721d555e2b623a217dab60fb318fec4cbaf1e8720de72c97bd,1,measured,,ZipWiz typed lab,zwtd
+warmup,0,1,dwd-hamburg,plain-zstd16,1,8414208,1931415,1660010500,49029900,eb0c781a7b1487bc3d298a8c8e72b48a3173cc9acc87df4bf553fca061a53005,1,measured,,ZipWiz typed lab,zwtd
+warmup,0,2,dwd-hamburg,typed-split-bytedelta-zstd16,1,8414208,1115774,707065600,64255200,38c11ae4297f735301418d6e81453815be9f7da9b3da8b882a0ea4b1ffffb586,1,measured,,ZipWiz typed lab,zwtd
+warmup,0,3,dwd-hamburg,typed-split-bytedelta-zstd3,1,8414208,1190404,65875800,69660000,435b0f74ed957f2bcc35074c8e91d9d61ef3c0004f58cd5e3e75bcd2368b7958,1,measured,,ZipWiz typed lab,zwtd
+warmup,0,4,dwd-hamburg,7z-lzma2-5-solid,1,8414208,1330733,5405580600,120643600,5264147d483891d2f53fba4ee05692abafaaaf1483edfee5280d37d43c05731b,1,measured,,7-Zip,7z
+warmup,0,5,dwd-hamburg,typed-split-bytedelta-zstd8,1,8414208,1153828,165617700,64922300,3ed947815c684bb54ea4463cadb2030a606554f8cbc544fecd73fed86adfdca8,1,measured,,ZipWiz typed lab,zwtd
+warmup,0,6,numeric,typed-split-bytedelta-zstd16,1,16777216,1833470,1231531700,77186000,5b2d3670ba3ddd3388f7bb5445f74a80a4d13155c0c070bf00dc9c75ece8d596,1,measured,,ZipWiz typed lab,zwtd
+warmup,0,7,numeric,plain-zstd16,1,16777216,4945862,2992884200,95701800,db5f168bc526cd76ffdccb1c3cfc71b68414a9adb8d7cf2680044d437294dd7f,1,measured,,ZipWiz typed lab,zwtd
+warmup,0,8,dwd-hamburg,rar5-solid-best,1,8414208,1253585,976533600,125034900,530d50aa64ff7edc26c1dc211bf547911565f32f2b0fed5c015ad681a5e657bf,1,measured,,WinRAR,rar
+warmup,0,9,numeric,plain-zstd3,1,16777216,8395463,169230000,78739900,f0cbc97267eef575afe15cc7e6561757544ac523a2c64f13ac76caa9be9d281e,1,measured,,ZipWiz typed lab,zwtd
+warmup,0,10,dwd-hamburg,7z-lzma2-9-solid,1,8414208,1330304,5096161700,126668800,bdae0dbd9ebe11938ef19639f5af01f937fe79ae7c28c9b08edb84a0776255de,1,measured,,7-Zip,7z
+warmup,0,11,dwd-hamburg,plain-zstd3,1,8414208,3055466,102026100,54515300,b5630874a06e2d1437ecbf0b0647755b5793432a31ee5c3e15235ef881a35095,1,measured,,ZipWiz typed lab,zwtd
+warmup,0,12,dwd-hamburg,plain-zstd8,1,8414208,2639770,313385400,55754200,e31295b155882ed1aab4262b7cf1fd79177fb9f5786e0563d532ddcedeaa5627,1,measured,,ZipWiz typed lab,zwtd
+warmup,0,13,numeric,typed-split-bytedelta-zstd3,1,16777216,1944403,91219200,152975500,0d8a8b1cfb99345e8c0b7e896f63fd1e00bd33886c9ccea50485407e47e9387b,1,measured,,ZipWiz typed lab,zwtd
+warmup,0,14,numeric,plain-zstd8,1,16777216,7706566,460660800,84369800,6e603a72cfb68e9a4dac23f58a9fe67c7abde58cca3957a0558c8abddfaa33cb,1,measured,,ZipWiz typed lab,zwtd
+measure,1,0,numeric,plain-zstd3,1,16777216,8395463,171025600,93433100,f0cbc97267eef575afe15cc7e6561757544ac523a2c64f13ac76caa9be9d281e,1,measured,,ZipWiz typed lab,zwtd
+measure,1,1,dwd-hamburg,plain-zstd16,1,8414208,1931415,2416222800,95580800,eb0c781a7b1487bc3d298a8c8e72b48a3173cc9acc87df4bf553fca061a53005,1,measured,,ZipWiz typed lab,zwtd
+measure,1,2,dwd-hamburg,plain-zstd8,1,8414208,2639770,378886000,60449000,e31295b155882ed1aab4262b7cf1fd79177fb9f5786e0563d532ddcedeaa5627,1,measured,,ZipWiz typed lab,zwtd
+measure,1,3,numeric,plain-zstd16,1,16777216,4945862,3282325200,142448400,db5f168bc526cd76ffdccb1c3cfc71b68414a9adb8d7cf2680044d437294dd7f,1,measured,,ZipWiz typed lab,zwtd
+measure,1,4,dwd-hamburg,typed-split-bytedelta-zstd16,1,8414208,1115774,761598300,76192400,38c11ae4297f735301418d6e81453815be9f7da9b3da8b882a0ea4b1ffffb586,1,measured,,ZipWiz typed lab,zwtd
+measure,1,5,numeric,typed-split-bytedelta-zstd3,1,16777216,1944403,95982800,100328600,0d8a8b1cfb99345e8c0b7e896f63fd1e00bd33886c9ccea50485407e47e9387b,1,measured,,ZipWiz typed lab,zwtd
+measure,1,6,dwd-hamburg,rar5-solid-best,1,8414208,1253585,1579833700,123537000,530d50aa64ff7edc26c1dc211bf547911565f32f2b0fed5c015ad681a5e657bf,1,measured,,WinRAR,rar
+measure,1,7,dwd-hamburg,7z-lzma2-9-solid,1,8414208,1330304,5310988700,123387100,bdae0dbd9ebe11938ef19639f5af01f937fe79ae7c28c9b08edb84a0776255de,1,measured,,7-Zip,7z
+measure,1,8,dwd-hamburg,plain-zstd3,1,8414208,3055466,90856600,46544300,b5630874a06e2d1437ecbf0b0647755b5793432a31ee5c3e15235ef881a35095,1,measured,,ZipWiz typed lab,zwtd
+measure,1,9,numeric,plain-zstd8,1,16777216,7706566,362624500,79154500,6e603a72cfb68e9a4dac23f58a9fe67c7abde58cca3957a0558c8abddfaa33cb,1,measured,,ZipWiz typed lab,zwtd
+measure,1,10,dwd-hamburg,7z-lzma2-5-solid,1,8414208,1330733,4275955700,112817200,5264147d483891d2f53fba4ee05692abafaaaf1483edfee5280d37d43c05731b,1,measured,,7-Zip,7z
+measure,1,11,dwd-hamburg,typed-split-bytedelta-zstd3,1,8414208,1190404,53343100,48269100,435b0f74ed957f2bcc35074c8e91d9d61ef3c0004f58cd5e3e75bcd2368b7958,1,measured,,ZipWiz typed lab,zwtd
+measure,1,12,numeric,typed-split-bytedelta-zstd16,1,16777216,1833470,981553200,75786200,5b2d3670ba3ddd3388f7bb5445f74a80a4d13155c0c070bf00dc9c75ece8d596,1,measured,,ZipWiz typed lab,zwtd
+measure,1,13,numeric,typed-split-bytedelta-zstd8,1,16777216,1881881,243161100,80398100,8733f8aa725957721d555e2b623a217dab60fb318fec4cbaf1e8720de72c97bd,1,measured,,ZipWiz typed lab,zwtd
+measure,1,14,dwd-hamburg,typed-split-bytedelta-zstd8,1,8414208,1153828,149503500,49579600,3ed947815c684bb54ea4463cadb2030a606554f8cbc544fecd73fed86adfdca8,1,measured,,ZipWiz typed lab,zwtd
+measure,2,0,dwd-hamburg,rar5-solid-best,1,8414208,1253585,784405200,88676300,530d50aa64ff7edc26c1dc211bf547911565f32f2b0fed5c015ad681a5e657bf,1,measured,,WinRAR,rar
+measure,2,1,dwd-hamburg,plain-zstd3,1,8414208,3055466,81011200,50454500,b5630874a06e2d1437ecbf0b0647755b5793432a31ee5c3e15235ef881a35095,1,measured,,ZipWiz typed lab,zwtd
+measure,2,2,dwd-hamburg,plain-zstd8,1,8414208,2639770,218728900,46087500,e31295b155882ed1aab4262b7cf1fd79177fb9f5786e0563d532ddcedeaa5627,1,measured,,ZipWiz typed lab,zwtd
+measure,2,3,dwd-hamburg,typed-split-bytedelta-zstd3,1,8414208,1190404,57972300,54981800,435b0f74ed957f2bcc35074c8e91d9d61ef3c0004f58cd5e3e75bcd2368b7958,1,measured,,ZipWiz typed lab,zwtd
+measure,2,4,numeric,plain-zstd3,1,16777216,8395463,145736200,74637800,f0cbc97267eef575afe15cc7e6561757544ac523a2c64f13ac76caa9be9d281e,1,measured,,ZipWiz typed lab,zwtd
+measure,2,5,dwd-hamburg,7z-lzma2-9-solid,1,8414208,1330304,6441607700,148188600,bdae0dbd9ebe11938ef19639f5af01f937fe79ae7c28c9b08edb84a0776255de,1,measured,,7-Zip,7z
+measure,2,6,numeric,typed-split-bytedelta-zstd8,1,16777216,1881881,286647400,90108000,8733f8aa725957721d555e2b623a217dab60fb318fec4cbaf1e8720de72c97bd,1,measured,,ZipWiz typed lab,zwtd
+measure,2,7,numeric,typed-split-bytedelta-zstd16,1,16777216,1833470,1165642800,74410500,5b2d3670ba3ddd3388f7bb5445f74a80a4d13155c0c070bf00dc9c75ece8d596,1,measured,,ZipWiz typed lab,zwtd
+measure,2,8,numeric,plain-zstd8,1,16777216,7706566,359394300,67309300,6e603a72cfb68e9a4dac23f58a9fe67c7abde58cca3957a0558c8abddfaa33cb,1,measured,,ZipWiz typed lab,zwtd
+measure,2,9,dwd-hamburg,plain-zstd16,1,8414208,1931415,1955962400,57017200,eb0c781a7b1487bc3d298a8c8e72b48a3173cc9acc87df4bf553fca061a53005,1,measured,,ZipWiz typed lab,zwtd
+measure,2,10,numeric,typed-split-bytedelta-zstd3,1,16777216,1944403,101788500,94098100,0d8a8b1cfb99345e8c0b7e896f63fd1e00bd33886c9ccea50485407e47e9387b,1,measured,,ZipWiz typed lab,zwtd
+measure,2,11,dwd-hamburg,7z-lzma2-5-solid,1,8414208,1330733,4513877900,122988200,5264147d483891d2f53fba4ee05692abafaaaf1483edfee5280d37d43c05731b,1,measured,,7-Zip,7z
+measure,2,12,numeric,plain-zstd16,1,16777216,4945862,2329033000,83035500,db5f168bc526cd76ffdccb1c3cfc71b68414a9adb8d7cf2680044d437294dd7f,1,measured,,ZipWiz typed lab,zwtd
+measure,2,13,dwd-hamburg,typed-split-bytedelta-zstd16,1,8414208,1115774,582289100,53643700,38c11ae4297f735301418d6e81453815be9f7da9b3da8b882a0ea4b1ffffb586,1,measured,,ZipWiz typed lab,zwtd
+measure,2,14,dwd-hamburg,typed-split-bytedelta-zstd8,1,8414208,1153828,184840800,56559000,3ed947815c684bb54ea4463cadb2030a606554f8cbc544fecd73fed86adfdca8,1,measured,,ZipWiz typed lab,zwtd
+measure,3,0,numeric,plain-zstd16,1,16777216,4945862,2987606900,91220200,db5f168bc526cd76ffdccb1c3cfc71b68414a9adb8d7cf2680044d437294dd7f,1,measured,,ZipWiz typed lab,zwtd
+measure,3,1,numeric,typed-split-bytedelta-zstd8,1,16777216,1881881,319187900,94839200,8733f8aa725957721d555e2b623a217dab60fb318fec4cbaf1e8720de72c97bd,1,measured,,ZipWiz typed lab,zwtd
+measure,3,2,dwd-hamburg,plain-zstd16,1,8414208,1931415,1504273900,56388700,eb0c781a7b1487bc3d298a8c8e72b48a3173cc9acc87df4bf553fca061a53005,1,measured,,ZipWiz typed lab,zwtd
+measure,3,3,dwd-hamburg,plain-zstd8,1,8414208,2639770,284454200,58261100,e31295b155882ed1aab4262b7cf1fd79177fb9f5786e0563d532ddcedeaa5627,1,measured,,ZipWiz typed lab,zwtd
+measure,3,4,numeric,typed-split-bytedelta-zstd16,1,16777216,1833470,1015139200,71818400,5b2d3670ba3ddd3388f7bb5445f74a80a4d13155c0c070bf00dc9c75ece8d596,1,measured,,ZipWiz typed lab,zwtd
+measure,3,5,dwd-hamburg,plain-zstd3,1,8414208,3055466,105873900,50858900,b5630874a06e2d1437ecbf0b0647755b5793432a31ee5c3e15235ef881a35095,1,measured,,ZipWiz typed lab,zwtd
+measure,3,6,dwd-hamburg,typed-split-bytedelta-zstd8,1,8414208,1153828,168733700,51533300,3ed947815c684bb54ea4463cadb2030a606554f8cbc544fecd73fed86adfdca8,1,measured,,ZipWiz typed lab,zwtd
+measure,3,7,dwd-hamburg,typed-split-bytedelta-zstd16,1,8414208,1115774,606908300,50734100,38c11ae4297f735301418d6e81453815be9f7da9b3da8b882a0ea4b1ffffb586,1,measured,,ZipWiz typed lab,zwtd
+measure,3,8,numeric,plain-zstd3,1,16777216,8395463,146372100,73311800,f0cbc97267eef575afe15cc7e6561757544ac523a2c64f13ac76caa9be9d281e,1,measured,,ZipWiz typed lab,zwtd
+measure,3,9,dwd-hamburg,7z-lzma2-9-solid,1,8414208,1330304,3736589100,146978400,bdae0dbd9ebe11938ef19639f5af01f937fe79ae7c28c9b08edb84a0776255de,1,measured,,7-Zip,7z
+measure,3,10,dwd-hamburg,7z-lzma2-5-solid,1,8414208,1330733,4023856500,126576000,5264147d483891d2f53fba4ee05692abafaaaf1483edfee5280d37d43c05731b,1,measured,,7-Zip,7z
+measure,3,11,dwd-hamburg,typed-split-bytedelta-zstd3,1,8414208,1190404,58168500,62290000,435b0f74ed957f2bcc35074c8e91d9d61ef3c0004f58cd5e3e75bcd2368b7958,1,measured,,ZipWiz typed lab,zwtd
+measure,3,12,dwd-hamburg,rar5-solid-best,1,8414208,1253585,1520457200,166072700,530d50aa64ff7edc26c1dc211bf547911565f32f2b0fed5c015ad681a5e657bf,1,measured,,WinRAR,rar
+measure,3,13,numeric,plain-zstd8,1,16777216,7706566,548324200,86991100,6e603a72cfb68e9a4dac23f58a9fe67c7abde58cca3957a0558c8abddfaa33cb,1,measured,,ZipWiz typed lab,zwtd
+measure,3,14,numeric,typed-split-bytedelta-zstd3,1,16777216,1944403,90561500,86337000,0d8a8b1cfb99345e8c0b7e896f63fd1e00bd33886c9ccea50485407e47e9387b,1,measured,,ZipWiz typed lab,zwtd

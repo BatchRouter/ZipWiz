@@ -68,12 +68,14 @@ def imported(entries, source_file: PurePosixPath, export: Path, keep: dict[str, 
 
 
 def label_benchmark(text: str) -> str:
+    css = '<link rel="stylesheet" href="../../../assets/research-lab.css">'
+    if "</head>" not in text:
+        raise ValueError("Expected a head element in research HTML")
+    text = text.replace("</head>", css + "</head>", 1)
     bar = (
-        '<aside aria-label="Research snapshot" style="padding:.65rem 1rem;margin:0;'
-        'background:#ede5ff;color:#271447;text-align:center;overflow-wrap:anywhere;'
-        'font:600 .85rem/1.5 system-ui">'
+        '<aside aria-label="Research snapshot" class="zipwiz-research-banner">'
         'CoreWiz research snapshot · Experimental lab and measured stock tools · '
-        '<a style="color:#351968" href="../../">Research overview</a></aside>'
+        '<a href="../../">Research overview</a></aside>'
     )
     text, changed = re.subn(r"(<body(?:\s[^>]*)?>)", r"\1" + bar, text, count=1)
     if changed != 1:
@@ -115,7 +117,7 @@ def main():
         "tree": str(SOURCE_ROOT),
         "context": "Experimental lab and stock benchmarks. Read the separate ZipWiz release measurements for the shipped binary.",
         "transformations": [
-            "Added a research label to the five rendered pages.",
+            "Added the ZipWiz research banner and suite fonts to the five rendered pages.",
             "Repointed links leaving the mirrored research tree to the pinned source repository.",
             "Normalized disposable frontend fixture workspace prefixes in the affected raw receipts.",
             "Stored text as UTF-8 with LF line endings on every host.",

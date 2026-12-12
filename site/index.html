@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171122">
+  <meta name="theme-color" content="#0e1a20">
   <meta name="description" content="Browse archives in a compact file table and choose Quick, Standard, or Maximum compression. Get the free ZipWiz desktop app or CLI for Windows, Linux, and macOS.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ZipWiz">
@@ -11,7 +11,7 @@
   <meta property="og:description" content="A free archive manager and command-line utility from BatchRouter.">
   <meta property="og:url" content="https://batchrouter.github.io/ZipWiz/">
   <meta property="og:image" content="https://batchrouter.github.io/ZipWiz/assets/zipwiz-desktop.png">
-  <meta property="og:image:alt" content="The ZipWiz desktop app showing a sample archive on Windows.">
+  <meta property="og:image:alt" content="The ZipWiz toolbar and compact file table for a sample archive on Windows.">
   <link rel="canonical" href="https://batchrouter.github.io/ZipWiz/">
   <link rel="icon" href="assets/zipwiz.png" type="image/png">
   <link rel="stylesheet" href="assets/site.css">
@@ -64,8 +64,11 @@
       </div>
 
       <figure class="screenshot archive-shot">
-        <img src="assets/zipwiz-desktop.png" width="1110" height="710" fetchpriority="high"
-             alt="ZipWiz on Windows, showing the folders and files in the sample archive Studio Archive.zwz.">
+        <picture>
+          <source media="(max-width: 38rem)" srcset="assets/zipwiz-desktop-compact.png" width="490" height="430">
+          <img src="assets/zipwiz-desktop.png" width="1110" height="710" fetchpriority="high"
+               alt="ZipWiz on Windows with icon tools above the Workshop.zwz file table and Measurements.csv selected.">
+        </picture>
         <figcaption>Archive browser on Windows <a href="assets/zipwiz-desktop.png" aria-label="View full size archive browser screenshot">View full size</a></figcaption>
       </figure>
     </section>
@@ -74,13 +77,21 @@
       <div class="shell workspace-layout">
         <div class="workspace-copy">
           <h2 id="workspace-title">Choose your compression effort</h2>
-          <p>Slide between three presets when you create an archive. The estimate shows payload size and codec time before you compress.</p>
+          <p>Pick a preset or move the slider. ZipWiz samples the input to estimate compressed payload size and codec time before you create the archive.</p>
+          <dl class="presets">
+            <div><dt>Quick</dt><dd>Spend less time creating an archive.</dd></div>
+            <div><dt>Standard</dt><dd>Balance creation time and archive size.</dd></div>
+            <div><dt>Maximum</dt><dd>Allow more compression time for a potentially smaller archive.</dd></div>
+          </dl>
         </div>
-        <dl class="presets">
-          <div><dt>Quick</dt><dd>Spend less time creating an archive.</dd></div>
-          <div><dt>Standard</dt><dd>Balance creation time and archive size.</dd></div>
-          <div><dt>Maximum</dt><dd>Allow more compression time for a potentially smaller archive.</dd></div>
-        </dl>
+        <figure class="screenshot effort-shot">
+          <picture>
+            <source media="(max-width: 38rem)" srcset="assets/zipwiz-create-compact.png" width="490" height="430">
+            <img src="assets/zipwiz-create.png" width="1110" height="710" loading="lazy" decoding="async"
+                 alt="ZipWiz Create archive dialog with Standard compression selected and a sampled payload size and codec time estimate.">
+          </picture>
+          <figcaption>Archive creation on Windows <a href="assets/zipwiz-create.png" aria-label="View full size archive creation screenshot">View full size</a></figcaption>
+        </figure>
       </div>
     </section>
 
@@ -105,7 +116,7 @@
               <li><a href="https://github.com/BatchRouter/ZipWiz/releases/download/v0.1.0/zipwiz-windows-x64-cli.zip">Command-line only ZIP x64</a></li>
               <li><a href="https://github.com/BatchRouter/ZipWiz/releases/download/v0.1.0/zipwiz-windows-arm64-cli.zip">Command-line only ZIP ARM64</a></li>
             </ul>
-            <p>Verify the downloaded ZIP and extract the contents to a folder you can write to. Run <code>zipwiz.exe</code> from that folder when using the CLI-only package.</p>
+            <p>Verify the downloaded ZIP and extract the contents to a folder you can write to. Run <code>zwz.exe</code> from that folder when using the CLI-only package.</p>
           </details>
         </article>
 
@@ -160,11 +171,36 @@
       </div>
     </section>
 
+    <section class="shell section" id="install-commands" aria-labelledby="install-commands-title" hidden>
+      <div class="section-title split">
+        <h2 id="install-commands-title">Install from a terminal</h2>
+        <p>Use a command for your platform, then run <code>zwz --version</code>.</p>
+      </div>
+      <div class="install-grid">
+        <div class="download-card" id="cargo-install" hidden>
+          <h3>Cargo · Windows, Linux and macOS</h3>
+          <p>Builds the CLI from a pinned Git revision. Install <a href="https://rustup.rs/">stable Rust and Cargo</a> and the native build tools for your platform first.</p>
+          <div class="terminal">
+            <div class="terminal-header"><span>Terminal</span><button type="button" class="copy" data-copy="cargo-install-command" hidden>Copy Cargo command</button></div>
+            <pre id="cargo-install-command"><code></code></pre>
+          </div>
+        </div>
+        <div class="download-card" id="scoop-install" hidden>
+          <h3>Scoop · Windows</h3>
+          <p>Install <a href="https://scoop.sh/">Scoop</a> first. The StartWiz manifest installs the portable desktop app and CLI.</p>
+          <div class="terminal">
+            <div class="terminal-header"><span>PowerShell</span><button type="button" class="copy" data-copy="scoop-install-command" hidden>Copy Scoop command</button></div>
+            <pre id="scoop-install-command"><code></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="section shaded" id="formats" aria-labelledby="formats-title">
       <div class="shell">
         <div class="section-title split">
           <h2 id="formats-title">Choose the format for the job</h2>
-          <p>ZipWiz writes native and interchange archives. Run <code>zipwiz formats</code> for the reader, writer and password capabilities on your system.</p>
+          <p>ZipWiz writes native and interchange archives. Run <code>zwz formats</code> for the reader, writer and password capabilities on your system.</p>
         </div>
         <div class="table-wrap" role="region" aria-label="Formats and operations" tabindex="0">
           <table>
@@ -214,10 +250,10 @@
       </div>
       <div class="terminal" aria-label="Command examples">
         <div class="terminal-header"><span>Terminal</span><button type="button" class="copy" data-copy="cli-example" hidden>Copy commands</button></div>
-        <pre id="cli-example"><code>zipwiz create photos.zwz photos/ --preset standard
-zipwiz list photos.zwz
-zipwiz test photos.zwz
-zipwiz extract photos.zwz ./restored</code></pre>
+        <pre id="cli-example"><code>zwz create photos.zwz photos/ --preset standard
+zwz list photos.zwz
+zwz test photos.zwz
+zwz extract photos.zwz ./restored</code></pre>
       </div>
     </section>
 

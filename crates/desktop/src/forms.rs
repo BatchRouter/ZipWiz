@@ -1,4 +1,4 @@
-use crate::app::{ERROR, LINE, MINT, MUTED, OCHRE, SURFACE, VIOLET, icon_button};
+use crate::app::{AQUAMARINE, ERROR, LIGHT_TEAL, LINE, MUTED, OCHRE, SURFACE, icon_button};
 use crate::browse::display_bytes;
 use crate::icons::Icon;
 use crate::jobs::{ArchiveStamp, Job, WorkingCopy, reveal_directory};
@@ -71,7 +71,7 @@ fn choose_inputs(ui: &mut egui::Ui, inputs: &mut Vec<PathBuf>) -> bool {
             ui,
             Icon::Add,
             RichText::new("Add files…"),
-            VIOLET,
+            LIGHT_TEAL,
             true,
             false,
         )
@@ -268,7 +268,7 @@ impl CreateForm {
             ui,
             Icon::Folder,
             RichText::new("Choose output…"),
-            VIOLET,
+            LIGHT_TEAL,
             can_start,
             false,
         )
@@ -289,7 +289,7 @@ impl CreateForm {
             ui,
             Icon::Create,
             RichText::new("Create archive").strong(),
-            MINT,
+            AQUAMARINE,
             can_start && !self.inputs.is_empty() && self.output.is_some(),
             true,
         )
@@ -320,7 +320,7 @@ impl CreateForm {
                 egui::Slider::new(&mut self.effort, 0..=2)
                     .show_value(false)
                     .trailing_fill(true)
-                    .text(RichText::new(position).color(MINT).strong()),
+                    .text(RichText::new(position).color(AQUAMARINE).strong()),
             )
             .on_hover_text("Compression effort. Use the arrow keys or choose a preset below.");
         });
@@ -328,7 +328,7 @@ impl CreateForm {
             for (position, (name, description)) in (0u8..=2).zip(PRESETS) {
                 let selected = position == self.effort;
                 let label = if selected {
-                    RichText::new(name).color(MINT).strong()
+                    RichText::new(name).color(AQUAMARINE).strong()
                 } else {
                     RichText::new(name)
                 };
@@ -382,7 +382,7 @@ impl CreateForm {
                                 "≈ {} payload",
                                 display_bytes(estimate.estimated_bytes)
                             ))
-                            .color(MINT)
+                            .color(AQUAMARINE)
                             .strong(),
                         );
                         ui.label(format!(
@@ -402,7 +402,7 @@ impl CreateForm {
                     .color(MUTED),
                 );
                 egui::CollapsingHeader::new(
-                    RichText::new("Estimate details").small().color(VIOLET),
+                    RichText::new("Estimate details").small().color(LIGHT_TEAL),
                 )
                 .show(ui, |ui| {
                     for note in &estimate.notes {

@@ -15,14 +15,14 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
 use zipwiz_model::{Capability, Options};
 
-pub(crate) const INK: Color32 = Color32::from_rgb(15, 20, 33);
-pub(crate) const PANEL: Color32 = Color32::from_rgb(21, 28, 46);
-pub(crate) const SURFACE: Color32 = Color32::from_rgb(28, 37, 58);
-pub(crate) const LINE: Color32 = Color32::from_rgb(46, 60, 85);
-pub(crate) const TEXT: Color32 = Color32::from_rgb(238, 242, 255);
-pub(crate) const MUTED: Color32 = Color32::from_rgb(166, 181, 208);
-pub(crate) const MINT: Color32 = Color32::from_rgb(125, 232, 199);
-pub(crate) const VIOLET: Color32 = Color32::from_rgb(197, 182, 255);
+pub(crate) const INK: Color32 = Color32::from_rgb(14, 26, 32);
+pub(crate) const PANEL: Color32 = Color32::from_rgb(19, 37, 42);
+pub(crate) const SURFACE: Color32 = Color32::from_rgb(25, 48, 57);
+pub(crate) const LINE: Color32 = Color32::from_rgb(46, 80, 86);
+pub(crate) const TEXT: Color32 = Color32::from_rgb(238, 249, 248);
+pub(crate) const MUTED: Color32 = Color32::from_rgb(164, 196, 198);
+pub(crate) const AQUAMARINE: Color32 = Color32::from_rgb(87, 220, 202);
+pub(crate) const LIGHT_TEAL: Color32 = Color32::from_rgb(164, 216, 209);
 pub(crate) const OCHRE: Color32 = Color32::from_rgb(240, 197, 125);
 pub(crate) const ERROR: Color32 = Color32::from_rgb(255, 164, 169);
 
@@ -37,25 +37,26 @@ fn configure(ctx: &egui::Context) {
         visuals.faint_bg_color = SURFACE;
         visuals.override_text_color = None;
         visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, TEXT);
+        visuals.widgets.noninteractive.bg_fill = PANEL;
         visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, LINE);
-        visuals.selection.bg_fill = Color32::from_rgb(31, 63, 72);
-        visuals.selection.stroke = Stroke::new(1.0_f32, MINT);
-        visuals.hyperlink_color = VIOLET;
+        visuals.selection.bg_fill = Color32::from_rgb(24, 65, 69);
+        visuals.selection.stroke = Stroke::new(1.0_f32, AQUAMARINE);
+        visuals.hyperlink_color = AQUAMARINE;
         visuals.warn_fg_color = OCHRE;
         visuals.error_fg_color = ERROR;
         for (widget, fill, border) in [
             (&mut visuals.widgets.inactive, SURFACE, LINE),
             (
                 &mut visuals.widgets.hovered,
-                Color32::from_rgb(39, 51, 79),
-                VIOLET,
+                Color32::from_rgb(29, 61, 70),
+                LIGHT_TEAL,
             ),
             (
                 &mut visuals.widgets.active,
-                Color32::from_rgb(35, 64, 76),
-                MINT,
+                Color32::from_rgb(28, 74, 77),
+                AQUAMARINE,
             ),
-            (&mut visuals.widgets.open, SURFACE, VIOLET),
+            (&mut visuals.widgets.open, SURFACE, LIGHT_TEAL),
         ] {
             widget.bg_fill = fill;
             widget.weak_bg_fill = fill;
@@ -97,15 +98,15 @@ fn sized_icon_button(
     let button = egui::Button::new(content).gap(6.0).truncate();
     let button = if primary && enabled {
         button
-            .fill(Color32::from_rgb(32, 63, 66))
-            .stroke(Stroke::new(1.0_f32, MINT.gamma_multiply(0.65)))
+            .fill(Color32::from_rgb(27, 68, 71))
+            .stroke(Stroke::new(1.0_f32, AQUAMARINE.gamma_multiply(0.65)))
     } else {
         button
     };
     ui.add_enabled_ui(enabled, |ui| {
         let layout = button.atom_ui(ui);
         for (_, rect) in layout.custom_rects() {
-            let foreground = if primary { MINT } else { TEXT };
+            let foreground = if primary { AQUAMARINE } else { TEXT };
             icons::paint(ui.painter(), rect, icon, foreground, tint);
         }
         layout.response
@@ -411,7 +412,7 @@ impl Desktop {
                 ui.spacing_mut().button_padding.x = 6.0;
                 ui.spacing_mut().item_spacing.x = 5.0;
             } else {
-                mark(ui, Icon::Archive, 22.0, MINT, VIOLET);
+                mark(ui, Icon::Archive, 22.0, AQUAMARINE, LIGHT_TEAL);
                 ui.label(RichText::new("ZipWiz").size(20.0).strong());
                 ui.add_space(5.0);
                 ui.separator();
@@ -420,7 +421,7 @@ impl Desktop {
                 (
                     "Create",
                     Icon::Create,
-                    MINT,
+                    AQUAMARINE,
                     Action::Create,
                     true,
                     "New archive • Ctrl/⌘ N",
@@ -428,7 +429,7 @@ impl Desktop {
                 (
                     "Open",
                     Icon::Open,
-                    VIOLET,
+                    LIGHT_TEAL,
                     Action::Open,
                     true,
                     "Open an archive • Ctrl/⌘ O",
@@ -436,7 +437,7 @@ impl Desktop {
                 (
                     "Extract",
                     Icon::Extract,
-                    MINT,
+                    AQUAMARINE,
                     Action::Extract,
                     can_extract,
                     extract_hint,
@@ -444,7 +445,7 @@ impl Desktop {
                 (
                     "Add",
                     Icon::Add,
-                    VIOLET,
+                    LIGHT_TEAL,
                     Action::Add,
                     writable,
                     "Add files to the open archive",
@@ -486,7 +487,7 @@ impl Desktop {
         ui.add_enabled_ui(available, |ui| {
             ui.horizontal_wrapped(|ui| {
                 for (page, icon, title, tint) in [
-                    (Page::Contents, Icon::Archive, "Archive", VIOLET),
+                    (Page::Contents, Icon::Archive, "Archive", LIGHT_TEAL),
                     (
                         Page::Recovery,
                         Icon::Recovery,
@@ -546,7 +547,7 @@ impl Desktop {
                     ui,
                     Icon::ChevronDown,
                     RichText::new("View"),
-                    VIOLET,
+                    LIGHT_TEAL,
                     true,
                     false,
                 )
@@ -592,7 +593,7 @@ impl Desktop {
             ui,
             Icon::ChevronDown,
             RichText::new("Manage"),
-            VIOLET,
+            LIGHT_TEAL,
             true,
             false,
         )
@@ -604,11 +605,11 @@ impl Desktop {
                 (
                     "Rename…",
                     Icon::Rename,
-                    VIOLET,
+                    LIGHT_TEAL,
                     Action::Rename,
                     writable && selection == 1,
                 ),
-                ("Edit…", Icon::Edit, VIOLET, Action::Edit, can_edit),
+                ("Edit…", Icon::Edit, LIGHT_TEAL, Action::Edit, can_edit),
                 (
                     "Delete…",
                     Icon::Delete,
@@ -651,7 +652,7 @@ impl Desktop {
             let (files, bytes) = browser.totals();
             let selection = browser.selection_count();
             ui.horizontal_wrapped(|ui| {
-                mark(ui, Icon::Archive, 18.0, VIOLET, MINT);
+                mark(ui, Icon::Archive, 18.0, LIGHT_TEAL, AQUAMARINE);
                 ui.add(
                     egui::Label::new(RichText::new(name.as_ref()).size(17.0).strong()).truncate(),
                 )
@@ -668,7 +669,7 @@ impl Desktop {
                     ui.label(
                         RichText::new(format!("{selection} selected"))
                             .small()
-                            .color(MINT),
+                            .color(AQUAMARINE),
                     );
                 }
                 if let Some(reason) = browser.loaded.edit_blocked.as_deref() {
@@ -697,14 +698,14 @@ impl Desktop {
         ui.add_space(5.0);
         let frame = section_card(SURFACE);
         let frame = if hovered {
-            frame.stroke(Stroke::new(1.0_f32, MINT))
+            frame.stroke(Stroke::new(1.0_f32, AQUAMARINE))
         } else {
             frame
         };
         frame.show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.horizontal(|ui| {
-                mark(ui, Icon::Archive, 31.0, VIOLET, MINT);
+                mark(ui, Icon::Archive, 31.0, LIGHT_TEAL, AQUAMARINE);
                 ui.vertical(|ui| {
                     ui.heading(RichText::new("Drop files or folders here").size(21.0).strong());
                     ui.label(RichText::new("Drop one archive to open it. Drop source files or folders to create an archive.").color(MUTED));
@@ -712,10 +713,10 @@ impl Desktop {
             });
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
-                if icon_button(ui, Icon::Open, RichText::new("Open archive…"), VIOLET, enabled, false).clicked() {
+                if icon_button(ui, Icon::Open, RichText::new("Open archive…"), LIGHT_TEAL, enabled, false).clicked() {
                     self.handle(Action::Open, ctx);
                 }
-                if icon_button(ui, Icon::Create, RichText::new("Create archive…").strong(), MINT, enabled, true).clicked() {
+                if icon_button(ui, Icon::Create, RichText::new("Create archive…").strong(), AQUAMARINE, enabled, true).clicked() {
                     self.handle(Action::Create, ctx);
                 }
             });
@@ -724,7 +725,7 @@ impl Desktop {
 
     fn recovery(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            mark(ui, Icon::Recovery, 24.0, OCHRE, VIOLET);
+            mark(ui, Icon::Recovery, 24.0, OCHRE, LIGHT_TEAL);
             ui.heading(RichText::new("Volumes & recovery").size(23.0).strong());
         });
         ui.add_space(5.0);
@@ -803,13 +804,13 @@ impl Desktop {
         ui.horizontal_wrapped(|ui| {
             if let Some(busy) = &self.busy {
                 ui.spinner();
-                ui.label(RichText::new(busy.label).small().color(MINT).strong());
+                ui.label(RichText::new(busy.label).small().color(AQUAMARINE).strong());
                 return;
             }
             match &self.notice {
                 Some(Notice::Info(message)) => {
-                    mark(ui, Icon::Check, 13.0, MINT, MINT);
-                    ui.label(RichText::new(message).small().color(MINT));
+                    mark(ui, Icon::Check, 13.0, AQUAMARINE, AQUAMARINE);
+                    ui.label(RichText::new(message).small().color(AQUAMARINE));
                 }
                 Some(Notice::Error(message)) => {
                     ui.add(

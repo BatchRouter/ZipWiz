@@ -4,10 +4,12 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
+from html import escape
 from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+import tomllib
 from urllib.error import HTTPError
 from urllib.parse import unquote, urlsplit
 from urllib.request import Request, urlopen
@@ -16,6 +18,9 @@ TAG = "v0.1.0"
 RELEASE = "https://github.com/BatchRouter/ZipWiz"
 API = f"https://api.github.com/repos/BatchRouter/ZipWiz/releases/tags/{TAG}"
 HEADERS = {"User-Agent": "ZipWiz Pages verification", "Accept-Encoding": "identity"}
+SOURCE_REV = "1e02b0714e8d450ca97a6040712682d359471355"
+SOURCE_MANIFEST = f"https://raw.githubusercontent.com/BatchRouter/ZipWiz/{SOURCE_REV}/crates/cli/Cargo.toml"
+SCOOP_MANIFEST = "https://raw.githubusercontent.com/BatchRouter/StartWiz/main/bucket/zipwiz.json"
 ASSETS = {
     "zipwiz-windows-x64-setup.exe",
     "zipwiz-windows-x64-portable.zip",
@@ -100,13 +105,7 @@ def check_release(expected):
     for name, item in assets.items():
         if item["browser_download_url"] != f"{RELEASE}/releases/download/{TAG}/{name}":
             raise ValueError(f"Unexpected release download URL for {name}")
-    manifest = download_digest(assets["SHA256SUMS"], capture_manifest=True)
-    published = {}
-    for line in manifest.decode("utf-8-sig").splitlines():
-        match = re.fullmatch(r"([a-fA-F0-9]{64}) [ *](.+)", line)
-        if not match or match[2] in published:
-            raise ValueError("Invalid line or duplicate name in published checksum manifest")
-        published[match[2]] = match[1].lower()
+    published = read_checksums(assets["SHA256SUMS"])
     if published.keys() != expected - {"SHA256SUMS"}:
         raise ValueError("Published checksum manifest does not cover the download options")
 
@@ -121,6 +120,17 @@ def check_release(expected):
     api_digests = sum(bool(item.get("digest")) for item in assets.values())
     print(f"PASS {len(assets)} public assets streamed ({byte_count:,} bytes), "
           f"{len(published)} SHA256SUMS entries and {api_digests} GitHub API digests")
+
+
+def read_checksums(item):
+    manifest = download_digest(item, capture_manifest=True)
+    checksums = {}
+    for line in manifest.decode("utf-8-sig").splitlines():
+        match = re.fullmatch(r"([a-fA-F0-9]{64}) [ *](.+)", line)
+        if not match or match[2] in checksums:
+            raise ValueError("Invalid line or duplicate name in published checksum manifest")
+        checksums[match[2]] = match[1].lower()
+    return checksums
 
 
 def download_digest(item, *, capture_manifest=False):
@@ -208,17 +218,76 @@ def available_for_pages(expected):
         release = release_metadata()
     except HTTPError as error:
         if error.code == 404:
-            return False
+            return None
         raise
     if release["draft"] or release["prerelease"]:
-        return False
+        return None
     ready = [
         item["name"] for item in release["assets"]
         if item["state"] == "uploaded"
         and item["size"] > 0
         and item["browser_download_url"] == f"{RELEASE}/releases/download/{TAG}/{item['name']}"
     ]
-    return sorted(ready) == sorted(expected)
+    return release if sorted(ready) == sorted(expected) else None
+
+
+def optional_public_file(url):
+    try:
+        with urlopen(Request(url, headers=HEADERS), timeout=30) as response:
+            return response.read().decode("utf-8-sig")
+    except HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+
+
+def install_commands(release):
+    commands = {}
+    manifest = optional_public_file(SOURCE_MANIFEST)
+    if manifest:
+        package = tomllib.loads(manifest)
+        if package["package"]["name"] == "zipwiz-cli" and [item["name"] for item in package["bin"]] == ["zwz"]:
+            commands["cargo"] = f"cargo install --locked --git {RELEASE}.git --rev {SOURCE_REV} zipwiz-cli"
+    if release and (manifest := optional_public_file(SCOOP_MANIFEST)):
+        scoop = json.loads(manifest)
+        if scoop.get("version") == TAG[1:] and "zwz.exe" in scoop.get("bin", []):
+            assets = {asset["name"]: asset for asset in release["assets"]}
+            checksums = read_checksums(assets["SHA256SUMS"])
+            if scoop_matches_release(scoop["architecture"], assets, checksums):
+                commands["scoop"] = f"scoop install {SCOOP_MANIFEST}"
+    return commands
+
+
+def scoop_matches_release(architecture, assets, checksums):
+    for scoop_arch, release_arch in (("64bit", "x64"), ("arm64", "arm64")):
+        asset_name = f"zipwiz-windows-{release_arch}-portable.zip"
+        asset = assets[asset_name]
+        entry = architecture.get(scoop_arch, {})
+        digest = entry.get("hash", "").lower()
+        if not digest or digest != checksums.get(asset_name) or entry.get("url") != asset["browser_download_url"]:
+            return False
+        if asset.get("digest") and asset["digest"].lower() != f"sha256:{digest}":
+            return False
+    return True
+
+
+def show_install_commands(root: Path, commands):
+    if not commands:
+        return
+    home = root / "index.html"
+    content = home.read_text(encoding="utf-8")
+    for kind, command in commands.items():
+        slot = f'<pre id="{kind}-install-command"><code>'
+        if f"{slot}</code>" not in content:
+            raise ValueError(f"Expected an empty website command slot for {kind}")
+        content = content.replace(f'id="{kind}-install" hidden', f'id="{kind}-install"')
+        content = content.replace(f'{slot}</code>', f'{slot}{escape(command)}</code>')
+    content = content.replace('aria-labelledby="install-commands-title" hidden', 'aria-labelledby="install-commands-title"')
+    content = content.replace(
+        'href="#command-line">Command-line tool</a>',
+        'href="#install-commands">Install the CLI</a>',
+    )
+    home.write_text(content, encoding="utf-8", newline="\n")
 
 
 def stage_pending(root: Path):
@@ -250,7 +319,7 @@ def stage_pending(root: Path):
         content = page.read_text(encoding="utf-8")
         content = content.replace(f"{RELEASE}/releases/tag/{TAG}", f"{RELEASE}/releases")
         for action in ("blob", "tree"):
-            content = content.replace(f"{RELEASE}/{action}/{TAG}/", f"{RELEASE}/{action}/main/")
+            content = content.replace(f"{RELEASE}/{action}/{TAG}/", f"{RELEASE}/{action}/{SOURCE_REV}/")
         if f"{RELEASE}/releases/download/{TAG}/" in content:
             raise ValueError(f"Unpublished download remains linked in {page.relative_to(root)}")
         if page == research and not (research.parent / "release" / "index.html").is_file():
@@ -258,7 +327,6 @@ def stage_pending(root: Path):
         content = re.sub(r'(href="(?:\.\./)*#download">)Download</a>', r'\1Release status</a>', content)
         page.write_text(content, encoding="utf-8", newline="\n")
     (root / "install.sh").unlink(missing_ok=True)
-    check_local(root)
     print(f"PASS staged public website in release-pending mode for {TAG}")
 
 
@@ -291,10 +359,15 @@ def main():
     if args.published:
         check_release(expected)
     if args.stage_for_pages:
-        if available_for_pages(expected):
+        published = available_for_pages(expected)
+        if published:
             print(f"PASS staged public website with published downloads for {TAG}")
         else:
             stage_pending(root)
+        commands = install_commands(published)
+        show_install_commands(root, commands)
+        check_local(root)
+        print(f"PASS available installation commands: {', '.join(commands) or 'none'}")
 
 
 if __name__ == "__main__":

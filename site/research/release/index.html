@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1a20">
+  <meta name="description" content="Measured ZipWiz CLI archive sizes, create and restore times on four frozen fixtures.">
+  <link rel="canonical" href="https://batchrouter.github.io/ZipWiz/research/release/">
+  <link rel="icon" href="../../assets/zipwiz.png" type="image/png">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <title>ZipWiz v0.1.0 CLI measurements</title>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <nav class="shell masthead-inner" aria-label="Main navigation">
+      <a class="brand" href="../../"><img src="../../assets/zipwiz.png" width="32" height="32" alt="">ZipWiz</a>
+      <div class="nav-links"><a href="../">Research</a><a href="../../#formats">Formats</a><a class="nav-action" href="../../#download">Download</a></div>
+    </nav>
+  </header>
+  <main class="shell measurement-results" id="main" tabindex="-1">
+    <header class="research-header">
+      <h1>ZipWiz v0.1.0 CLI measurements</h1>
+      <p class="intro">Complete output bytes and median creation and restore times across four fixed inputs on a Windows benchmark host.</p>
+      <p class="fineprint">Measured build ZipWiz 0.1.0 metadata-preserving Windows release candidate · SHA-256 <code>61b9cf4c418f5da71ab9ccfbec1d68434f0e955be503a3c598f64f75f739e8dc</code></p>
+      <nav class="releases" aria-label="Measurement sections"><a href="#rankings">Profile rankings</a><a href="#ripgrep">ripgrep 14.1.1 source tree</a><a href="#dwd-hamburg">Hamburg weather projection</a><a href="#curl">curl 8.12.1 source tree</a><a href="#nushell">Nushell 0.102.0 source tree</a></nav>
+    </header>
+    <section class="section leaderboard" id="rankings" aria-labelledby="rankings-heading">
+  <h2 id="rankings-heading">Top 5 profiles</h2>
+  <p class="fineprint">7 of 8 profiles qualified across four fixtures.
+  This comparison covers 3 command-line programs.
+  Settings from the same program can appear more than once. Profiles with failed or untimed rounds are unranked.</p>
+  <div class="table-wrap score-table" role="region" aria-label="Profile scores" tabindex="0">
+    <table><thead><tr><th scope="col">Rank</th><th scope="col">Profile</th><th scope="col">Program</th>
+      <th scope="col">Overall score</th><th scope="col">Size points</th><th scope="col">Create points</th>
+      <th scope="col">Restore points</th></tr></thead><tbody><tr><td>1</td><th scope="row"><code>tar-zstd-3</code></th><td>Windows bsdtar</td><td>100.00</td><td>61.82</td><td>91.34</td><td>98.28</td></tr><tr><td>2</td><th scope="row"><code>tar-zstd-9</code></th><td>Windows bsdtar</td><td>73.56</td><td>70.61</td><td>53.48</td><td>95.40</td></tr><tr><td>3</td><th scope="row"><code>zipwiz-standard</code></th><td>ZipWiz</td><td>26.14</td><td>77.94</td><td>68.13</td><td>16.14</td></tr><tr><td>4</td><th scope="row"><code>7z-lzma2-9</code></th><td>7-Zip Extra</td><td>12.50</td><td>90.11</td><td>7.59</td><td>48.04</td></tr><tr><td>5</td><th scope="row"><code>7z-lzma2-5</code></th><td>7-Zip Extra</td><td>10.93</td><td>88.58</td><td>8.66</td><td>46.59</td></tr></tbody></table>
+  </div>
+  <details class="score-details">
+    <summary>Show remaining 2 scores</summary>
+    <div class="table-wrap score-table" role="region" aria-label="Remaining profile scores" tabindex="0">
+      <table><thead><tr><th scope="col">Rank</th><th scope="col">Profile</th><th scope="col">Program</th>
+      <th scope="col">Overall score</th><th scope="col">Size points</th><th scope="col">Create points</th>
+      <th scope="col">Restore points</th></tr></thead><tbody><tr><td>6</td><th scope="row"><code>zipwiz-quick</code></th><td>ZipWiz</td><td>2.85</td><td>58.43</td><td>61.46</td><td>14.19</td></tr><tr><td>7</td><th scope="row"><code>7z-ppmd-7</code></th><td>7-Zip Extra</td><td>0.00</td><td>87.71</td><td>19.13</td><td>23.79</td></tr></tbody></table>
+    </div>
+  </details>
+  <ul class="unranked-profiles" aria-label="Unranked profiles"><li><code>zipwiz-maximum</code> · curl 8.12.1 source tree · Restore timed out</li></ul>
+  <p class="fineprint">
+    For each fixture and metric, divide the best observed value among qualifying profiles by the profile’s value
+    and multiply by 100. The table shows the mean points across the four equally weighted fixtures for each metric.
+    Average the size, creation and restore points equally for the raw total, then rescale it within this comparison
+    as 100 × (raw total − lowest total) / (highest total − lowest total). The highest total scores 100 and the lowest
+    scores 0. If all totals tie, every qualifying profile scores 100. Equal unrounded totals share a rank and sort by
+    profile ID.
+  </p>
+  <p class="fineprint">The <a href="../lab/combinations/benchmarks.html#results">CoreWiz benchmark explorer</a>
+    covers a separate study with 53 executable labels.</p>
+</section>
+    <div class="research-panel">
+      <h2>How to read these numbers</h2>
+      <p>Each profile ran 1 warmup and 5 measured rounds per input, with a 60-second limit for each command. The verified rounds restored the original names and file bytes. Timing covers each CLI operation, including process startup. Sizes include the complete archive and its own format overhead. All settings use unencrypted archives.</p>
+      <p><a href="https://github.com/BatchRouter/ZipWiz/blob/v0.1.0/docs/performance.md">Full methodology and reproduction instructions</a></p>
+      <ul class="links"><li><a href="performance.csv">Raw trials</a></li><li><a href="performance-summary.csv">Summary CSV</a></li><li><a href="performance-host.json">Host, tool hashes and command profiles</a></li><li><a href="performance-fixtures.json">Fixture identities</a></li></ul>
+    </div>
+    <section class="section" id="ripgrep" aria-labelledby="ripgrep-heading">
+  <h2 id="ripgrep-heading">ripgrep 14.1.1 source tree</h2>
+  <p class="fineprint">212 input files · 3,025,946 input bytes · Development fixture</p>
+  <div class="table-wrap" role="region" aria-label="ripgrep 14.1.1 source tree benchmark results" tabindex="0">
+    <table>
+      <thead><tr><th scope="col">Profile</th><th scope="col">Program</th><th scope="col">Archive bytes</th>
+      <th scope="col">Create (ms)</th><th scope="col">Restore (ms)</th><th scope="col">Verified rounds</th></tr></thead>
+      <tbody><tr><th scope="row"><code>7z-lzma2-5</code></th><td>7-Zip Extra</td><td>429,716</td><td>507.95</td><td>202.14</td><td>5 / 5</td></tr><tr><th scope="row"><code>7z-lzma2-9</code></th><td>7-Zip Extra</td><td>418,879</td><td>610.82</td><td>214.18</td><td>5 / 5</td></tr><tr><th scope="row"><code>7z-ppmd-7</code></th><td>7-Zip Extra</td><td>360,369</td><td>244.51</td><td>428.78</td><td>5 / 5</td></tr><tr><th scope="row"><code>tar-zstd-3</code></th><td>Windows bsdtar</td><td>553,428</td><td>58.09</td><td>116.44</td><td>5 / 5</td></tr><tr><th scope="row"><code>tar-zstd-9</code></th><td>Windows bsdtar</td><td>479,969</td><td>87.98</td><td>120.40</td><td>5 / 5</td></tr><tr><th scope="row"><code>zipwiz-maximum</code></th><td>ZipWiz</td><td>410,882</td><td>873.39</td><td>1,259.63</td><td>5 / 5</td></tr><tr><th scope="row"><code>zipwiz-quick</code></th><td>ZipWiz</td><td>595,389</td><td>90.98</td><td>1,882.24</td><td>5 / 5</td></tr><tr><th scope="row"><code>zipwiz-standard</code></th><td>ZipWiz</td><td>550,798</td><td>92.12</td><td>1,713.71</td><td>5 / 5</td></tr></tbody>
+    </table>
+  </div>
+</section><section class="section" id="dwd-hamburg" aria-labelledby="dwd-hamburg-heading">
+  <h2 id="dwd-hamburg-heading">Hamburg weather projection</h2>
+  <p class="fineprint">1 input file · 8,414,208 input bytes · Development fixture</p>
+  <div class="table-wrap" role="region" aria-label="Hamburg weather projection benchmark results" tabindex="0">
+    <table>
+      <thead><tr><th scope="col">Profile</th><th scope="col">Program</th><th scope="col">Archive bytes</th>
+      <th scope="col">Create (ms)</th><th scope="col">Restore (ms)</th><th scope="col">Verified rounds</th></tr></thead>
+      <tbody><tr><th scope="row"><code>7z-lzma2-5</code></th><td>7-Zip Extra</td><td>1,330,733</td><td>3,628.50</td><td>105.10</td><td>5 / 5</td></tr><tr><th scope="row"><code>7z-lzma2-9</code></th><td>7-Zip Extra</td><td>1,330,304</td><td>3,377.28</td><td>102.92</td><td>5 / 5</td></tr><tr><th scope="row"><code>7z-ppmd-7</code></th><td>7-Zip Extra</td><td>2,209,810</td><td>1,079.17</td><td>1,244.49</td><td>5 / 5</td></tr><tr><th scope="row"><code>tar-zstd-3</code></th><td>Windows bsdtar</td><td>2,978,589</td><td>94.82</td><td>29.23</td><td>5 / 5</td></tr><tr><th scope="row"><code>tar-zstd-9</code></th><td>Windows bsdtar</td><td>2,653,981</td><td>247.98</td><td>30.27</td><td>5 / 5</td></tr><tr><th scope="row"><code>zipwiz-maximum</code></th><td>ZipWiz</td><td>1,063,501</td><td>576.42</td><td>56.77</td><td>5 / 5</td></tr><tr><th scope="row"><code>zipwiz-quick</code></th><td>ZipWiz</td><td>2,904,849</td><td>95.80</td><td>76.89</td><td>5 / 5</td></tr><tr><th scope="row"><code>zipwiz-standard</code></th><td>ZipWiz</td><td>1,123,645</td><td>61.99</td><td>63.66</td><td>5 / 5</td></tr></tbody>
+    </table>
+  </div>
+</section><section class="section" id="curl" aria-labelledby="curl-heading">
+  <h2 id="curl-heading">curl 8.12.1 source tree</h2>
+  <p class="fineprint">4,050 input files · 17,582,818 input bytes · Held-out fixture</p>
+  <div class="table-wrap" role="region" aria-label="curl 8.12.1 source tree benchmark results" tabindex="0">
+    <table>
+      <thead><tr><th scope="col">Profile</th><th scope="col">Program</th><th scope="col">Archive bytes</th>
+      <th scope="col">Create (ms)</th><th scope="col">Restore (ms)</th><th scope="col">Verified rounds</th></tr></thead>
+      <tbody><tr><th scope="row"><code>7z-lzma2-5</code></th><td>7-Zip Extra</td><td>2,319,618</td><td>4,699.53</td><td>2,933.80</td><td>5 / 5</td></tr><tr><th scope="row"><code>7z-lzma2-9</code></th><td>7-Zip Extra</td><td>2,266,298</td><td>5,153.79</td><td>2,666.06</td><td>5 / 5</td></tr><tr><th scope="row"><code>7z-ppmd-7</code></th><td>7-Zip Extra</td><td>2,097,432</td><td>1,940.96</td><td>4,341.83</td><td>5 / 5</td></tr><tr><th scope="row"><code>tar-zstd-3</code></th><td>Windows bsdtar</td><td>3,215,636</td><td>518.28</td><td>1,723.55</td><td>5 / 5</td></tr><tr><th scope="row"><code>tar-zstd-9</code></th><td>Windows bsdtar</td><td>2,723,410</td><td>845.38</td><td>1,604.75</td><td>5 / 5</td></tr><tr><th scope="row"><code>zipwiz-maximum</code></th><td>ZipWiz</td><td>Unavailable</td><td>Unavailable</td><td>Unavailable</td><td>4 / 5 · Restore timed out</td></tr><tr><th scope="row"><code>zipwiz-quick</code></th><td>ZipWiz</td><td>3,550,034</td><td>883.64</td><td>35,057.86</td><td>5 / 5</td></tr><tr><th scope="row"><code>zipwiz-standard</code></th><td>ZipWiz</td><td>3,154,745</td><td>898.90</td><td>27,776.39</td><td>5 / 5</td></tr></tbody>
+    </table>
+  </div>
+</section><section class="section" id="nushell" aria-labelledby="nushell-heading">
+  <h2 id="nushell-heading">Nushell 0.102.0 source tree</h2>
+  <p class="fineprint">1,925 input files · 12,196,714 input bytes · Held-out fixture</p>
+  <div class="table-wrap" role="region" aria-label="Nushell 0.102.0 source tree benchmark results" tabindex="0">
+    <table>
+      <thead><tr><th scope="col">Profile</th><th scope="col">Program</th><th scope="col">Archive bytes</th>
+      <th scope="col">Create (ms)</th><th scope="col">Restore (ms)</th><th scope="col">Verified rounds</th></tr></thead>
+      <tbody><tr><th scope="row"><code>7z-lzma2-5</code></th><td>7-Zip Extra</td><td>2,729,629</td><td>2,888.67</td><td>1,965.97</td><td>5 / 5</td></tr><tr><th scope="row"><code>7z-lzma2-9</code></th><td>7-Zip Extra</td><td>2,679,866</td><td>3,381.45</td><td>1,847.93</td><td>5 / 5</td></tr><tr><th scope="row"><code>7z-ppmd-7</code></th><td>7-Zip Extra</td><td>2,609,769</td><td>1,489.04</td><td>3,167.31</td><td>5 / 5</td></tr><tr><th scope="row"><code>tar-zstd-3</code></th><td>Windows bsdtar</td><td>3,295,167</td><td>302.80</td><td>909.24</td><td>5 / 5</td></tr><tr><th scope="row"><code>tar-zstd-9</code></th><td>Windows bsdtar</td><td>2,965,102</td><td>491.46</td><td>1,029.38</td><td>5 / 5</td></tr><tr><th scope="row"><code>zipwiz-maximum</code></th><td>ZipWiz</td><td>2,646,702</td><td>4,523.80</td><td>11,496.44</td><td>5 / 5</td></tr><tr><th scope="row"><code>zipwiz-quick</code></th><td>ZipWiz</td><td>3,459,246</td><td>516.55</td><td>11,388.12</td><td>5 / 5</td></tr><tr><th scope="row"><code>zipwiz-standard</code></th><td>ZipWiz</td><td>3,268,740</td><td>584.27</td><td>14,952.48</td><td>5 / 5</td></tr></tbody>
+    </table>
+  </div>
+</section>
+  </main>
+  <footer class="footer"><div class="shell footer-inner"><a class="brand" href="../../">ZipWiz</a><a href="https://batchrouter.com">BatchRouter</a></div></footer>
+</body>
+</html>

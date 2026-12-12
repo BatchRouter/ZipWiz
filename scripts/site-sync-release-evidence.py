@@ -30,6 +30,13 @@ METRICS = (
     ("create_ns", median),
     ("restore_ns", median),
 )
+FAILED_STAGE = {
+    "create-timeout": "Creation timed out",
+    "restore-timeout": "Restore timed out",
+    "create-failed": "Creation failed",
+    "restore-failed": "Restore failed",
+    "verify-failed": "Verification failed",
+}
 PRIVATE_MARKERS = re.compile(
     r"(?i)(?:[A-Z]:[\\/]+Users[\\/]+|/mnt/[a-z]/Users/|"
     r"\.codex[\\/]+worktrees|/home/(?!runner\b|user\b|example\b)[A-Za-z0-9._-]+/)"
@@ -53,7 +60,7 @@ def read_evidence(evidence: Path, expected_digest: str | None):
         raise ValueError("Invalid ZipWiz executable SHA-256")
     if expected_digest and expected_digest != digest:
         raise ValueError("Measured executable differs from the supplied release SHA-256")
-    if host["protocol"] != "zipwiz-product-v1" or not build["version"].startswith("zipwiz 0.1.0"):
+    if host["protocol"] != "zipwiz-product-v1" or not re.fullmatch(r"(?:zipwiz|zwz) 0\.1\.0", build["version"]):
         raise ValueError("Expected the ZipWiz v0.1.0 product measurement")
 
     profiles = {profile["id"]: profile["tool"] for profile in host["profiles"]}
@@ -95,8 +102,11 @@ def read_evidence(evidence: Path, expected_digest: str | None):
                 measure = Fraction(row[field])
                 if measure <= 0 or measure != summary(int(item[field]) for item in valid):
                     raise ValueError(f"Size or timing summary differs from raw trials for {key}")
-        elif row["status"] != "incomplete":
-            raise ValueError(f"Failed trial group marked complete for {key}")
+        else:
+            if row["status"] != "incomplete":
+                raise ValueError(f"Failed trial group marked complete for {key}")
+            labels = {FAILED_STAGE.get(trial["status"], "Trial failed") for trial in observed if trial not in valid}
+            row["failure_detail"] = ", ".join(sorted(labels))
     return host, rows
 
 
@@ -115,7 +125,10 @@ def format_result(row):
         ])
     else:
         values.extend(["Unavailable", "Unavailable", "Unavailable"])
-    values.append(f"{row['verified_rounds']} / {row['measured_rounds']}")
+    rounds = f"{row['verified_rounds']} / {row['measured_rounds']}"
+    if "failure_detail" in row:
+        rounds += f" · {row['failure_detail']}"
+    values.append(rounds)
     return f'<tr><th scope="row"><code>{recipe}</code></th>' + "".join(map(cell, values)) + "</tr>"
 
 
@@ -153,7 +166,7 @@ def leaderboard(rows):
     best, worst = ranking[0][0], ranking[-1][0]
     shown = []
     previous = None
-    for position, (raw, profile, tool, metrics) in enumerate(ranking[:5], start=1):
+    for position, (raw, profile, tool, metrics) in enumerate(ranking, start=1):
         if raw != previous:
             place = position
             previous = raw
@@ -163,19 +176,36 @@ def leaderboard(rows):
             "<tr>" + cell(place) + f'<th scope="row"><code>{escape(profile)}</code></th>'
             + "".join(map(cell, values)) + "</tr>"
         )
+    table_header = """<thead><tr><th scope="col">Rank</th><th scope="col">Profile</th><th scope="col">Program</th>
+      <th scope="col">Overall score</th><th scope="col">Size points</th><th scope="col">Create points</th>
+      <th scope="col">Restore points</th></tr></thead>"""
+    table = "".join(shown[:5])
+    remaining = shown[5:]
+    other_scores = ""
+    if remaining:
+        other_scores = f"""<details class="score-details">
+    <summary>Show remaining {len(remaining)} scores</summary>
+    <div class="table-wrap score-table" role="region" aria-label="Remaining profile scores" tabindex="0">
+      <table>{table_header}<tbody>{''.join(remaining)}</tbody></table>
+    </div>
+  </details>"""
+    excluded = [row for row in rows if row["status"] == "incomplete"]
+    exclusions = "".join(
+        f'<li><code>{escape(row["method"])}</code> · {escape(CASES[row["case"]])} · '
+        f'{escape(row["failure_detail"])}</li>'
+        for row in excluded
+    )
+    excluded_table = f'<ul class="unranked-profiles" aria-label="Unranked profiles">{exclusions}</ul>' if exclusions else ""
     return f"""<section class="section leaderboard" id="rankings" aria-labelledby="rankings-heading">
-  <h2 id="rankings-heading">Top {len(shown)} profiles</h2>
+  <h2 id="rankings-heading">Top {min(len(shown), 5)} profiles</h2>
   <p class="fineprint">{len(ranking)} of {len({row["method"] for row in rows})} profiles qualified across four fixtures.
   This comparison covers {len({row["tool"] for row in rows})} command-line programs.
   Settings from the same program can appear more than once. Profiles with failed or untimed rounds are unranked.</p>
   <div class="table-wrap score-table" role="region" aria-label="Profile scores" tabindex="0">
-    <table>
-      <thead><tr><th scope="col">Rank</th><th scope="col">Profile</th><th scope="col">Program</th>
-      <th scope="col">Overall score</th><th scope="col">Size points</th><th scope="col">Create points</th>
-      <th scope="col">Restore points</th></tr></thead>
-      <tbody>{''.join(shown)}</tbody>
-    </table>
+    <table>{table_header}<tbody>{table}</tbody></table>
   </div>
+  {other_scores}
+  {excluded_table}
   <p class="fineprint">
     For each fixture and metric, divide the best observed value among qualifying profiles by the profile’s value
     and multiply by 100. The table shows the mean points across the four equally weighted fixtures for each metric.
@@ -184,8 +214,8 @@ def leaderboard(rows):
     scores 0. If all totals tie, every qualifying profile scores 100. Equal unrounded totals share a rank and sort by
     profile ID.
   </p>
-  <p class="fineprint">The <a href="../lab/combinations/top5.html">expanded CoreWiz lab leaderboard</a> covers a
-    separate 53-executable comparison.</p>
+  <p class="fineprint">The <a href="../lab/combinations/benchmarks.html#results">CoreWiz benchmark explorer</a>
+    covers a separate study with 53 executable labels.</p>
 </section>"""
 
 
@@ -227,7 +257,7 @@ def render(host, rows):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171122">
+  <meta name="theme-color" content="#0e1a20">
   <meta name="description" content="Measured ZipWiz CLI archive sizes, create and restore times on four frozen fixtures.">
   <link rel="canonical" href="https://batchrouter.github.io/ZipWiz/research/release/">
   <link rel="icon" href="../../assets/zipwiz.png" type="image/png">
@@ -252,7 +282,7 @@ def render(host, rows):
     {leaderboard(rows)}
     <div class="research-panel">
       <h2>How to read these numbers</h2>
-      <p>Each profile ran {host["warmups"]} warmup and {host["rounds"]} measured rounds per input. The verified rounds restored the original names and file bytes. Timing covers each CLI operation, including process startup. Sizes include the complete archive and its own format overhead. All settings use unencrypted archives.</p>
+      <p>Each profile ran {host["warmups"]} warmup and {host["rounds"]} measured rounds per input, with a {host["timeout_seconds_per_command"]}-second limit for each command. The verified rounds restored the original names and file bytes. Timing covers each CLI operation, including process startup. Sizes include the complete archive and its own format overhead. All settings use unencrypted archives.</p>
       <p><a href="https://github.com/BatchRouter/ZipWiz/blob/v0.1.0/docs/performance.md">Full methodology and reproduction instructions</a></p>
       <ul class="links">{receipts}</ul>
     </div>

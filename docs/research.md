@@ -4,7 +4,7 @@ The [public research page](https://batchrouter.github.io/ZipWiz/research/) links
 
 ## Product release measurements
 
-The [performance report](performance.md) describes the release configuration and fixtures. Retain the report together with the [individual trials](../evidence/performance.csv), [summary](../evidence/performance-summary.csv), [fixture identities](../evidence/performance-fixtures.json), and [host and tool provenance](../evidence/performance-host.json). Compare creation and restore times within a machine, benchmark lane and input. Compare encoded bytes only when the input, format framing and required archive metadata are accounted for.
+The [v0.1.0 CLI results](../site/research/release/index.html) show the five highest-scoring profiles and per-fixture archive sizes and timings. The [performance report](performance.md) describes the release configuration and fixtures. Retain the report together with the [individual trials](../evidence/performance.csv), [summary](../evidence/performance-summary.csv), [fixture identities](../evidence/performance-fixtures.json), and [host and tool provenance](../evidence/performance-host.json). Compare creation and restore times within a machine, benchmark lane and input. Compare encoded bytes only when the input, format framing and required archive metadata are accounted for.
 
 Generate the public release tables from those receipts. Supply the tested CLI executable's SHA-256 to bind the reported timings to the intended build.
 
@@ -32,4 +32,4 @@ To reproduce the public mirror, run the following from the root of the ZipWiz re
 python -B scripts/site-sync-research.py /path/to/CoreWiz
 ~~~
 
-The import retains the existing relative paths inside the research tree. It links references outside that tree to their pinned CoreWiz source and adds a research label to the rendered pages. The mirror preserves the receipt measurements and normalizes disposable frontend work directories to $WORKSPACE.
+The import retains the existing relative paths inside the research tree. It links references outside that tree to their pinned CoreWiz source and adds the ZipWiz research banner and suite fonts to the rendered pages. The mirror preserves the receipt measurements and normalizes disposable frontend work directories to $WORKSPACE.

@@ -71,11 +71,11 @@ internal static class ZipWizShell
             using (var pipe = new NamedPipeServerStream(key, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
                 PipeOptions.Asynchronous, 4096, 4096, security))
             {
-                var connection = pipe.BeginWaitForConnection(null, null);
                 int budget = Math.Min(Quiet, Window - (int)clock.ElapsedMilliseconds);
-                using (connection.AsyncWaitHandle)
-                    if (budget <= 0 || !connection.AsyncWaitHandle.WaitOne(budget))
-                        return;
+                if (budget <= 0) return;
+                var connection = pipe.BeginWaitForConnection(null, null);
+                // EndWaitForConnection owns the event used by the pending I/O.
+                if (!connection.AsyncWaitHandle.WaitOne(budget)) return;
                 pipe.EndWaitForConnection(connection);
                 try
                 {
@@ -118,9 +118,7 @@ internal static class ZipWizShell
             int budget = 250 - (int)clock.ElapsedMilliseconds;
             if (budget <= 0) return null;
             var read = stream.BeginRead(bytes, offset, length - offset, null, null);
-            using (read.AsyncWaitHandle)
-                if (!read.AsyncWaitHandle.WaitOne(budget))
-                    return null;
+            if (!read.AsyncWaitHandle.WaitOne(budget)) return null;
             int count = stream.EndRead(read);
             if (count <= 0) return null;
             offset += count;

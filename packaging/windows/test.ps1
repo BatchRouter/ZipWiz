@@ -10,8 +10,8 @@ $ErrorActionPreference = 'Stop'
 $out = (Resolve-Path -LiteralPath $OutputDir).Path
 $scratch = [IO.Directory]::CreateTempSubdirectory('zipwiz-package-test-')
 $cliSmoke = Join-Path $PSScriptRoot '../test-cli.py'
-function Test-Cli([string] $Directory, [switch] $Full) {
-    $bin = Join-Path $Directory 'zipwiz.exe'
+function Test-Cli([string] $Directory, [switch] $Full, [switch] $VerifyVectors) {
+    $bin = Join-Path $Directory 'zwz.exe'
     if ($Full) {
         & python $cliSmoke $bin $Version (Join-Path $Directory 'backends/7zip/7z.exe')
     } else {
@@ -20,6 +20,12 @@ function Test-Cli([string] $Directory, [switch] $Full) {
     if ($LASTEXITCODE -ne 0) { throw "Packaged ZipWiz CLI failed in $Directory." }
     if (-not (Test-Path -LiteralPath (Join-Path $Directory 'THIRD-PARTY-NOTICES.txt') -PathType Leaf)) {
         throw 'Third-party notices are missing.'
+    }
+    if ($VerifyVectors) {
+        foreach ($script in 'check-reader.py', 'check-workflows.py') {
+            & python (Join-Path $PSScriptRoot "../../scripts/$script") --cli $bin
+            if ($LASTEXITCODE -ne 0) { throw "Packaged Windows CLI failed $script." }
+        }
     }
 }
 
@@ -32,12 +38,26 @@ function Test-ShellBatch([string] $Portable) {
     if ($LASTEXITCODE -ne 0) { throw 'Could not compile the Explorer launcher smoke fixture.' }
     $files = @('first test.txt', 'Ångström & 100%.txt', 'folder with spaces') |
         ForEach-Object { Join-Path $folder $_ }
-    $workers = foreach ($file in $files) {
-        Start-Process -FilePath $helper -ArgumentList @('--compress', ('"' + $file + '"')) -WindowStyle Hidden -PassThru
-    }
-    foreach ($worker in $workers) {
-        if (-not $worker.WaitForExit(8000)) { throw 'Explorer launcher did not finish.' }
-        if ($worker.ExitCode -ne 0) { throw 'Explorer launcher returned a failure.' }
+    $workers = [Collections.Generic.List[Diagnostics.Process]]::new()
+    try {
+        foreach ($file in $files) {
+            $worker = Start-Process -FilePath $helper -ArgumentList @('--compress', ('"' + $file + '"')) -WindowStyle Hidden -PassThru
+            $workers.Add($worker)
+        }
+        foreach ($worker in $workers) {
+            if (-not $worker.WaitForExit(8000)) { throw "Explorer launcher PID $($worker.Id) did not finish." }
+            if ($worker.ExitCode -ne 0) { throw "Explorer launcher PID $($worker.Id) exited with $($worker.ExitCode)." }
+        }
+    } finally {
+        foreach ($worker in $workers) {
+            try {
+                if (-not $worker.HasExited) { $worker.Kill(); $null = $worker.WaitForExit(3000) }
+            } catch {
+                Write-Warning "Could not stop the test Explorer launcher PID $($worker.Id): $_"
+            } finally {
+                $worker.Dispose()
+            }
+        }
     }
     $receipt = @()
     for ($attempt = 0; $attempt -lt 50; $attempt++) {
@@ -45,7 +65,7 @@ function Test-ShellBatch([string] $Portable) {
         if ($receipt.Count -gt 0) { break }
         Start-Sleep -Milliseconds 100
     }
-    if ($receipt.Count -ne 1) { throw 'Three Explorer launches must produce one desktop selection.' }
+    if ($receipt.Count -ne 1) { throw "Three Explorer launches produced $($receipt.Count) desktop selections instead of one." }
     $forwarded = @(Get-Content -LiteralPath $receipt[0].FullName -Encoding utf8)
     if ($forwarded.Count -ne 5 -or $forwarded[0] -ne '--compress' -or $forwarded[1] -ne '--' -or
         (Compare-Object @($files | Sort-Object) @($forwarded[2..4] | Sort-Object))) {
@@ -81,16 +101,21 @@ function Test-InstalledPackage([string] $Setup) {
     function Remove-TestInstall {
         if (Test-Path -LiteralPath $uninstaller) {
             $process = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -WindowStyle Hidden -Wait -PassThru
-            if ($process.ExitCode -ne 0) { throw "ZipWiz uninstaller returned $($process.ExitCode)." }
+            try {
+                if ($process.ExitCode -ne 0) { throw "ZipWiz uninstaller returned $($process.ExitCode)." }
+            } finally { $process.Dispose() }
         }
     }
     $previous = Get-UserPathState
+    $failure = $false
     try {
         foreach ($hook in ($hooks + "$classes\$progId")) {
             if (Test-Path -LiteralPath $hook) { throw "A ZipWiz shell hook already exists at $hook." }
         }
         $process = Start-Process -FilePath $Setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$target`"" -WindowStyle Hidden -Wait -PassThru
-        if ($process.ExitCode -ne 0) { throw "ZipWiz setup returned $($process.ExitCode)." }
+        try {
+            if ($process.ExitCode -ne 0) { throw "ZipWiz setup returned $($process.ExitCode)." }
+        } finally { $process.Dispose() }
         Test-Cli $target -Full
         if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw 'Missing ZipWiz Start menu shortcut.' }
         $installed = Get-UserPathState
@@ -118,8 +143,14 @@ function Test-InstalledPackage([string] $Setup) {
         $removed = Get-UserPathState
         if ($removed.Value -cne $previous.Value -or $removed.Kind -ne $previous.Kind) { throw 'Uninstall did not restore the existing user PATH.' }
         Write-Output 'Verified installed ZipWiz binaries, Explorer registrations, PATH and uninstall on a fresh runner.'
+    } catch {
+        $failure = $true
+        throw
     } finally {
-        Remove-TestInstall
+        try { Remove-TestInstall } catch {
+            if (-not $failure) { throw }
+            Write-Warning "ZipWiz test uninstall also failed: $_"
+        }
     }
 }
 
@@ -129,7 +160,7 @@ try {
     Expand-Archive -LiteralPath (Join-Path $out "zipwiz-windows-$Arch-cli.zip") -DestinationPath $cli
     Expand-Archive -LiteralPath (Join-Path $out "zipwiz-windows-$Arch-portable.zip") -DestinationPath $portable
     if (Test-Path -LiteralPath (Join-Path $cli 'zipwiz-desktop.exe')) { throw 'CLI archive contains the desktop UI.' }
-    Test-Cli $cli
+    Test-Cli $cli -VerifyVectors
     Test-Cli $portable -Full
     Test-ShellBatch $portable
     $setup = Join-Path $out "zipwiz-windows-$Arch-setup.exe"
@@ -144,5 +175,13 @@ try {
     Write-Output 'Verified both Windows portable packages and the grouped Explorer selection.'
     if ($VerifyInstalled) { Test-InstalledPackage $setup }
 } finally {
-    $scratch.Delete($true)
+    for ($attempt = 0; $attempt -lt 12; $attempt++) {
+        try {
+            $scratch.Delete($true)
+            break
+        } catch {
+            if ($attempt -eq 11) { Write-Warning "Could not remove the test directory $($scratch.FullName): $_" }
+            else { Start-Sleep -Milliseconds 250 }
+        }
+    }
 }

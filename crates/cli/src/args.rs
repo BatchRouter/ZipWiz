@@ -5,10 +5,11 @@ use zipwiz_model::Preset;
 
 #[derive(Parser)]
 #[command(
-    name = "zipwiz",
+    name = env!("CARGO_BIN_NAME"),
+    bin_name = env!("CARGO_BIN_NAME"),
     version,
     about = "Create, inspect, extract, and recover archives",
-    after_help = "Examples:\n  zipwiz create photos.zwz Photos\n  zipwiz extract photos.zwz Restored\n  zipwiz formats --json"
+    after_help = "Examples:\n  zwz create photos.zwz Photos\n  zwz extract photos.zwz Restored\n  zwz formats --json"
 )]
 pub(crate) struct Cli {
     /// Archive format override, e.g. zwz, zip, or tar.zst

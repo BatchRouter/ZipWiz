@@ -88,7 +88,7 @@ jobs:
           cargo test --locked --release --workspace --all-targets --target "$ZW_TARGET"
           cargo build --locked --release --target "$ZW_TARGET" -p zipwiz-cli -p zipwiz-desktop
           python_command=python3
-          cli="target/$ZW_TARGET/release/zipwiz"
+          cli="target/$ZW_TARGET/release/zwz"
           if [[ "$RUNNER_OS" != Windows ]]; then
             "$python_command" scripts/check-reader.py --cli "$cli"
             "$python_command" scripts/check-workflows.py --cli "$cli"
@@ -104,31 +104,28 @@ jobs:
           if [[ "$RUNNER_OS" == Windows ]]; then sysroot="$(cygpath -u "$sysroot")"; fi
           cp "$sysroot/share/doc/rust/COPYRIGHT-library.html" target/release-notices/
           "$python_command" scripts/stage-7zip.py --platform "$ZW_PLATFORM" --out target/backend
-      - name: Package and verify Windows
+      - name: Package Windows
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           & packaging/windows/package.ps1 -Version $env:ZW_VERSION -Arch $env:ZW_ARCH -BinaryDir "target/$env:ZW_TARGET/release" -NoticesDir target/release-notices -BackendDir target/backend -OutputDir target/dist
       - name: Scan Windows packages with Microsoft Defender
-        if: runner.os == 'Windows'
+        if: matrix.platform == 'windows-x64'
         shell: pwsh
+        timeout-minutes: 10
         run: |
           & packaging/windows/defender.ps1 -Arch $env:ZW_ARCH -OutputDir target/dist -Receipt target/security/defender.json
       - name: Upload Windows Defender receipt
-        if: always() && runner.os == 'Windows'
+        if: always() && matrix.platform == 'windows-x64'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: defender-${{ matrix.platform }}
           path: target/security/defender.json
           if-no-files-found: warn
       - name: Verify protected Windows portable and installed packages
-        if: runner.os == 'Windows'
+        if: matrix.platform == 'windows-x64'
         shell: pwsh
         run: |
-          python scripts/check-reader.py --cli "target/$env:ZW_TARGET/release/zipwiz.exe"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python scripts/check-workflows.py --cli "target/$env:ZW_TARGET/release/zipwiz.exe"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & packaging/windows/test.ps1 -Version $env:ZW_VERSION -Arch $env:ZW_ARCH -OutputDir target/dist -VerifyInstalled
       - name: Package and verify Linux
         if: runner.os == 'Linux'
@@ -147,6 +144,66 @@ jobs:
           path: target/dist/*
           if-no-files-found: error
           retention-days: 14
+
+  arm64_scan:
+    name: Defender scan of Windows ARM64 packages
+    needs: native
+    if: ${{ !cancelled() }}
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Enable Windows runner protection
+        shell: pwsh
+        run: '& packaging/windows/prepare-defender.ps1'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: zipwiz-native-windows-arm64
+          path: target/dist
+      - name: Scan the uploaded ARM64 packages with Microsoft Defender
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          & packaging/windows/defender.ps1 -Arch arm64 -OutputDir target/dist -Receipt target/security/defender.json
+      - name: Upload Windows ARM64 Defender receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: defender-windows-arm64
+          path: target/security/defender.json
+          if-no-files-found: warn
+
+  arm64_verify:
+    name: Verify scanned Windows ARM64 packages on ARM64
+    needs: arm64_scan
+    if: ${{ !cancelled() && needs.arm64_scan.result == 'success' }}
+    runs-on: windows-11-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Enable Windows runner protection
+        shell: pwsh
+        run: '& packaging/windows/prepare-defender.ps1'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: zipwiz-native-windows-arm64
+          path: target/dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: defender-windows-arm64
+          path: target/security/defender-windows-arm64
+      - name: Verify Defender hashes and test portable packages and setup
+        shell: pwsh
+        run: |
+          python packaging/windows/verify-receipts.py target/dist target/security --architecture arm64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = python -c "import tomllib; print(tomllib.load(open('Cargo.toml', 'rb'))['workspace']['package']['version'])"
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^\d+\.\d+\.\d+$') { throw 'Could not read the Cargo version.' }
+          & packaging/windows/test.ps1 -Version $version -Arch arm64 -OutputDir target/dist -VerifyInstalled
 
   universal:
     name: Universal macOS disk image
@@ -172,15 +229,17 @@ jobs:
   checks:
     name: Native package checks
     if: always()
-    needs: [native, universal]
+    needs: [native, arm64_scan, arm64_verify, universal]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Require each native package job to pass
         env:
           NATIVE: ${{ needs.native.result }}
+          ARM_SCAN: ${{ needs.arm64_scan.result }}
+          ARM_VERIFY: ${{ needs.arm64_verify.result }}
           UNIVERSAL: ${{ needs.universal.result }}
-        run: test "$NATIVE" = success && test "$UNIVERSAL" = success
+        run: test "$NATIVE" = success && test "$ARM_SCAN" = success && test "$ARM_VERIFY" = success && test "$UNIVERSAL" = success
 
   release:
     name: Publish checked packages

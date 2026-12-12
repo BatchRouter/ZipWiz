@@ -41,7 +41,7 @@ try {
     foreach ($file in 'THIRD-PARTY-NOTICES.txt', 'COPYRIGHT-library.html') {
         Copy-Item -LiteralPath (Join-Path $notices $file) -Destination $cli
     }
-    Copy-Item -LiteralPath (Join-Path $binaries 'zipwiz.exe') -Destination $cli
+    Copy-Item -LiteralPath (Join-Path $binaries 'zwz.exe') -Destination $cli
     Get-ChildItem -LiteralPath $cli -File | Copy-Item -Destination $full
     Copy-Item -LiteralPath (Join-Path $binaries 'zipwiz-desktop.exe') -Destination $full
     Copy-Item -LiteralPath (Join-Path $root 'site/assets/zipwiz.ico') -Destination (Join-Path $full 'zipwiz.ico')

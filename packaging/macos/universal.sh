@@ -16,7 +16,7 @@ cmp "$intel/Info.plist" "$arm/Info.plist"
 cmp "$intel/Resources/ZipWiz.icns" "$arm/Resources/ZipWiz.icns"
 diff -qr "$intel/Resources/Finder Quick Actions" "$arm/Resources/Finder Quick Actions"
 ditto "$stage/arm/ZipWiz.app" "$app"
-for binary in zipwiz zipwiz-desktop zipwiz-launcher; do
+for binary in zwz zipwiz-desktop zipwiz-launcher; do
     [[ "$(lipo "$intel/MacOS/$binary" -archs)" == x86_64 ]]
     [[ "$(lipo "$arm/MacOS/$binary" -archs)" == arm64 ]]
     lipo "$intel/MacOS/$binary" "$arm/MacOS/$binary" -create -output "$stage/$binary"
@@ -38,18 +38,18 @@ lipo "$resources/7zip/apple-silicon/7zz" -verify_arch arm64
     cat "$arm/Resources/THIRD-PARTY-NOTICES.txt"
 } > "$resources/THIRD-PARTY-NOTICES.txt"
 cp "$intel/Resources/COPYRIGHT-library.html" "$resources/COPYRIGHT-library-intel.html"
-for binary in zipwiz zipwiz-desktop; do
+for binary in zwz zipwiz-desktop; do
     codesign --force --sign - --timestamp=none "$dest/MacOS/$binary"
 done
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --all-architectures --deep --strict "$app"
-for binary in zipwiz zipwiz-desktop zipwiz-launcher; do
+for binary in zwz zipwiz-desktop zipwiz-launcher; do
     lipo "$dest/MacOS/$binary" -verify_arch x86_64 arm64
 done
 version=$(plutil -extract CFBundleShortVersionString raw -o - "$dest/Info.plist")
-python3 "$repo/packaging/test-cli.py" "$dest/MacOS/zipwiz" "$version" "$resources/7zip/apple-silicon/7zz"
+python3 "$repo/packaging/test-cli.py" "$dest/MacOS/zwz" "$version" "$resources/7zip/apple-silicon/7zz"
 if arch -x86_64 /usr/bin/true 2>/dev/null; then
-    arch -x86_64 "$dest/MacOS/zipwiz" --version | grep -Fx "zipwiz $version"
+    arch -x86_64 "$dest/MacOS/zwz" --version | grep -Fx "zwz $version"
     arch -x86_64 "$resources/7zip/intel/7zz" i | grep -F Rar5 >/dev/null
 fi
 ln -s /Applications "$stage/payload/Applications"

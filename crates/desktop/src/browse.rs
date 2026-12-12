@@ -12,6 +12,7 @@ use zipwiz_model::Entry;
 const ROW_HEIGHT: f32 = 22.0;
 const HEADER_HEIGHT: f32 = 24.0;
 const LOCATION_HEIGHT: f32 = 23.0;
+const CELL_PADDING: f32 = 8.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Sort {
@@ -481,21 +482,17 @@ impl Browser {
         response: &egui::Response,
         index: usize,
     ) -> Option<(usize, egui::Modifiers)> {
-        ui.memory_mut(|memory| {
-            memory.set_focus_lock_filter(
-                response.id,
-                egui::EventFilter {
-                    vertical_arrows: true,
-                    ..Default::default()
-                },
-            );
-        });
         let (step, modifiers) = ui.input_mut(|input| {
             let modifiers = input.modifiers;
             let step = i32::from(input.consume_key(modifiers, Key::ArrowDown))
                 - i32::from(input.consume_key(modifiers, Key::ArrowUp));
             (step, modifiers)
         });
+        if step == 0 {
+            return None;
+        }
+        // The table moves by row, including when the next row is outside the viewport.
+        ui.memory_mut(|memory| memory.move_focus(egui::FocusDirection::None));
         let next = index.saturating_add_signed(step as isize);
         if next == index || next >= self.rows.len() {
             return None;
@@ -552,8 +549,8 @@ fn columns(rect: Rect) -> Columns {
     let modified =
         (width >= 570.0).then(|| rect.with_min_x(rect.right() - (width * 0.2).clamp(132.0, 176.0)));
     let size_right = modified.map_or(rect.right(), |cell| cell.left());
-    let size_width = (width * 0.14).clamp(74.0, 108.0).min(width * 0.4);
-    let kind_width = (width * 0.15).clamp(52.0, 120.0).min(width * 0.3);
+    let size_width = (width * 0.14).clamp(92.0, 108.0).min(width * 0.4);
+    let kind_width = (width * 0.15).clamp(58.0, 120.0).min(width * 0.3);
     let size_left = size_right - size_width;
     let kind_left = size_left - kind_width;
     Columns {
@@ -595,14 +592,6 @@ fn draw_header(ui: &mut egui::Ui, width: f32, sort: Sort, ascending: bool) -> Op
             ui.id().with(("archive-column", title)),
             Sense::click(),
         );
-        let direction = if ascending { "↑" } else { "↓" };
-        let caption = if !active {
-            title.to_owned()
-        } else if right {
-            format!("{direction}  {title}")
-        } else {
-            format!("{title}  {direction}")
-        };
         response.widget_info(|| {
             let label = if active {
                 let order = if ascending { "ascending" } else { "descending" };
@@ -619,14 +608,38 @@ fn draw_header(ui: &mut egui::Ui, width: f32, sort: Sort, ascending: bool) -> Op
         if response.has_focus() {
             focus_outline(ui, cell);
         }
-        paint_cell(
+        let inner = cell.shrink2(vec2(CELL_PADDING, 0.0));
+        let indicator_width = if active { 13.0 } else { 0.0 };
+        let title_rect = if right {
+            inner.with_min_x(inner.left() + indicator_width)
+        } else {
+            inner.with_max_x(inner.right() - indicator_width)
+        };
+        let title_width = paint_cell(
             ui,
-            cell.shrink2(vec2(10.0, 0.0)),
-            caption,
+            title_rect,
+            title.to_owned(),
             FontId::proportional(13.0),
             if active { emphasis } else { muted },
             right,
         );
+        if active && title_width > 0.0 {
+            let x = if right {
+                title_rect.right() - title_width - 8.0
+            } else {
+                title_rect.left() + title_width + 8.0
+            };
+            let center = pos2(x, inner.center().y);
+            let rise = if ascending { -2.0 } else { 2.0 };
+            ui.painter().with_clip_rect(inner).add(egui::Shape::line(
+                vec![
+                    center + vec2(-3.0, -rise),
+                    center + vec2(0.0, rise),
+                    center + vec2(3.0, -rise),
+                ],
+                Stroke::new(1.3_f32, visuals.selection.stroke.color),
+            ));
+        }
         if field != Sort::Name {
             ui.painter()
                 .vline(cell.left(), cell.top() + 6.0..=cell.bottom() - 6.0, line);
@@ -655,20 +668,22 @@ fn paint_cell(
     font: FontId,
     color: Color32,
     align_right: bool,
-) {
+) -> f32 {
     if rect.width() <= 0.0 {
-        return;
+        return 0.0;
     }
     let mut layout = egui::text::LayoutJob::simple_singleline(label, font, color);
     layout.wrap = egui::text::TextWrapping::truncate_at_width(rect.width());
     let galley = ui.painter().layout_job(layout);
+    let width = galley.size().x;
     let x = if align_right {
-        rect.right() - galley.size().x
+        rect.right() - width
     } else {
         rect.left()
     };
     let pos = pos2(x, rect.center().y - galley.size().y / 2.0);
     ui.painter().with_clip_rect(rect).galley(pos, galley, color);
+    width
 }
 
 fn draw_row(
@@ -720,9 +735,9 @@ fn draw_row(
         modified: date_cell,
     } = columns(rect);
     let icon_color = if visuals.dark_mode {
-        Color32::from_rgb(161, 174, 237)
+        Color32::from_rgb(164, 216, 209)
     } else {
-        Color32::from_rgb(76, 80, 146)
+        Color32::from_rgb(34, 104, 94)
     };
     let folder_color = if visuals.dark_mode {
         Color32::from_rgb(227, 188, 115)
@@ -753,7 +768,7 @@ fn draw_row(
     );
     paint_cell(
         ui,
-        kind.shrink2(vec2(10.0, 0.0)),
+        kind.shrink2(vec2(CELL_PADDING, 0.0)),
         row.kind.clone(),
         FontId::proportional(12.0),
         visuals.weak_text_color(),
@@ -761,7 +776,7 @@ fn draw_row(
     );
     paint_cell(
         ui,
-        size.shrink2(vec2(10.0, 0.0)),
+        size.shrink2(vec2(CELL_PADDING, 0.0)),
         if row.directory {
             "—".into()
         } else {
@@ -774,7 +789,7 @@ fn draw_row(
     if let Some(date_cell) = date_cell {
         paint_cell(
             ui,
-            date_cell.shrink2(vec2(10.0, 0.0)),
+            date_cell.shrink2(vec2(CELL_PADDING, 0.0)),
             modified.map_or_else(|| "—".into(), display_timestamp),
             FontId::monospace(11.5),
             visuals.weak_text_color(),
@@ -783,6 +798,9 @@ fn draw_row(
     }
     response.on_hover_ui(|ui| {
         ui.add(egui::Label::new(&row.name).wrap());
+        if !row.directory {
+            ui.weak(format!("{} bytes", row.size));
+        }
         ui.weak(modified_description(modified));
     })
 }
@@ -875,8 +893,9 @@ mod tests {
         fs::create_dir(&folder)?;
         fs::write(folder.join("détail.txt"), b"file in folder")?;
         let mut sources = vec![folder];
+        let alpha = vec![b'a'; 128_000];
         for (name, data, modified) in [
-            ("alpha.csv", b"aaa".as_slice(), 4000),
+            ("alpha.csv", alpha.as_slice(), 4000),
             ("notes.json", b"bb".as_slice(), 2000),
             ("zeta.txt", b"c".as_slice(), 3000),
         ] {
@@ -914,7 +933,7 @@ mod tests {
         };
         let none = egui::Modifiers::NONE;
         let wide = render(&mut browser, 800.0, 0.0, none, vec![]);
-        let wide = render(
+        render(
             &mut browser,
             800.0,
             1.0,
@@ -922,17 +941,26 @@ mod tests {
             click(label(&wide, "Size"), none),
         );
         assert_eq!(browser.rows[1].name, "zeta.txt");
-        render(
+        let wide = render(&mut browser, 800.0, 1.5, none, vec![]);
+        let wide = render(
             &mut browser,
             800.0,
             2.0,
+            none,
+            click(label(&wide, "Size"), none),
+        );
+        assert_eq!(browser.rows[1].name, "alpha.csv");
+        render(
+            &mut browser,
+            800.0,
+            2.5,
             none,
             click(label(&wide, "Modified"), none),
         );
         assert_eq!(browser.rows[1].name, "notes.json");
 
         let narrow = render(&mut browser, 320.0, 3.0, none, vec![]);
-        let narrow = render(
+        render(
             &mut browser,
             320.0,
             4.0,
@@ -940,6 +968,9 @@ mod tests {
             click(label(&narrow, "Type"), none),
         );
         assert_eq!(browser.rows[1].name, "alpha.csv");
+        let narrow = render(&mut browser, 320.0, 4.5, none, vec![]);
+        label(&narrow, "Type");
+        label(&narrow, "125.0 KiB");
         render(
             &mut browser,
             320.0,
@@ -956,6 +987,13 @@ mod tests {
             vec![key(Key::ArrowDown, none)],
         );
         assert_eq!(browser.selection(), ["notes.json"]);
+        for (time, arrow, expected) in [
+            (6.1, Key::ArrowUp, "alpha.csv"),
+            (6.2, Key::ArrowDown, "notes.json"),
+        ] {
+            render(&mut browser, 320.0, time, none, vec![key(arrow, none)]);
+            assert_eq!(browser.selection(), [expected]);
+        }
         let shift = egui::Modifiers::SHIFT;
         render(
             &mut browser,

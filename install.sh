@@ -84,10 +84,10 @@ if [ "$uninstall" = yes ]; then
     else
         mac_hooks remove_link
         if managed_app; then rm -rf -- "$app"; fi
-        remove_link "$bin/zipwiz" "$app/Contents/MacOS/zipwiz"
+        remove_link "$bin/zwz" "$app/Contents/MacOS/zwz"
     fi
-    remove_link "$bin/zipwiz" "$root/full/zipwiz"
-    remove_link "$bin/zipwiz" "$root/cli/zipwiz"
+    remove_link "$bin/zwz" "$root/full/zwz"
+    remove_link "$bin/zwz" "$root/cli/zwz"
     rm -rf -- "$root/full" "$root/cli"
     rm -f -- "$root/macos-app" "$root/owner"
     rmdir "$root/.lock"
@@ -132,9 +132,9 @@ owned_root || fail "An unmanaged item exists at $root."
 mkdir "$root/.lock" || fail 'A ZipWiz installation is in progress.'
 locked=yes
 
-if ! absent "$bin/zipwiz"; then
-    matches "$bin/zipwiz" "$root/full/zipwiz" || matches "$bin/zipwiz" "$root/cli/zipwiz" ||
-        matches "$bin/zipwiz" "$app/Contents/MacOS/zipwiz" || fail "An unmanaged item exists at $bin/zipwiz."
+if ! absent "$bin/zwz"; then
+    matches "$bin/zwz" "$root/full/zwz" || matches "$bin/zwz" "$root/cli/zwz" ||
+        matches "$bin/zwz" "$app/Contents/MacOS/zwz" || fail "An unmanaged item exists at $bin/zwz."
 fi
 
 if [ "$system" = macos ] && [ "$mode" = full ]; then
@@ -148,14 +148,15 @@ if [ "$system" = macos ] && [ "$mode" = full ]; then
     ditto "$mounted/ZipWiz.app" "$stage/new"
     codesign --verify --deep --strict "$stage/new"
     target=$app
-    command_target="$app/Contents/MacOS/zipwiz"
+    [ -x "$stage/new/Contents/MacOS/zwz" ] || fail 'The verified package is missing the ZipWiz CLI.'
+    command_target="$app/Contents/MacOS/zwz"
 else
     stage=$(mktemp -d "$root/.payload.XXXXXXXX")
     mkdir "$stage/new"
     tar -xzf "$scratch/$asset" -C "$stage/new"
-    [ -x "$stage/new/zipwiz" ] || fail 'The verified package is missing the ZipWiz CLI.'
+    [ -x "$stage/new/zwz" ] || fail 'The verified package is missing the ZipWiz CLI.'
     target="$root/$mode"
-    command_target="$target/zipwiz"
+    command_target="$target/zwz"
     if [ "$mode" = full ]; then
         [ -x "$stage/new/zipwiz-desktop" ] || fail 'The verified package is missing the ZipWiz desktop app.'
         check_link "$bin/zipwiz-desktop" "$target/zipwiz-desktop"
@@ -180,10 +181,10 @@ if [ -e "$target" ]; then
 fi
 mv -- "$stage/new" "$target"
 
-remove_link "$bin/zipwiz" "$root/full/zipwiz"
-remove_link "$bin/zipwiz" "$root/cli/zipwiz"
-remove_link "$bin/zipwiz" "$app/Contents/MacOS/zipwiz"
-add_link "$bin/zipwiz" "$command_target"
+remove_link "$bin/zwz" "$root/full/zwz"
+remove_link "$bin/zwz" "$root/cli/zwz"
+remove_link "$bin/zwz" "$app/Contents/MacOS/zwz"
+add_link "$bin/zwz" "$command_target"
 if [ "$mode" = full ]; then
     if [ "$system" = linux ]; then
         add_link "$bin/zipwiz-desktop" "$target/zipwiz-desktop"
@@ -194,4 +195,4 @@ if [ "$mode" = full ]; then
     fi
 fi
 mime_update
-printf 'ZipWiz is installed. Run "%s/zipwiz" --help or add "%s" to PATH.\n' "$bin" "$bin"
+printf 'ZipWiz is installed. Run "%s/zwz" --help or add "%s" to PATH.\n' "$bin" "$bin"

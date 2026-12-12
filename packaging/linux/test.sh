@@ -17,9 +17,9 @@ rpm2cpio "$output/zipwiz-linux-$arch.rpm" | (cd "$stage/rpm" && cpio -id --quiet
 for directory in "$stage/cli" "$stage/full" "$stage/rpm/usr/share/doc/zipwiz"; do
     [[ -s "$directory/THIRD-PARTY-NOTICES.txt" ]]
 done
-python3 "$repo/packaging/test-cli.py" "$stage/cli/zipwiz" "$version"
-python3 "$repo/packaging/test-cli.py" "$stage/full/zipwiz" "$version" "$stage/full/backends/7zip/7zz"
-python3 "$repo/packaging/test-cli.py" "$stage/rpm/usr/bin/zipwiz" "$version"
+python3 "$repo/packaging/test-cli.py" "$stage/cli/zwz" "$version"
+python3 "$repo/packaging/test-cli.py" "$stage/full/zwz" "$version" "$stage/full/backends/7zip/7zz"
+python3 "$repo/packaging/test-cli.py" "$stage/rpm/usr/bin/zwz" "$version"
 "$stage/rpm/usr/lib/zipwiz/7zip/7zz" i > "$stage/rpm-formats"
 grep -Fq Rar5 "$stage/rpm-formats"
 
@@ -27,7 +27,7 @@ deb="$output/zipwiz-linux-$arch.deb"
 [[ "$(dpkg-deb -f "$deb" Package)" == zipwiz ]]
 [[ "$(dpkg-deb -f "$deb" Version)" == "$version" ]]
 sudo apt-get install -y --no-install-recommends "$deb"
-python3 "$repo/packaging/test-cli.py" /usr/bin/zipwiz "$version" /usr/lib/zipwiz/7zip/7zz
+python3 "$repo/packaging/test-cli.py" /usr/bin/zwz "$version" /usr/lib/zipwiz/7zip/7zz
 desktop-file-validate /usr/share/applications/com.batchrouter.ZipWiz.desktop
 test -f /usr/share/mime/packages/com.batchrouter.ZipWiz.xml
 grep -Fq 'Exec=zipwiz-desktop --compress -- %F' /usr/share/kio/servicemenus/zipwiz-compress.desktop
@@ -51,7 +51,7 @@ exit 1
 LAUNCH
 
 sudo apt-get remove -y zipwiz
-[[ ! -e /usr/bin/zipwiz && ! -e /usr/bin/zipwiz-desktop ]]
+[[ ! -e /usr/bin/zwz && ! -e /usr/bin/zipwiz-desktop ]]
 [[ ! -e /usr/share/applications/com.batchrouter.ZipWiz.desktop ]]
 [[ ! -e /usr/share/nautilus-python/extensions/zipwiz.py ]]
 [[ ! -e /usr/share/kio/servicemenus/zipwiz-compress.desktop ]]

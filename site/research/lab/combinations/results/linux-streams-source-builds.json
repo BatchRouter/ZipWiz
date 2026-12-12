@@ -1,0 +1,34 @@
+{
+  "snzip": {
+    "binary_sha256": "c7b8a3777c5979e6b0882ff28c4d6181236879d8670ac72feb5dabbc2cc6eaf0",
+    "source_sha256": "fbb6b816619628f385b62f44a00a1603be157fba6ed2d30de490b0c5e645bff8",
+    "source_version": "v1.0.5",
+    "source_url": "https://github.com/kubo/snzip/releases/download/v1.0.5/snzip-1.0.5.tar.gz",
+    "upstream": "https://github.com/kubo/snzip",
+    "build": {
+      "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+      "commands": [
+        "CPPFLAGS=-I{prefix}/usr/include LDFLAGS=-L{prefix}/usr/lib/x86_64-linux-gnu ./configure --with-static-snappy",
+        "make -j1"
+      ],
+      "linked_snappy_package": "libsnappy-dev 1.1.10-1build1"
+    },
+    "independent_checksum_reference": "https://github.com/Homebrew/homebrew-core/blob/master/Formula/s/snzip.rb"
+  },
+  "lzham": {
+    "binary_sha256": "fbab915b6f4242957a8b687164eb7c42c81d798b826b74584daecf5fbda67dd6",
+    "source_sha256": "c1a2b871ae0c7faaf4bb52409e69a1c644ee21ac1750f29df54d84da9ea951e0",
+    "source_version": "v1_0_stable1",
+    "source_url": "https://codeload.github.com/richgel999/lzham_codec/tar.gz/fb1a9b0a28d5194ad6a643ed89d704a6ffe1d91a",
+    "upstream": "https://github.com/richgel999/lzham_codec",
+    "build": {
+      "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+      "cmake": "3.28.3",
+      "commands": [
+        "cmake -S {source} -B {build} -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DCMAKE_CXX_FLAGS=-std=gnu++03",
+        "cmake --build {build} --parallel 1 --target lzhamtest"
+      ]
+    },
+    "source_commit": "fb1a9b0a28d5194ad6a643ed89d704a6ffe1d91a"
+  }
+}

@@ -1,0 +1,610 @@
+{
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "distribution": "Ubuntu 24.04.5 LTS",
+  "architecture": "x86_64",
+  "python": "3.12.3",
+  "affinity_logical_cpu": 0,
+  "available_logical_cpus": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "processor": {
+    "model name": "AMD Ryzen 5 3600 6-Core Processor",
+    "physical id": "0",
+    "core id": "0"
+  },
+  "seed": 69109,
+  "rounds": 2,
+  "warmups": 1,
+  "timeout_seconds": 45,
+  "tools": {
+    "lz4": {
+      "version": "*** LZ4 command line interface 64-bits v1.9.4, by Yann Collet ***",
+      "architecture": "amd64",
+      "upstream": "https://github.com/lz4/lz4",
+      "asset": "lz4_1.9.4-1build1.1_amd64.deb",
+      "asset_sha256": "6322e77aaee1975c5517892a39f63e80b3e2fe65219bf693192a564b1b9fc7aa",
+      "package_reference": "https://packages.ubuntu.com/noble/lz4",
+      "archive_path": "pool/universe/l/lz4/lz4_1.9.4-1build1.1_amd64.deb",
+      "package_version": "1.9.4-1build1.1",
+      "package": "lz4",
+      "binary_member": "lz4",
+      "binary_sha256": "87c0d5d060fd36c685b98a38611b7bd6c4614d40b36d29be84edcd6c173f8160"
+    },
+    "lzham": {
+      "binary_sha256": "fbab915b6f4242957a8b687164eb7c42c81d798b826b74584daecf5fbda67dd6",
+      "source_sha256": "c1a2b871ae0c7faaf4bb52409e69a1c644ee21ac1750f29df54d84da9ea951e0",
+      "source_version": "v1_0_stable1",
+      "source_url": "https://codeload.github.com/richgel999/lzham_codec/tar.gz/fb1a9b0a28d5194ad6a643ed89d704a6ffe1d91a",
+      "upstream": "https://github.com/richgel999/lzham_codec",
+      "build": {
+        "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "cmake": "3.28.3",
+        "commands": [
+          "cmake -S {source} -B {build} -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DCMAKE_CXX_FLAGS=-std=gnu++03",
+          "cmake --build {build} --parallel 1 --target lzhamtest"
+        ]
+      },
+      "source_commit": "fb1a9b0a28d5194ad6a643ed89d704a6ffe1d91a",
+      "package": null,
+      "binary_member": "lzhamtest",
+      "version": "LZHAM Codec - x64 Command Line Test App - Compiled Dec 12 2026 22:09:54\nExpecting LZHAM DLL Version 0x1010\nUsing static libraries.\nLoaded LZHAM DLL version 0x1010\n"
+    },
+    "snzip": {
+      "binary_sha256": "c7b8a3777c5979e6b0882ff28c4d6181236879d8670ac72feb5dabbc2cc6eaf0",
+      "source_sha256": "fbb6b816619628f385b62f44a00a1603be157fba6ed2d30de490b0c5e645bff8",
+      "source_version": "v1.0.5",
+      "source_url": "https://github.com/kubo/snzip/releases/download/v1.0.5/snzip-1.0.5.tar.gz",
+      "upstream": "https://github.com/kubo/snzip",
+      "build": {
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "commands": [
+          "CPPFLAGS=-I{prefix}/usr/include LDFLAGS=-L{prefix}/usr/lib/x86_64-linux-gnu ./configure --with-static-snappy",
+          "make -j1"
+        ],
+        "linked_snappy_package": "libsnappy-dev 1.1.10-1build1"
+      },
+      "independent_checksum_reference": "https://github.com/Homebrew/homebrew-core/blob/master/Formula/s/snzip.rb",
+      "package": null,
+      "binary_member": "snzip",
+      "version": "snzip 1.0.5\n\n  Usage: snzip [option ...] [file ...]\n\n  general options:"
+    },
+    "zstd": {
+      "version": "*** Zstandard CLI (64-bit) v1.5.5, by Yann Collet ***",
+      "architecture": "amd64",
+      "upstream": "https://github.com/facebook/zstd",
+      "asset": "zstd_1.5.5+dfsg2-2ubuntu0.1_amd64.deb",
+      "asset_sha256": "b4b2eb8543555897d07fa90c7804fc697d905d6535ffdedfb622266186ab9b84",
+      "package_reference": "https://packages.ubuntu.com/noble/zstd",
+      "archive_path": "pool/main/libz/libzstd/zstd_1.5.5+dfsg2-2ubuntu0.1_amd64.deb",
+      "package_version": "1.5.5+dfsg2-2ubuntu0.1",
+      "package": "zstd",
+      "binary_member": "zstd",
+      "binary_sha256": "5e7c73ad12dd7bac38a3aed9d803bf2c8be332e5b660bd394c855b830b30a902"
+    }
+  },
+  "packages": {
+    "advancecomp": {
+      "version": "2.5-1build1",
+      "architecture": "amd64",
+      "upstream": "http://www.advancemame.it/",
+      "asset": "advancecomp_2.5-1build1_amd64.deb",
+      "asset_sha256": "a6046321fd3b13e8c5728665be7b8148bdd30ab2ff4c6e9ccc666eed0af7c889",
+      "package_reference": "https://packages.ubuntu.com/noble/advancecomp",
+      "archive_path": "pool/main/a/advancecomp/advancecomp_2.5-1build1_amd64.deb"
+    },
+    "brotli": {
+      "version": "1.1.0-2ubuntu0.1",
+      "architecture": "amd64",
+      "upstream": "https://github.com/google/brotli",
+      "asset": "brotli_1.1.0-2ubuntu0.1_amd64.deb",
+      "asset_sha256": "16654269f1fc3fa2a538fd9fbf64b2a3e98824f12fd4d1e4ed700a65459f4b3b",
+      "package_reference": "https://packages.ubuntu.com/noble/brotli",
+      "archive_path": "pool/universe/b/brotli/brotli_1.1.0-2ubuntu0.1_amd64.deb"
+    },
+    "bzip2": {
+      "version": "1.0.8-5.1ubuntu0.1",
+      "architecture": "amd64",
+      "upstream": "https://sourceware.org/bzip2/",
+      "asset": "bzip2_1.0.8-5.1ubuntu0.1_amd64.deb",
+      "asset_sha256": "60fb79214dd8366fa39d7e69911294e72b9f1a4425a3d22f211359c8626e4b9e",
+      "package_reference": "https://packages.ubuntu.com/noble/bzip2",
+      "archive_path": "pool/main/b/bzip2/bzip2_1.0.8-5.1ubuntu0.1_amd64.deb"
+    },
+    "cmake-data": {
+      "version": "3.28.3-1build7",
+      "architecture": "all",
+      "upstream": "https://cmake.org/",
+      "asset": "cmake-data_3.28.3-1build7_all.deb",
+      "asset_sha256": "20a3b644211ce82f35c24f1f5052199adeb0ac159978a8740fd6c0959611557f",
+      "package_reference": "https://packages.ubuntu.com/noble/cmake-data",
+      "archive_path": "pool/main/c/cmake/cmake-data_3.28.3-1build7_all.deb"
+    },
+    "cmake": {
+      "version": "3.28.3-1build7",
+      "architecture": "amd64",
+      "upstream": "https://cmake.org/",
+      "asset": "cmake_3.28.3-1build7_amd64.deb",
+      "asset_sha256": "4b0a7f8c0daf27b26b46997d994ae5d1ee7a3d11dfcda9f7627bb1462c162295",
+      "package_reference": "https://packages.ubuntu.com/noble/cmake",
+      "archive_path": "pool/main/c/cmake/cmake_3.28.3-1build7_amd64.deb"
+    },
+    "gzip": {
+      "version": "1.12-1ubuntu3.2",
+      "architecture": "amd64",
+      "upstream": "https://www.gnu.org/software/gzip/",
+      "asset": "gzip_1.12-1ubuntu3.2_amd64.deb",
+      "asset_sha256": "4067522fbffe22672e4cf683bfc32e4a304bc872cf76f10049ab36d1a9eedb91",
+      "package_reference": "https://packages.ubuntu.com/noble/gzip",
+      "archive_path": "pool/main/g/gzip/gzip_1.12-1ubuntu3.2_amd64.deb"
+    },
+    "lbzip2": {
+      "version": "2.5-2.3",
+      "architecture": "amd64",
+      "upstream": "http://lbzip2.org/",
+      "asset": "lbzip2_2.5-2.3_amd64.deb",
+      "asset_sha256": "aaa4a7c614ae35b5a0648263c2ddeaf3ed565c29dbff25464f15eab700e047bc",
+      "package_reference": "https://packages.ubuntu.com/noble/lbzip2",
+      "archive_path": "pool/universe/l/lbzip2/lbzip2_2.5-2.3_amd64.deb"
+    },
+    "libarchive13t64": {
+      "version": "3.7.2-2ubuntu0.9",
+      "architecture": "amd64",
+      "upstream": "https://www.libarchive.org/",
+      "asset": "libarchive13t64_3.7.2-2ubuntu0.9_amd64.deb",
+      "asset_sha256": "b4e618d2237da9b00b88947113ebad8f93134f07f670a2df59cc5201c6c4307f",
+      "package_reference": "https://packages.ubuntu.com/noble/libarchive13t64",
+      "archive_path": "pool/main/liba/libarchive/libarchive13t64_3.7.2-2ubuntu0.9_amd64.deb"
+    },
+    "libbrotli1": {
+      "version": "1.1.0-2ubuntu0.1",
+      "architecture": "amd64",
+      "upstream": "https://github.com/google/brotli",
+      "asset": "libbrotli1_1.1.0-2ubuntu0.1_amd64.deb",
+      "asset_sha256": "70b188a86d81f30d7510aab30e25d638ed5037dded6691af1533952b71ac61de",
+      "package_reference": "https://packages.ubuntu.com/noble/libbrotli1",
+      "archive_path": "pool/main/b/brotli/libbrotli1_1.1.0-2ubuntu0.1_amd64.deb"
+    },
+    "libbz2-1.0": {
+      "version": "1.0.8-5.1ubuntu0.1",
+      "architecture": "amd64",
+      "upstream": "https://sourceware.org/bzip2/",
+      "asset": "libbz2-1.0_1.0.8-5.1ubuntu0.1_amd64.deb",
+      "asset_sha256": "36ee08b00b1ee5018b2fce02881b7d2d73c9b4e32990bde3388400d86c48126a",
+      "package_reference": "https://packages.ubuntu.com/noble/libbz2-1.0",
+      "archive_path": "pool/main/b/bzip2/libbz2-1.0_1.0.8-5.1ubuntu0.1_amd64.deb"
+    },
+    "libdeflate-tools": {
+      "version": "1.19-1build1.1",
+      "architecture": "amd64",
+      "upstream": "https://github.com/ebiggers/libdeflate",
+      "asset": "libdeflate-tools_1.19-1build1.1_amd64.deb",
+      "asset_sha256": "8a3b87fb1dac18f7653a49dda32ae168202a1f4f81df55f479cc94774fcdcaa1",
+      "package_reference": "https://packages.ubuntu.com/noble/libdeflate-tools",
+      "archive_path": "pool/universe/libd/libdeflate/libdeflate-tools_1.19-1build1.1_amd64.deb"
+    },
+    "libdeflate0": {
+      "version": "1.19-1build1.1",
+      "architecture": "amd64",
+      "upstream": "https://github.com/ebiggers/libdeflate",
+      "asset": "libdeflate0_1.19-1build1.1_amd64.deb",
+      "asset_sha256": "8e7dfa9e63a9b5058071b84da48bb2e30dea07de169e80fbc759fe0e68639269",
+      "package_reference": "https://packages.ubuntu.com/noble/libdeflate0",
+      "archive_path": "pool/main/libd/libdeflate/libdeflate0_1.19-1build1.1_amd64.deb"
+    },
+    "libjsoncpp25": {
+      "version": "1.9.5-6build1",
+      "architecture": "amd64",
+      "upstream": "https://github.com/open-source-parsers/jsoncpp",
+      "asset": "libjsoncpp25_1.9.5-6build1_amd64.deb",
+      "asset_sha256": "8efea5b75952f3ad1c40e6b5b31de687c297ea29f87f8b63efebb55e13467211",
+      "package_reference": "https://packages.ubuntu.com/noble/libjsoncpp25",
+      "archive_path": "pool/main/libj/libjsoncpp/libjsoncpp25_1.9.5-6build1_amd64.deb"
+    },
+    "liblz1": {
+      "version": "1.14-1",
+      "architecture": "amd64",
+      "upstream": "http://www.nongnu.org/lzip/lzlib.html",
+      "asset": "liblz1_1.14-1_amd64.deb",
+      "asset_sha256": "421a05d3d17e0367b7889a4f041a1dfe241d22e00a51eab2aa8238c214151d23",
+      "package_reference": "https://packages.ubuntu.com/noble/liblz1",
+      "archive_path": "pool/universe/l/lzlib/liblz1_1.14-1_amd64.deb"
+    },
+    "liblz4-1": {
+      "version": "1.9.4-1build1.1",
+      "architecture": "amd64",
+      "upstream": "https://github.com/lz4/lz4",
+      "asset": "liblz4-1_1.9.4-1build1.1_amd64.deb",
+      "asset_sha256": "319331270d5cc52d5ebffe51c941d7b01b432bc402c2924b557209a64d4ecbad",
+      "package_reference": "https://packages.ubuntu.com/noble/liblz4-1",
+      "archive_path": "pool/main/l/lz4/liblz4-1_1.9.4-1build1.1_amd64.deb"
+    },
+    "liblzfse1": {
+      "version": "1.0-1",
+      "architecture": "amd64",
+      "upstream": "https://github.com/lzfse/lzfse",
+      "asset": "liblzfse1_1.0-1_amd64.deb",
+      "asset_sha256": "b715c221c27300b0d2d4066be5b930e08e53c00809fa3944dcc9fd4da59cb26d",
+      "package_reference": "https://packages.ubuntu.com/noble/liblzfse1",
+      "archive_path": "pool/universe/l/lzfse/liblzfse1_1.0-1_amd64.deb"
+    },
+    "liblzma5": {
+      "version": "5.6.1+really5.4.5-1ubuntu0.4",
+      "architecture": "amd64",
+      "upstream": "https://tukaani.org/xz/",
+      "asset": "liblzma5_5.6.1+really5.4.5-1ubuntu0.4_amd64.deb",
+      "asset_sha256": "5bcf5da2339331e21d3f42a831e82c61c54c6b2f29804010e8d59abd0ae52167",
+      "package_reference": "https://packages.ubuntu.com/noble/liblzma5",
+      "archive_path": "pool/main/x/xz-utils/liblzma5_5.6.1+really5.4.5-1ubuntu0.4_amd64.deb"
+    },
+    "liblzo2-2": {
+      "version": "2.10-2build4",
+      "architecture": "amd64",
+      "upstream": "https://www.oberhumer.com/opensource/lzo/",
+      "asset": "liblzo2-2_2.10-2build4_amd64.deb",
+      "asset_sha256": "e0d13be155013138b8db4cfe68212b866080af661c78302c2eab0d2f9d0d454e",
+      "package_reference": "https://packages.ubuntu.com/noble/liblzo2-2",
+      "archive_path": "pool/main/l/lzo2/liblzo2-2_2.10-2build4_amd64.deb"
+    },
+    "librhash0": {
+      "version": "1.4.3-3build1",
+      "architecture": "amd64",
+      "upstream": "http://rhash.sourceforge.net",
+      "asset": "librhash0_1.4.3-3build1_amd64.deb",
+      "asset_sha256": "e9ee69963ff1a56378b9c5ffdd21ea0feaec9647c522349b7612b25103490528",
+      "package_reference": "https://packages.ubuntu.com/noble/librhash0",
+      "archive_path": "pool/main/r/rhash/librhash0_1.4.3-3build1_amd64.deb"
+    },
+    "libsnappy-dev": {
+      "version": "1.1.10-1build1",
+      "architecture": "amd64",
+      "upstream": "https://google.github.io/snappy/",
+      "asset": "libsnappy-dev_1.1.10-1build1_amd64.deb",
+      "asset_sha256": "f40169c7a24cc4baae0032077b4b06263cc436095786d30bbde655ce1f68f0b3",
+      "package_reference": "https://packages.ubuntu.com/noble/libsnappy-dev",
+      "archive_path": "pool/main/s/snappy/libsnappy-dev_1.1.10-1build1_amd64.deb"
+    },
+    "libsnappy1v5": {
+      "version": "1.1.10-1build1",
+      "architecture": "amd64",
+      "upstream": "https://google.github.io/snappy/",
+      "asset": "libsnappy1v5_1.1.10-1build1_amd64.deb",
+      "asset_sha256": "c44dfa3b8be7c2873efb770890cb282a36a7e59b3b1900cb50d99f92e6be2da5",
+      "package_reference": "https://packages.ubuntu.com/noble/libsnappy1v5",
+      "archive_path": "pool/main/s/snappy/libsnappy1v5_1.1.10-1build1_amd64.deb"
+    },
+    "libuv1t64": {
+      "version": "1.48.0-1.1build1",
+      "architecture": "amd64",
+      "upstream": "https://github.com/libuv/libuv",
+      "asset": "libuv1t64_1.48.0-1.1build1_amd64.deb",
+      "asset_sha256": "72a1856b30af1e533494ab90742a2446f4491b15ddebcade6661a6e8d61b4359",
+      "package_reference": "https://packages.ubuntu.com/noble/libuv1t64",
+      "archive_path": "pool/main/libu/libuv1/libuv1t64_1.48.0-1.1build1_amd64.deb"
+    },
+    "libzstd1": {
+      "version": "1.5.5+dfsg2-2ubuntu0.1",
+      "architecture": "amd64",
+      "upstream": "https://github.com/facebook/zstd",
+      "asset": "libzstd1_1.5.5+dfsg2-2ubuntu0.1_amd64.deb",
+      "asset_sha256": "e1fde746dfc7e66f0606c2d4e2c55c8f1f430f37ac3a634680ba77e73c114bdb",
+      "package_reference": "https://packages.ubuntu.com/noble/libzstd1",
+      "archive_path": "pool/main/libz/libzstd/libzstd1_1.5.5+dfsg2-2ubuntu0.1_amd64.deb"
+    },
+    "lrzip": {
+      "version": "0.651-2ubuntu1",
+      "architecture": "amd64",
+      "upstream": "http://ck.kolivas.org/apps/lrzip/README.md",
+      "asset": "lrzip_0.651-2ubuntu1_amd64.deb",
+      "asset_sha256": "1b6cd8e797ab959b1c1ac6e4dc3b49da9bee844d8b83fbfe0d197811bd50fd47",
+      "package_reference": "https://packages.ubuntu.com/noble/lrzip",
+      "archive_path": "pool/universe/l/lrzip/lrzip_0.651-2ubuntu1_amd64.deb"
+    },
+    "lz4": {
+      "version": "1.9.4-1build1.1",
+      "architecture": "amd64",
+      "upstream": "https://github.com/lz4/lz4",
+      "asset": "lz4_1.9.4-1build1.1_amd64.deb",
+      "asset_sha256": "6322e77aaee1975c5517892a39f63e80b3e2fe65219bf693192a564b1b9fc7aa",
+      "package_reference": "https://packages.ubuntu.com/noble/lz4",
+      "archive_path": "pool/universe/l/lz4/lz4_1.9.4-1build1.1_amd64.deb"
+    },
+    "lzfse": {
+      "version": "1.0-1",
+      "architecture": "amd64",
+      "upstream": "https://github.com/lzfse/lzfse",
+      "asset": "lzfse_1.0-1_amd64.deb",
+      "asset_sha256": "d36bd3358eeef1f2953614c2fcbb48efeea02241a7560dfd24df8fc3cfafbdc8",
+      "package_reference": "https://packages.ubuntu.com/noble/lzfse",
+      "archive_path": "pool/universe/l/lzfse/lzfse_1.0-1_amd64.deb"
+    },
+    "lzip": {
+      "version": "1.24.1-1build1",
+      "architecture": "amd64",
+      "upstream": "http://www.nongnu.org/lzip/lzip.html",
+      "asset": "lzip_1.24.1-1build1_amd64.deb",
+      "asset_sha256": "51141ecbbc1ca1b1b2251e8b7754cfaf90501e86f003a5d72327f2e5a9f950bb",
+      "package_reference": "https://packages.ubuntu.com/noble/lzip",
+      "archive_path": "pool/main/l/lzip/lzip_1.24.1-1build1_amd64.deb"
+    },
+    "lzma-alone": {
+      "version": "9.22-2.2",
+      "architecture": "amd64",
+      "upstream": "http://www.7-zip.org/sdk.html",
+      "asset": "lzma-alone_9.22-2.2_amd64.deb",
+      "asset_sha256": "e332d5dcd5d6172dfc97a4ea2f010cf16934fa98e42e13d48ac1f4de9e098bf8",
+      "package_reference": "https://packages.ubuntu.com/noble/lzma-alone",
+      "archive_path": "pool/universe/l/lzma/lzma-alone_9.22-2.2_amd64.deb"
+    },
+    "lzop": {
+      "version": "1.04-2build3",
+      "architecture": "amd64",
+      "upstream": "https://www.lzop.org/",
+      "asset": "lzop_1.04-2build3_amd64.deb",
+      "asset_sha256": "5ac0e9b9aa4f1d0dd3dc09c1a37d4a983c954a966d4fee21690a9118038c4c5d",
+      "package_reference": "https://packages.ubuntu.com/noble/lzop",
+      "archive_path": "pool/main/l/lzop/lzop_1.04-2build3_amd64.deb"
+    },
+    "ncompress": {
+      "version": "5.0-1",
+      "architecture": "amd64",
+      "upstream": "https://github.com/vapier/ncompress",
+      "asset": "ncompress_5.0-1_amd64.deb",
+      "asset_sha256": "8e638763214a1a3cb9bb0ccbfeef1f9f2a09e6179b629dc18621cad3320265eb",
+      "package_reference": "https://packages.ubuntu.com/noble/ncompress",
+      "archive_path": "pool/universe/n/ncompress/ncompress_5.0-1_amd64.deb"
+    },
+    "pbzip2": {
+      "version": "1.1.13-1build1",
+      "architecture": "amd64",
+      "upstream": "https://launchpad.net/pbzip2/",
+      "asset": "pbzip2_1.1.13-1build1_amd64.deb",
+      "asset_sha256": "82a7f81c55c64a0146146f4c59c600d8389a223cf5255ce30de4da219f3fe0ce",
+      "package_reference": "https://packages.ubuntu.com/noble/pbzip2",
+      "archive_path": "pool/universe/p/pbzip2/pbzip2_1.1.13-1build1_amd64.deb"
+    },
+    "pdlzip": {
+      "version": "1.13-1",
+      "architecture": "amd64",
+      "upstream": "http://www.nongnu.org/lzip/pdlzip.html",
+      "asset": "pdlzip_1.13-1_amd64.deb",
+      "asset_sha256": "7272a6847cd7580b6ddf69efa01f830d651bbf764a7a7973c3be036a845ee55c",
+      "package_reference": "https://packages.ubuntu.com/noble/pdlzip",
+      "archive_path": "pool/universe/p/pdlzip/pdlzip_1.13-1_amd64.deb"
+    },
+    "pigz": {
+      "version": "2.8-1",
+      "architecture": "amd64",
+      "upstream": "http://zlib.net/pigz/",
+      "asset": "pigz_2.8-1_amd64.deb",
+      "asset_sha256": "9c90b8ada9e9c346b787aa7e827c1f70c4a8933ee322171689f2a0311e3f7b5e",
+      "package_reference": "https://packages.ubuntu.com/noble/pigz",
+      "archive_path": "pool/universe/p/pigz/pigz_2.8-1_amd64.deb"
+    },
+    "pixz": {
+      "version": "1.0.7-2build2",
+      "architecture": "amd64",
+      "upstream": "https://github.com/vasi/pixz",
+      "asset": "pixz_1.0.7-2build2_amd64.deb",
+      "asset_sha256": "9338984f9c3743793255574b987b12f62311e906b1a61b8caa43e2edf85a9a3a",
+      "package_reference": "https://packages.ubuntu.com/noble/pixz",
+      "archive_path": "pool/universe/p/pixz/pixz_1.0.7-2build2_amd64.deb"
+    },
+    "plzip": {
+      "version": "1.11-1",
+      "architecture": "amd64",
+      "upstream": "http://www.nongnu.org/lzip/plzip.html",
+      "asset": "plzip_1.11-1_amd64.deb",
+      "asset_sha256": "2b8157fa826bb8a7b83517a142bd2cf20e5314ee043926b478fa26dbf1798840",
+      "package_reference": "https://packages.ubuntu.com/noble/plzip",
+      "archive_path": "pool/universe/p/plzip/plzip_1.11-1_amd64.deb"
+    },
+    "python3-psutil": {
+      "version": "5.9.8-2build2",
+      "architecture": "amd64",
+      "upstream": "https://github.com/giampaolo/psutil",
+      "asset": "python3-psutil_5.9.8-2build2_amd64.deb",
+      "asset_sha256": "5be5d8f99a09ad1c6fe3b7827b977291d20565b2f52ceb9b47abd3453d3fc957",
+      "package_reference": "https://packages.ubuntu.com/noble/python3-psutil",
+      "archive_path": "pool/main/p/python-psutil/python3-psutil_5.9.8-2build2_amd64.deb"
+    },
+    "rzip": {
+      "version": "2.1-4.1",
+      "architecture": "amd64",
+      "upstream": "http://rzip.samba.org",
+      "asset": "rzip_2.1-4.1_amd64.deb",
+      "asset_sha256": "19532991f30ed9117c7664426370805c1a70bae5ae69cb31b830c4bce18eeacc",
+      "package_reference": "https://packages.ubuntu.com/noble/rzip",
+      "archive_path": "pool/universe/r/rzip/rzip_2.1-4.1_amd64.deb"
+    },
+    "snappy-tools": {
+      "version": "1-1",
+      "architecture": "amd64",
+      "upstream": "https://sr.ht/~nabijaczleweli/snappy-tools",
+      "asset": "snappy-tools_1-1_amd64.deb",
+      "asset_sha256": "d78fe7538751763ee6630b2815fbff5fc838dfbbe702d07109c84edd541c7aae",
+      "package_reference": "https://packages.ubuntu.com/noble/snappy-tools",
+      "archive_path": "pool/universe/s/snappy-tools/snappy-tools_1-1_amd64.deb"
+    },
+    "xz-utils": {
+      "version": "5.6.1+really5.4.5-1ubuntu0.4",
+      "architecture": "amd64",
+      "upstream": "https://tukaani.org/xz/",
+      "asset": "xz-utils_5.6.1+really5.4.5-1ubuntu0.4_amd64.deb",
+      "asset_sha256": "18ef3c30308990626cfbda8b6336ef6ef5a412d1991bdad0cdaa226fd2041ffe",
+      "package_reference": "https://packages.ubuntu.com/noble/xz-utils",
+      "archive_path": "pool/main/x/xz-utils/xz-utils_5.6.1+really5.4.5-1ubuntu0.4_amd64.deb"
+    },
+    "zlib1g": {
+      "version": "1:1.3.dfsg-3.1ubuntu2.3",
+      "architecture": "amd64",
+      "upstream": "http://zlib.net/",
+      "asset": "zlib1g_1%3a1.3.dfsg-3.1ubuntu2.3_amd64.deb",
+      "asset_sha256": "376249c8de139568221dbb242318cc8cb8f02299e3a62b7432948e1754fbddf9",
+      "package_reference": "https://packages.ubuntu.com/noble/zlib1g",
+      "archive_path": "pool/main/z/zlib/zlib1g_1.3.dfsg-3.1ubuntu2.3_amd64.deb"
+    },
+    "zopfli": {
+      "version": "1.0.3-2",
+      "architecture": "amd64",
+      "upstream": "https://github.com/google/zopfli",
+      "asset": "zopfli_1.0.3-2_amd64.deb",
+      "asset_sha256": "c3b49352cb681949c67667715e26f1942deafa95bd5c2631f9cafa3adb919b9d",
+      "package_reference": "https://packages.ubuntu.com/noble/zopfli",
+      "archive_path": "pool/universe/z/zopfli/zopfli_1.0.3-2_amd64.deb"
+    },
+    "zpaq": {
+      "version": "7.15+repack-1",
+      "architecture": "amd64",
+      "upstream": "http://mattmahoney.net/dc/zpaq.html",
+      "asset": "zpaq_7.15+repack-1_amd64.deb",
+      "asset_sha256": "009c216f2ec20968d59ca76ef7ad63bf5274b0c5c3e647c890875d9684a0e6f3",
+      "package_reference": "https://packages.ubuntu.com/noble/zpaq",
+      "archive_path": "pool/universe/z/zpaq/zpaq_7.15+repack-1_amd64.deb"
+    },
+    "zstd": {
+      "version": "1.5.5+dfsg2-2ubuntu0.1",
+      "architecture": "amd64",
+      "upstream": "https://github.com/facebook/zstd",
+      "asset": "zstd_1.5.5+dfsg2-2ubuntu0.1_amd64.deb",
+      "asset_sha256": "b4b2eb8543555897d07fa90c7804fc697d905d6535ffdedfb622266186ab9b84",
+      "package_reference": "https://packages.ubuntu.com/noble/zstd",
+      "archive_path": "pool/main/libz/libzstd/zstd_1.5.5+dfsg2-2ubuntu0.1_amd64.deb"
+    }
+  },
+  "profiles": [
+    {
+      "id": "lz4-1",
+      "tool": "lz4",
+      "suffix": ".lz4",
+      "encode": [
+        {
+          "tool": "lz4",
+          "args": [
+            "-q",
+            "-z",
+            "-1",
+            "-c",
+            "{input}"
+          ],
+          "stdout": true,
+          "stdin": false
+        }
+      ],
+      "decode": [
+        {
+          "tool": "lz4",
+          "args": [
+            "-q",
+            "-d",
+            "-c",
+            "{input}"
+          ],
+          "stdout": true,
+          "stdin": false
+        }
+      ]
+    },
+    {
+      "id": "zstd-6",
+      "tool": "zstd",
+      "suffix": ".zst",
+      "encode": [
+        {
+          "tool": "zstd",
+          "args": [
+            "-q",
+            "--single-thread",
+            "-6",
+            "-c",
+            "{input}"
+          ],
+          "stdout": true,
+          "stdin": false
+        }
+      ],
+      "decode": [
+        {
+          "tool": "zstd",
+          "args": [
+            "-q",
+            "--single-thread",
+            "-d",
+            "-c",
+            "{input}"
+          ],
+          "stdout": true,
+          "stdin": false
+        }
+      ]
+    },
+    {
+      "id": "snzip-framing",
+      "tool": "snzip",
+      "suffix": ".sz",
+      "encode": [
+        {
+          "tool": "snzip",
+          "args": [],
+          "stdout": true,
+          "stdin": true
+        }
+      ],
+      "decode": [
+        {
+          "tool": "snzip",
+          "args": [
+            "-d"
+          ],
+          "stdout": true,
+          "stdin": true
+        }
+      ]
+    },
+    {
+      "id": "lzham-d23-m2-t0",
+      "tool": "lzham",
+      "suffix": ".lzham",
+      "encode": [
+        {
+          "tool": "lzham",
+          "args": [
+            "-d23",
+            "-m2",
+            "-t0",
+            "c",
+            "{input}",
+            "{output}"
+          ],
+          "stdout": false,
+          "stdin": false
+        }
+      ],
+      "decode": [
+        {
+          "tool": "lzham",
+          "args": [
+            "-t0",
+            "d",
+            "{input}",
+            "{output}"
+          ],
+          "stdout": false,
+          "stdin": false
+        }
+      ]
+    }
+  ],
+  "storage": "WSL native filesystem; warm cache; no fsync; no simultaneous lane subprocesses",
+  "host_contention": "Shared Windows host; WSL logical CPU pin is not physical-core reservation"
+}

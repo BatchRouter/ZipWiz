@@ -1,0 +1,602 @@
+{
+  "qwen-attention.bf16": {
+    "byte-planes-adaptive1": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1104919,
+      "frame_percent": 68.8152079679528,
+      "encode_ms": 4.3039,
+      "decode_ms": 1.3049,
+      "encode_mib_s": 355.7819651943586,
+      "decode_mib_s": 1173.4615679362403,
+      "encode_ns_minmax": [
+        4190800,
+        4820200
+      ],
+      "decode_ns_minmax": [
+        1278900,
+        1712600
+      ],
+      "codec_flags": 2
+    },
+    "byte-planes-adaptive3": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1145733,
+      "frame_percent": 71.35713538345026,
+      "encode_ms": 7.0192,
+      "decode_ms": 1.6918,
+      "encode_mib_s": 218.1516412126738,
+      "decode_mib_s": 905.1010757772787,
+      "encode_ns_minmax": [
+        6901200,
+        7713200
+      ],
+      "decode_ns_minmax": [
+        1656400,
+        1771700
+      ],
+      "codec_flags": 2
+    },
+    "exponent-planes-adaptive1": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1100310,
+      "frame_percent": 68.52815589126276,
+      "encode_ms": 4.1612,
+      "decode_ms": 1.3239,
+      "encode_mib_s": 367.9827934249736,
+      "decode_mib_s": 1156.6205906790542,
+      "encode_ns_minmax": [
+        3977100,
+        4806100
+      ],
+      "decode_ns_minmax": [
+        1314400,
+        1407500
+      ],
+      "codec_flags": 1
+    },
+    "exponent-planes-adaptive3": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1137620,
+      "frame_percent": 70.85185148278062,
+      "encode_ms": 6.5329,
+      "decode_ms": 1.7747,
+      "encode_mib_s": 234.39054631174517,
+      "decode_mib_s": 862.8218853890799,
+      "encode_ns_minmax": [
+        6389100,
+        7484200
+      ],
+      "decode_ns_minmax": [
+        1686900,
+        1984700
+      ],
+      "codec_flags": 1
+    },
+    "exponent-zstd1-residual-store": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1100310,
+      "frame_percent": 68.52815589126276,
+      "encode_ms": 4.0329,
+      "decode_ms": 1.3395,
+      "encode_mib_s": 379.68955342309505,
+      "decode_mib_s": 1143.150429264651,
+      "encode_ns_minmax": [
+        3794900,
+        4399900
+      ],
+      "decode_ns_minmax": [
+        1305600,
+        1624400
+      ],
+      "codec_flags": 1
+    },
+    "exponent-zstd3-residual-store": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1137620,
+      "frame_percent": 70.85185148278062,
+      "encode_ms": 6.3877,
+      "decode_ms": 1.6812,
+      "encode_mib_s": 239.71852153357233,
+      "decode_mib_s": 910.8077563645015,
+      "encode_ns_minmax": [
+        6252400,
+        7276000
+      ],
+      "decode_ns_minmax": [
+        1649900,
+        2308100
+      ],
+      "codec_flags": 1
+    },
+    "shuffle2-zstd1": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1112379,
+      "frame_percent": 69.27982252471301,
+      "encode_ms": 4.4062,
+      "decode_ms": 1.6541,
+      "encode_mib_s": 347.5216740048114,
+      "decode_mib_s": 925.7300042319085,
+      "encode_ns_minmax": [
+        4306500,
+        5187600
+      ],
+      "decode_ns_minmax": [
+        1618900,
+        1861500
+      ],
+      "codec_flags": 1
+    },
+    "shuffle2-zstd3": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1149299,
+      "frame_percent": 71.57922861527423,
+      "encode_ms": 7.3202,
+      "decode_ms": 2.0443,
+      "encode_mib_s": 209.18144312996913,
+      "decode_mib_s": 749.033899134178,
+      "encode_ns_minmax": [
+        7145600,
+        8379100
+      ],
+      "decode_ns_minmax": [
+        1997500,
+        2261300
+      ],
+      "codec_flags": 1
+    },
+    "store": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1605696,
+      "frame_percent": 100.00398596938776,
+      "encode_ms": 0.6605,
+      "decode_ms": 0.6614,
+      "encode_mib_s": 2318.319454958365,
+      "decode_mib_s": 2315.164801935289,
+      "encode_ns_minmax": [
+        572400,
+        670500
+      ],
+      "decode_ns_minmax": [
+        599200,
+        778400
+      ],
+      "codec_flags": 0
+    },
+    "zstd1": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1261276,
+      "frame_percent": 78.55324258609694,
+      "encode_ms": 2.2218,
+      "decode_ms": 2.2987,
+      "encode_mib_s": 689.1934467548834,
+      "decode_mib_s": 666.1373819985209,
+      "encode_ns_minmax": [
+        2198700,
+        2554800
+      ],
+      "decode_ns_minmax": [
+        2236400,
+        3085400
+      ],
+      "codec_flags": 1
+    },
+    "zstd3": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1261357,
+      "frame_percent": 78.55828732860331,
+      "encode_ms": 2.6515,
+      "decode_ms": 2.3079,
+      "encode_mib_s": 577.5033000188572,
+      "decode_mib_s": 663.4819532908705,
+      "encode_ns_minmax": [
+        2330500,
+        2933900
+      ],
+      "decode_ns_minmax": [
+        2268000,
+        2731800
+      ],
+      "codec_flags": 1
+    }
+  },
+  "qwen-mlp.bf16": {
+    "byte-planes-adaptive1": {
+      "input_bytes": 8716288,
+      "frame_bytes": 5983614,
+      "frame_percent": 68.64864951685855,
+      "encode_ms": 24.5662,
+      "decode_ms": 8.5493,
+      "encode_mib_s": 338.37142089537656,
+      "decode_mib_s": 972.3018258804815,
+      "encode_ns_minmax": [
+        24262100,
+        25524600
+      ],
+      "decode_ns_minmax": [
+        8327600,
+        9545300
+      ],
+      "codec_flags": 2
+    },
+    "byte-planes-adaptive3": {
+      "input_bytes": 8716288,
+      "frame_bytes": 6225440,
+      "frame_percent": 71.42306449718045,
+      "encode_ms": 38.6805,
+      "decode_ms": 10.8936,
+      "encode_mib_s": 214.90156538824473,
+      "decode_mib_s": 763.0627157229933,
+      "encode_ns_minmax": [
+        38038300,
+        45063200
+      ],
+      "decode_ns_minmax": [
+        10458100,
+        11498200
+      ],
+      "codec_flags": 2
+    },
+    "exponent-planes-adaptive1": {
+      "input_bytes": 8716288,
+      "frame_bytes": 5945875,
+      "frame_percent": 68.21567850901668,
+      "encode_ms": 23.6543,
+      "decode_ms": 8.9205,
+      "encode_mib_s": 351.41602161129265,
+      "decode_mib_s": 931.842385516507,
+      "encode_ns_minmax": [
+        23183200,
+        27610100
+      ],
+      "decode_ns_minmax": [
+        8565800,
+        10019100
+      ],
+      "codec_flags": 1
+    },
+    "exponent-planes-adaptive3": {
+      "input_bytes": 8716288,
+      "frame_bytes": 6154056,
+      "frame_percent": 70.60409201715225,
+      "encode_ms": 36.7175,
+      "decode_ms": 10.9047,
+      "encode_mib_s": 226.39068564036222,
+      "decode_mib_s": 762.2859867763441,
+      "encode_ns_minmax": [
+        35373700,
+        44086300
+      ],
+      "decode_ns_minmax": [
+        10370100,
+        14256000
+      ],
+      "codec_flags": 1
+    },
+    "exponent-zstd1-residual-store": {
+      "input_bytes": 8716288,
+      "frame_bytes": 5945875,
+      "frame_percent": 68.21567850901668,
+      "encode_ms": 21.1615,
+      "decode_ms": 8.8145,
+      "encode_mib_s": 392.8124187793871,
+      "decode_mib_s": 943.0483861818594,
+      "encode_ns_minmax": [
+        20924700,
+        22475800
+      ],
+      "decode_ns_minmax": [
+        8537000,
+        12064800
+      ],
+      "codec_flags": 1
+    },
+    "exponent-zstd3-residual-store": {
+      "input_bytes": 8716288,
+      "frame_bytes": 6154056,
+      "frame_percent": 70.60409201715225,
+      "encode_ms": 33.35,
+      "decode_ms": 10.8652,
+      "encode_mib_s": 249.2503748125937,
+      "decode_mib_s": 765.0572469903914,
+      "encode_ns_minmax": [
+        32619600,
+        41529800
+      ],
+      "decode_ns_minmax": [
+        10584500,
+        12362500
+      ],
+      "codec_flags": 1
+    },
+    "shuffle2-zstd1": {
+      "input_bytes": 8716288,
+      "frame_bytes": 5994431,
+      "frame_percent": 68.77275051030898,
+      "encode_ms": 24.5702,
+      "decode_ms": 9.4699,
+      "encode_mib_s": 338.31633442137223,
+      "decode_mib_s": 877.7811803714928,
+      "encode_ns_minmax": [
+        24054900,
+        25841300
+      ],
+      "decode_ns_minmax": [
+        9093300,
+        11373800
+      ],
+      "codec_flags": 1
+    },
+    "shuffle2-zstd3": {
+      "input_bytes": 8716288,
+      "frame_bytes": 6230647,
+      "frame_percent": 71.48280322999882,
+      "encode_ms": 38.8221,
+      "decode_ms": 12.2775,
+      "encode_mib_s": 214.11773191043247,
+      "decode_mib_s": 677.0515170026471,
+      "encode_ns_minmax": [
+        37876800,
+        39540800
+      ],
+      "decode_ns_minmax": [
+        11258400,
+        13300200
+      ],
+      "codec_flags": 1
+    },
+    "store": {
+      "input_bytes": 8716288,
+      "frame_bytes": 8716352,
+      "frame_percent": 100.0007342575188,
+      "encode_ms": 3.3686,
+      "decode_ms": 3.2556,
+      "encode_mib_s": 2467.642344000475,
+      "decode_mib_s": 2553.2927878117703,
+      "encode_ns_minmax": [
+        3320300,
+        4068500
+      ],
+      "decode_ns_minmax": [
+        3164600,
+        3359600
+      ],
+      "codec_flags": 0
+    },
+    "zstd1": {
+      "input_bytes": 8716288,
+      "frame_bytes": 6822354,
+      "frame_percent": 78.27132375616776,
+      "encode_ms": 12.2289,
+      "decode_ms": 12.6194,
+      "encode_mib_s": 679.7422499161821,
+      "decode_mib_s": 658.708020983565,
+      "encode_ns_minmax": [
+        11942600,
+        14335200
+      ],
+      "decode_ns_minmax": [
+        12164100,
+        13692100
+      ],
+      "codec_flags": 1
+    },
+    "zstd3": {
+      "input_bytes": 8716288,
+      "frame_bytes": 6822991,
+      "frame_percent": 78.27863191303454,
+      "encode_ms": 14.1075,
+      "decode_ms": 12.5275,
+      "encode_mib_s": 589.2255892255893,
+      "decode_mib_s": 663.5402115346238,
+      "encode_ns_minmax": [
+        14014200,
+        14712000
+      ],
+      "decode_ns_minmax": [
+        12138800,
+        12982400
+      ],
+      "codec_flags": 1
+    }
+  },
+  "uniform.bf16": {
+    "byte-planes-adaptive1": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1605696,
+      "frame_percent": 100.00398596938776,
+      "encode_ms": 2.0004,
+      "decode_ms": 0.5905,
+      "encode_mib_s": 765.4719056188762,
+      "decode_mib_s": 2593.1414055884843,
+      "encode_ns_minmax": [
+        1951900,
+        2257100
+      ],
+      "decode_ns_minmax": [
+        563400,
+        657800
+      ],
+      "codec_flags": 0
+    },
+    "byte-planes-adaptive3": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1605696,
+      "frame_percent": 100.00398596938776,
+      "encode_ms": 2.2038,
+      "decode_ms": 0.5938,
+      "encode_mib_s": 694.822579181414,
+      "decode_mib_s": 2578.7302121926573,
+      "encode_ns_minmax": [
+        2055800,
+        2367600
+      ],
+      "decode_ns_minmax": [
+        563100,
+        774700
+      ],
+      "codec_flags": 0
+    },
+    "exponent-planes-adaptive1": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1605696,
+      "frame_percent": 100.00398596938776,
+      "encode_ms": 1.7294,
+      "decode_ms": 0.6152,
+      "encode_mib_s": 885.4226899502718,
+      "decode_mib_s": 2489.0279583875163,
+      "encode_ns_minmax": [
+        1581600,
+        2646500
+      ],
+      "decode_ns_minmax": [
+        580200,
+        822400
+      ],
+      "codec_flags": 0
+    },
+    "exponent-planes-adaptive3": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1605696,
+      "frame_percent": 100.00398596938776,
+      "encode_ms": 1.8595,
+      "decode_ms": 0.6123,
+      "encode_mib_s": 823.4740521645604,
+      "decode_mib_s": 2500.816593173281,
+      "encode_ns_minmax": [
+        1655900,
+        2450000
+      ],
+      "decode_ns_minmax": [
+        579800,
+        660600
+      ],
+      "codec_flags": 0
+    },
+    "exponent-zstd1-residual-store": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1605727,
+      "frame_percent": 100.00591667330995,
+      "encode_ms": 1.5467,
+      "decode_ms": 0.6521,
+      "encode_mib_s": 990.0109911424323,
+      "decode_mib_s": 2348.1827940499925,
+      "encode_ns_minmax": [
+        1484000,
+        1567200
+      ],
+      "decode_ns_minmax": [
+        641100,
+        756600
+      ],
+      "codec_flags": 1
+    },
+    "exponent-zstd3-residual-store": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1605726,
+      "frame_percent": 100.00585439253827,
+      "encode_ms": 1.6908,
+      "decode_ms": 0.639,
+      "encode_mib_s": 905.6363851431275,
+      "decode_mib_s": 2396.322378716745,
+      "encode_ns_minmax": [
+        1585500,
+        2152200
+      ],
+      "decode_ns_minmax": [
+        620900,
+        844400
+      ],
+      "codec_flags": 1
+    },
+    "shuffle2-zstd1": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1605745,
+      "frame_percent": 100.00703772720026,
+      "encode_ms": 2.2367,
+      "decode_ms": 0.8936,
+      "encode_mib_s": 684.6023159118344,
+      "decode_mib_s": 1713.5743061772605,
+      "encode_ns_minmax": [
+        2151900,
+        2280500
+      ],
+      "decode_ns_minmax": [
+        811500,
+        1094100
+      ],
+      "codec_flags": 1
+    },
+    "shuffle2-zstd3": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1605744,
+      "frame_percent": 100.00697544642857,
+      "encode_ms": 2.4137,
+      "decode_ms": 0.8648,
+      "encode_mib_s": 634.3994696938311,
+      "decode_mib_s": 1770.6406105457909,
+      "encode_ns_minmax": [
+        2220500,
+        2629200
+      ],
+      "decode_ns_minmax": [
+        819100,
+        1026600
+      ],
+      "codec_flags": 1
+    },
+    "store": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1605696,
+      "frame_percent": 100.00398596938776,
+      "encode_ms": 0.6404,
+      "decode_ms": 0.6145,
+      "encode_mib_s": 2391.0836976889445,
+      "decode_mib_s": 2491.8633034987797,
+      "encode_ns_minmax": [
+        577900,
+        683100
+      ],
+      "decode_ns_minmax": [
+        605200,
+        702600
+      ],
+      "codec_flags": 0
+    },
+    "zstd1": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1605745,
+      "frame_percent": 100.00703772720026,
+      "encode_ms": 1.25,
+      "decode_ms": 0.5854,
+      "encode_mib_s": 1225.0,
+      "decode_mib_s": 2615.732832251452,
+      "encode_ns_minmax": [
+        1161700,
+        1456000
+      ],
+      "decode_ns_minmax": [
+        571600,
+        813500
+      ],
+      "codec_flags": 1
+    },
+    "zstd3": {
+      "input_bytes": 1605632,
+      "frame_bytes": 1605744,
+      "frame_percent": 100.00697544642857,
+      "encode_ms": 1.2617,
+      "decode_ms": 0.6037,
+      "encode_mib_s": 1213.6403265435524,
+      "decode_mib_s": 2536.4419413616033,
+      "encode_ns_minmax": [
+        1145500,
+        1754500
+      ],
+      "decode_ns_minmax": [
+        566300,
+        884000
+      ],
+      "codec_flags": 1
+    }
+  }
+}

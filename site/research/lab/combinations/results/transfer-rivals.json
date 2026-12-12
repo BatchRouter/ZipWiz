@@ -1,0 +1,38 @@
+{
+  "os": "Windows-11-10.0.26200-SP0",
+  "python": "3.12.10",
+  "psutil": "7.2.2",
+  "affinity_logical_cpu": 10,
+  "rounds": 3,
+  "warmups": 1,
+  "seed": 72061,
+  "methods": {
+    "dwd-hamburg": [
+      "zip-deflate6",
+      "tar.zst-3",
+      "tar.zst-9",
+      "7z-lzma2-5",
+      "lab/path-solid-zstd3",
+      "lab/auto-sampled-v1",
+      "lab/path-256k-zstd3-shuffle4",
+      "lab/path-256k-zstd3-delta4-lag16-shuffle4",
+      "openzl/serial",
+      "openzl/le-i32"
+    ],
+    "zstd-releases": [
+      "zip-deflate6",
+      "tar.zst-3",
+      "tar.zst-9",
+      "7z-lzma2-5",
+      "lab/path-solid-zstd3",
+      "lab/auto-sampled-v1",
+      "lab/path-cdc64k-zstd3-raw-dedup"
+    ]
+  },
+  "exe_sha256": {
+    "libarchive_cli": "a3ac62fd4cdf619a7c53f71ca3fe5fb42f72020975670ff29afe3603f6416a8e",
+    "7za": "dd3757f31c97e33776f2590317d4fb12f2da075db3dbb1e3f94d0f2a01d84ffa",
+    "lab": "9544b34737bdcff2cfcbff9f8b6bbd024d759d4195e03d0fb8ef5543b2ef8701",
+    "openzl": "ed535417d2266661244a69d6eed9b7ec7f5800b982d1885db8f02006cb24ebcf"
+  }
+}

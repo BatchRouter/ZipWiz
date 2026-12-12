@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ZipWiz
+Comment=Create and extract archives
+Exec=zipwiz-desktop %F
+Icon=com.batchrouter.ZipWiz
+Terminal=false
+Categories=Utility;Archiving;
+MimeType=application/x-zipwiz;

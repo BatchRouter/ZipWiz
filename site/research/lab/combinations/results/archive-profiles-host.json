@@ -1,0 +1,828 @@
+{
+  "status": "complete",
+  "start_utc": "2026-12-12T20:36:17.605530+00:00",
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "python": "3.12.10",
+  "psutil": "7.2.2",
+  "affinity_logical_cpu": 8,
+  "physical_cores": 6,
+  "logical_cores": 12,
+  "fixture_manifests": {
+    "dev": {
+      "sha256": "f79de16dc5df14c8f13b479d2cead701d09e81ef7d1f26cd3e8961367e72c510",
+      "filename": "fixtures.json"
+    },
+    "transfer": {
+      "sha256": "3e474124123a20bd2a1d0187dda69b9448095160b8f4fe1a1de62b7d2fc1f7c3",
+      "filename": "transfer-fixtures.json"
+    },
+    "scale": {
+      "sha256": "2f2e2eb8a4348023763b3c6f10747f7b3541725f63704ed998dd41df89fa5270",
+      "filename": "scale-fixtures.json"
+    }
+  },
+  "runner_sha256": "d4d9984562da1cd3f6b07d888467e7c8f36a148372d34aba2cc3ca20d20f29af",
+  "seed": 606812,
+  "timed_rounds": 2,
+  "unscored_warmups": 1,
+  "timeout_seconds_per_native_process": 180,
+  "expected_rows": 588,
+  "scheduler": "Shuffle a new copy of manifest case/profile insertion order each round using one random.Random(seed)",
+  "input_cache": "OS cache was not cleared between subprocesses",
+  "scratch_volume": "C:",
+  "concurrency": "CPU 2 stream sweep can share system cache, memory and volume I/O",
+  "tools": {
+    "7za": {
+      "sha256": "dd3757f31c97e33776f2590317d4fb12f2da075db3dbb1e3f94d0f2a01d84ffa",
+      "version": "7-Zip (a) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06",
+      "filename": "7za.exe"
+    },
+    "bsdtar": {
+      "sha256": "a3ac62fd4cdf619a7c53f71ca3fe5fb42f72020975670ff29afe3603f6416a8e",
+      "version": "bsdtar 3.8.9 - libarchive 3.8.9 zlib/1.2.13.1-motley liblzma/5.8.3 bz2lib/1.0.8 libzstd/1.5.7 cng/2.0 libb2/bundled",
+      "filename": "tar.exe"
+    }
+  },
+  "cases": {
+    "high-entropy": {
+      "lane": "dev",
+      "profiles": [
+        "7z-lzma2-1-solid",
+        "7z-lzma2-1-nonsolid",
+        "7z-lzma2-5-solid",
+        "7z-lzma2-5-nonsolid",
+        "7z-lzma2-7-solid",
+        "7z-lzma2-7-nonsolid",
+        "7z-lzma2-5-solid-dict1m",
+        "7z-lzma2-5-solid-fb32",
+        "7z-ppmd-solid-mem16m-order6",
+        "zip-deflate-1",
+        "zip-deflate-5",
+        "zip-deflate-9",
+        "tar-gzip-1",
+        "tar-gzip-9",
+        "tar-bzip2-1",
+        "tar-bzip2-9",
+        "tar-xz-1",
+        "tar-xz-3",
+        "tar-zstd-3"
+      ],
+      "file_count": 6,
+      "raw_bytes": 5904191,
+      "path_order_tree_sha256": "9d7293cc49ee4478e3f79d6d943f7ce6940637ddd3151346b099b290d26c191f"
+    },
+    "numeric": {
+      "lane": "dev",
+      "profiles": [
+        "7z-lzma2-1-solid",
+        "7z-lzma2-1-nonsolid",
+        "7z-lzma2-5-solid",
+        "7z-lzma2-5-nonsolid",
+        "7z-lzma2-7-solid",
+        "7z-lzma2-7-nonsolid",
+        "7z-lzma2-5-solid-dict1m",
+        "7z-lzma2-5-solid-fb32",
+        "7z-ppmd-solid-mem16m-order6",
+        "zip-deflate-1",
+        "zip-deflate-5",
+        "zip-deflate-9",
+        "tar-gzip-1",
+        "tar-gzip-9",
+        "tar-bzip2-1",
+        "tar-bzip2-9",
+        "tar-xz-1",
+        "tar-xz-3",
+        "tar-zstd-3"
+      ],
+      "file_count": 1,
+      "raw_bytes": 16777216,
+      "path_order_tree_sha256": "87c1f31bd569c1f079d3c39f45a6543dbff82346467c3b9e69c6f6f77d598900"
+    },
+    "ripgrep": {
+      "lane": "dev",
+      "profiles": [
+        "7z-lzma2-1-solid",
+        "7z-lzma2-1-nonsolid",
+        "7z-lzma2-5-solid",
+        "7z-lzma2-5-nonsolid",
+        "7z-lzma2-7-solid",
+        "7z-lzma2-7-nonsolid",
+        "7z-lzma2-5-solid-dict1m",
+        "7z-lzma2-5-solid-fb32",
+        "7z-ppmd-solid-mem16m-order6",
+        "zip-deflate-1",
+        "zip-deflate-5",
+        "zip-deflate-9",
+        "tar-gzip-1",
+        "tar-gzip-9",
+        "tar-bzip2-1",
+        "tar-bzip2-9",
+        "tar-xz-1",
+        "tar-xz-3",
+        "tar-zstd-3"
+      ],
+      "file_count": 212,
+      "raw_bytes": 3025946,
+      "path_order_tree_sha256": "a4774eb2b25cf8c57dcbfdde2afd5a249fcdaa0146d47f12fbd024455f3968dd"
+    },
+    "silesia-dickens": {
+      "lane": "dev",
+      "profiles": [
+        "7z-lzma2-1-solid",
+        "7z-lzma2-1-nonsolid",
+        "7z-lzma2-5-solid",
+        "7z-lzma2-5-nonsolid",
+        "7z-lzma2-7-solid",
+        "7z-lzma2-7-nonsolid",
+        "7z-lzma2-5-solid-dict1m",
+        "7z-lzma2-5-solid-fb32",
+        "7z-ppmd-solid-mem16m-order6",
+        "zip-deflate-1",
+        "zip-deflate-5",
+        "zip-deflate-9",
+        "tar-gzip-1",
+        "tar-gzip-9",
+        "tar-bzip2-1",
+        "tar-bzip2-9",
+        "tar-xz-1",
+        "tar-xz-3",
+        "tar-zstd-3"
+      ],
+      "file_count": 1,
+      "raw_bytes": 10192446,
+      "path_order_tree_sha256": "c789507353c709ae8a97f1d099944d2f7b0b47f66edd5b4d085a51f4fe2568a6"
+    },
+    "silesia-samba": {
+      "lane": "dev",
+      "profiles": [
+        "7z-lzma2-1-solid",
+        "7z-lzma2-1-nonsolid",
+        "7z-lzma2-5-solid",
+        "7z-lzma2-5-nonsolid",
+        "7z-lzma2-7-solid",
+        "7z-lzma2-7-nonsolid",
+        "7z-lzma2-5-solid-dict1m",
+        "7z-lzma2-5-solid-fb32",
+        "7z-ppmd-solid-mem16m-order6",
+        "zip-deflate-1",
+        "zip-deflate-5",
+        "zip-deflate-9",
+        "tar-gzip-1",
+        "tar-gzip-9",
+        "tar-bzip2-1",
+        "tar-bzip2-9",
+        "tar-xz-1",
+        "tar-xz-3",
+        "tar-zstd-3"
+      ],
+      "file_count": 1,
+      "raw_bytes": 21606400,
+      "path_order_tree_sha256": "17b015bbf6977f9a53db21be79f17adf544725be4e4ad403b5588a6f8649fb7d"
+    },
+    "silesia-sao": {
+      "lane": "dev",
+      "profiles": [
+        "7z-lzma2-1-solid",
+        "7z-lzma2-1-nonsolid",
+        "7z-lzma2-5-solid",
+        "7z-lzma2-5-nonsolid",
+        "7z-lzma2-7-solid",
+        "7z-lzma2-7-nonsolid",
+        "7z-lzma2-5-solid-dict1m",
+        "7z-lzma2-5-solid-fb32",
+        "7z-ppmd-solid-mem16m-order6",
+        "zip-deflate-1",
+        "zip-deflate-5",
+        "zip-deflate-9",
+        "tar-gzip-1",
+        "tar-gzip-9",
+        "tar-bzip2-1",
+        "tar-bzip2-9",
+        "tar-xz-1",
+        "tar-xz-3",
+        "tar-zstd-3"
+      ],
+      "file_count": 1,
+      "raw_bytes": 7251944,
+      "path_order_tree_sha256": "6129eb2032063860a9d3d53262c4e27acae95992b9f4b4ea8e4c4a87b812dcfc"
+    },
+    "tiny-structured": {
+      "lane": "dev",
+      "profiles": [
+        "7z-lzma2-1-solid",
+        "7z-lzma2-1-nonsolid",
+        "7z-lzma2-5-solid",
+        "7z-lzma2-5-nonsolid",
+        "7z-lzma2-7-solid",
+        "7z-lzma2-7-nonsolid",
+        "7z-lzma2-5-solid-dict1m",
+        "7z-lzma2-5-solid-fb32",
+        "7z-ppmd-solid-mem16m-order6",
+        "zip-deflate-1",
+        "zip-deflate-5",
+        "zip-deflate-9",
+        "tar-gzip-1",
+        "tar-gzip-9",
+        "tar-bzip2-1",
+        "tar-bzip2-9",
+        "tar-xz-1",
+        "tar-xz-3",
+        "tar-zstd-3"
+      ],
+      "file_count": 864,
+      "raw_bytes": 190686,
+      "path_order_tree_sha256": "e71c6da7683d0f9472414cb7f1d75ec244aad2e0bfa258077bb6216cc2332638"
+    },
+    "versions": {
+      "lane": "dev",
+      "profiles": [
+        "7z-lzma2-1-solid",
+        "7z-lzma2-1-nonsolid",
+        "7z-lzma2-5-solid",
+        "7z-lzma2-5-nonsolid",
+        "7z-lzma2-7-solid",
+        "7z-lzma2-7-nonsolid",
+        "7z-lzma2-5-solid-dict1m",
+        "7z-lzma2-5-solid-fb32",
+        "7z-ppmd-solid-mem16m-order6",
+        "zip-deflate-1",
+        "zip-deflate-5",
+        "zip-deflate-9",
+        "tar-gzip-1",
+        "tar-gzip-9",
+        "tar-bzip2-1",
+        "tar-bzip2-9",
+        "tar-xz-1",
+        "tar-xz-3",
+        "tar-zstd-3"
+      ],
+      "file_count": 36,
+      "raw_bytes": 15896464,
+      "path_order_tree_sha256": "eed5fa2a5ede0209eb0efc6966a0f2f631cdeff69de4bb266947f744356d7038"
+    },
+    "dwd-hamburg": {
+      "lane": "transfer",
+      "profiles": [
+        "7z-lzma2-1-solid",
+        "7z-lzma2-1-nonsolid",
+        "7z-lzma2-5-solid",
+        "7z-lzma2-5-nonsolid",
+        "7z-lzma2-7-solid",
+        "7z-lzma2-7-nonsolid",
+        "7z-lzma2-5-solid-dict1m",
+        "7z-lzma2-5-solid-fb32",
+        "7z-ppmd-solid-mem16m-order6",
+        "zip-deflate-1",
+        "zip-deflate-5",
+        "zip-deflate-9",
+        "tar-gzip-1",
+        "tar-gzip-9",
+        "tar-bzip2-1",
+        "tar-bzip2-9",
+        "tar-xz-1",
+        "tar-xz-3",
+        "tar-zstd-3"
+      ],
+      "file_count": 1,
+      "raw_bytes": 8414208,
+      "path_order_tree_sha256": "baba2f90f29d4be6df53580d3d0c548e2bedc1e7337b685d881fb1a2c0878f16"
+    },
+    "zstd-releases": {
+      "lane": "transfer",
+      "profiles": [
+        "7z-lzma2-1-solid",
+        "7z-lzma2-1-nonsolid",
+        "7z-lzma2-5-solid",
+        "7z-lzma2-5-nonsolid",
+        "7z-lzma2-7-solid",
+        "7z-lzma2-7-nonsolid",
+        "7z-lzma2-5-solid-dict1m",
+        "7z-lzma2-5-solid-fb32",
+        "7z-ppmd-solid-mem16m-order6",
+        "zip-deflate-1",
+        "zip-deflate-5",
+        "zip-deflate-9",
+        "tar-gzip-1",
+        "tar-gzip-9",
+        "tar-bzip2-1",
+        "tar-bzip2-9",
+        "tar-xz-1",
+        "tar-xz-3",
+        "tar-zstd-3"
+      ],
+      "file_count": 1885,
+      "raw_bytes": 24557218,
+      "path_order_tree_sha256": "f50ac649c397becc5ea839d8d22ee31f072c97bd34567dd4cbeca0e6d05c22d4"
+    },
+    "enwik8": {
+      "lane": "scale",
+      "profiles": [
+        "7z-lzma2-1-solid",
+        "7z-lzma2-7-solid",
+        "zip-deflate-5",
+        "tar-gzip-9",
+        "tar-xz-3",
+        "tar-zstd-3"
+      ],
+      "file_count": 1,
+      "raw_bytes": 100000000,
+      "path_order_tree_sha256": "b3d7f4c189832158b07bc2e7459881397cc0f1017b42c23d2f29658dcaf562fe"
+    }
+  },
+  "profiles": {
+    "7z-lzma2-1-solid": {
+      "tool": "7za",
+      "extension": "7z",
+      "create": [
+        "{7ZA}",
+        "a",
+        "-t7z",
+        "-m0=LZMA2:d=16m:fb=64",
+        "-mx=1",
+        "-ms=on",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "restore": [
+        "{7ZA}",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ]
+    },
+    "7z-lzma2-1-nonsolid": {
+      "tool": "7za",
+      "extension": "7z",
+      "create": [
+        "{7ZA}",
+        "a",
+        "-t7z",
+        "-m0=LZMA2:d=16m:fb=64",
+        "-mx=1",
+        "-ms=off",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "restore": [
+        "{7ZA}",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ]
+    },
+    "7z-lzma2-5-solid": {
+      "tool": "7za",
+      "extension": "7z",
+      "create": [
+        "{7ZA}",
+        "a",
+        "-t7z",
+        "-m0=LZMA2:d=16m:fb=64",
+        "-mx=5",
+        "-ms=on",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "restore": [
+        "{7ZA}",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ]
+    },
+    "7z-lzma2-5-nonsolid": {
+      "tool": "7za",
+      "extension": "7z",
+      "create": [
+        "{7ZA}",
+        "a",
+        "-t7z",
+        "-m0=LZMA2:d=16m:fb=64",
+        "-mx=5",
+        "-ms=off",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "restore": [
+        "{7ZA}",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ]
+    },
+    "7z-lzma2-7-solid": {
+      "tool": "7za",
+      "extension": "7z",
+      "create": [
+        "{7ZA}",
+        "a",
+        "-t7z",
+        "-m0=LZMA2:d=16m:fb=64",
+        "-mx=7",
+        "-ms=on",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "restore": [
+        "{7ZA}",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ]
+    },
+    "7z-lzma2-7-nonsolid": {
+      "tool": "7za",
+      "extension": "7z",
+      "create": [
+        "{7ZA}",
+        "a",
+        "-t7z",
+        "-m0=LZMA2:d=16m:fb=64",
+        "-mx=7",
+        "-ms=off",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "restore": [
+        "{7ZA}",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ]
+    },
+    "7z-lzma2-5-solid-dict1m": {
+      "tool": "7za",
+      "extension": "7z",
+      "create": [
+        "{7ZA}",
+        "a",
+        "-t7z",
+        "-m0=LZMA2:d=1m:fb=64",
+        "-mx=5",
+        "-ms=on",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "restore": [
+        "{7ZA}",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ]
+    },
+    "7z-lzma2-5-solid-fb32": {
+      "tool": "7za",
+      "extension": "7z",
+      "create": [
+        "{7ZA}",
+        "a",
+        "-t7z",
+        "-m0=LZMA2:d=16m:fb=32",
+        "-mx=5",
+        "-ms=on",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "restore": [
+        "{7ZA}",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ]
+    },
+    "7z-ppmd-solid-mem16m-order6": {
+      "tool": "7za",
+      "extension": "7z",
+      "create": [
+        "{7ZA}",
+        "a",
+        "-t7z",
+        "-m0=PPMd:mem=16m:o=6",
+        "-mx=5",
+        "-ms=on",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "restore": [
+        "{7ZA}",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ]
+    },
+    "zip-deflate-1": {
+      "tool": "7za",
+      "extension": "zip",
+      "create": [
+        "{7ZA}",
+        "a",
+        "-tzip",
+        "-mm=Deflate",
+        "-mx=1",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "restore": [
+        "{7ZA}",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ]
+    },
+    "zip-deflate-5": {
+      "tool": "7za",
+      "extension": "zip",
+      "create": [
+        "{7ZA}",
+        "a",
+        "-tzip",
+        "-mm=Deflate",
+        "-mx=5",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "restore": [
+        "{7ZA}",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ]
+    },
+    "zip-deflate-9": {
+      "tool": "7za",
+      "extension": "zip",
+      "create": [
+        "{7ZA}",
+        "a",
+        "-tzip",
+        "-mm=Deflate",
+        "-mx=9",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "restore": [
+        "{7ZA}",
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ]
+    },
+    "tar-gzip-1": {
+      "tool": "bsdtar",
+      "extension": "tar.gz",
+      "create": [
+        "{BSDTAR}",
+        "-cf",
+        "{archive}",
+        "--format=ustar",
+        "-z",
+        "--options",
+        "gzip:compression-level=1,gzip:!timestamp",
+        "."
+      ],
+      "restore": [
+        "{BSDTAR}",
+        "-xf",
+        "{archive}",
+        "-C",
+        "{restored}"
+      ]
+    },
+    "tar-gzip-9": {
+      "tool": "bsdtar",
+      "extension": "tar.gz",
+      "create": [
+        "{BSDTAR}",
+        "-cf",
+        "{archive}",
+        "--format=ustar",
+        "-z",
+        "--options",
+        "gzip:compression-level=9,gzip:!timestamp",
+        "."
+      ],
+      "restore": [
+        "{BSDTAR}",
+        "-xf",
+        "{archive}",
+        "-C",
+        "{restored}"
+      ]
+    },
+    "tar-bzip2-1": {
+      "tool": "bsdtar",
+      "extension": "tar.bz2",
+      "create": [
+        "{BSDTAR}",
+        "-cf",
+        "{archive}",
+        "--format=ustar",
+        "-j",
+        "--options",
+        "bzip2:compression-level=1",
+        "."
+      ],
+      "restore": [
+        "{BSDTAR}",
+        "-xf",
+        "{archive}",
+        "-C",
+        "{restored}"
+      ]
+    },
+    "tar-bzip2-9": {
+      "tool": "bsdtar",
+      "extension": "tar.bz2",
+      "create": [
+        "{BSDTAR}",
+        "-cf",
+        "{archive}",
+        "--format=ustar",
+        "-j",
+        "--options",
+        "bzip2:compression-level=9",
+        "."
+      ],
+      "restore": [
+        "{BSDTAR}",
+        "-xf",
+        "{archive}",
+        "-C",
+        "{restored}"
+      ]
+    },
+    "tar-xz-1": {
+      "tool": "bsdtar",
+      "extension": "tar.xz",
+      "create": [
+        "{BSDTAR}",
+        "-cf",
+        "{archive}",
+        "--format=ustar",
+        "-J",
+        "--options",
+        "xz:compression-level=1,xz:threads=1",
+        "."
+      ],
+      "restore": [
+        "{BSDTAR}",
+        "-xf",
+        "{archive}",
+        "-C",
+        "{restored}"
+      ]
+    },
+    "tar-xz-3": {
+      "tool": "bsdtar",
+      "extension": "tar.xz",
+      "create": [
+        "{BSDTAR}",
+        "-cf",
+        "{archive}",
+        "--format=ustar",
+        "-J",
+        "--options",
+        "xz:compression-level=3,xz:threads=1",
+        "."
+      ],
+      "restore": [
+        "{BSDTAR}",
+        "-xf",
+        "{archive}",
+        "-C",
+        "{restored}"
+      ]
+    },
+    "tar-zstd-3": {
+      "tool": "bsdtar",
+      "extension": "tar.zst",
+      "create": [
+        "{BSDTAR}",
+        "-cf",
+        "{archive}",
+        "--format=ustar",
+        "--zstd",
+        "--options",
+        "zstd:compression-level=3",
+        "."
+      ],
+      "restore": [
+        "{BSDTAR}",
+        "-xf",
+        "{archive}",
+        "-C",
+        "{restored}"
+      ]
+    }
+  },
+  "end_utc": "2026-12-12T21:27:36.583615+00:00",
+  "verified_rows": 588,
+  "raw_sha256": "ffdbbd48147fe61953fbc3468aa6da80914101131a3acb454acbfe1691da5b27",
+  "summary_sha256": "7840c44657100509c8157f3cd7249275ec1e3069be9ae45e0e65965b3b940813",
+  "portable_runner_sha256": "35eb4066e4adbf84a7916a5a9f08e021579c8917b348d0772ac1775644492a30",
+  "receipt_note": "runner_sha256 identifies the executed source. The portable runner and published receipt replace local executable and manifest paths with placeholders or filenames.",
+  "host_details": {
+    "cpu_model": "AMD Ryzen 5 3600",
+    "scratch_filesystem": "NTFS",
+    "smt_pairs": [
+      [
+        0,
+        1
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        6,
+        7
+      ],
+      [
+        8,
+        9
+      ],
+      [
+        10,
+        11
+      ]
+    ],
+    "concurrency_observation": "A separate unpinned 7za process was observed during part of scored round 1. Treat latency as a shared-host measurement."
+  }
+}

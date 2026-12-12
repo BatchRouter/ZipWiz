@@ -1,0 +1,12 @@
+[package]
+name = "zipwiz-density"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+blake3 = "1.8"
+zstd = { version = "0.14", default-features = false }

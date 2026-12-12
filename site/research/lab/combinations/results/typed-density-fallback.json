@@ -1,0 +1,13 @@
+{
+  "case": "silesia-dickens",
+  "bytes": 10192446,
+  "input_sha256": "b24c37886142e11d0ee687db6ab06f936207aa7f2ea1fd1d9a36763c7a507e6a",
+  "archive_bytes": 4042389,
+  "archive_sha256": "c855716f4eb792d59e495929888931e258f21133f7f5b1ea136cb3f36e2851df",
+  "binary_sha256": "62f15751c65f7a112a104966231b5f80f913562b224f500473f4ea0e0fc18695",
+  "plain_round_trip": true,
+  "typed_rejection": "typed data must contain whole four-channel 32-bit records",
+  "corruption_rejection": "archive checksum mismatch",
+  "existing_output_preserved": true,
+  "timed": false
+}

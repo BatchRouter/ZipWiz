@@ -1,0 +1,12 @@
+[workspace]
+members = ["crates/model", "crates/numeric", "crates/native", "crates/formats", "crates/recovery", "crates/engine", "crates/cli", "crates/desktop"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/BatchRouter/ZipWiz"
+
+[profile.release]
+strip = true

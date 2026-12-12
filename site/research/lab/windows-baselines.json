@@ -1,0 +1,1018 @@
+{
+  "affinity_logical_cpu": 11,
+  "archive_cache": "warm; filesystem, no fsync or cache flush; includes Windows process startup",
+  "archiver": "bsdtar 3.8.9 - libarchive 3.8.9 zlib/1.2.13.1-motley liblzma/5.8.3 bz2lib/1.0.8 libzstd/1.5.7 cng/2.0 libb2/bundled",
+  "archiver_sha256": "a3ac62fd4cdf619a7c53f71ca3fe5fb42f72020975670ff29afe3603f6416a8e",
+  "cases": {
+    "mixed": {
+      "files": 36,
+      "input_bytes": 24821760,
+      "manifest_sha256": "cfd6c7584633788b17eb398d082f8c39657629a38f9320f7ff8427ad8a63d995",
+      "samples": [
+        {
+          "archive_bytes": 24828454,
+          "create_ms": 47.0598,
+          "files_sha256_verified": true,
+          "name": "zip-store",
+          "rep": 0,
+          "restore_ms": 50.4741,
+          "sha256": "f67cd41d20c2efbe55ef7970ed93d1bd16c476d5c3fdf3dc369f3bfab617e33c",
+          "warmup": true,
+          "zip_coded_payload_bytes": 24821760,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "0": 36
+          }
+        },
+        {
+          "archive_bytes": 19906636,
+          "create_ms": 58.2647,
+          "files_sha256_verified": true,
+          "name": "tar-zstd-1",
+          "rep": 0,
+          "restore_ms": 57.6873,
+          "sha256": "184280d8029cf6d490a922224ab3e2a7a05c85847e9a0b239fcbe5b51c77cd81",
+          "warmup": true
+        },
+        {
+          "archive_bytes": 20142081,
+          "create_ms": 492.2631,
+          "files_sha256_verified": true,
+          "name": "zip-deflate-1",
+          "rep": 0,
+          "restore_ms": 63.2784,
+          "sha256": "a78b66a32e773bd7586dd6f0636662bdb8c308fd2989089d8fb5f6d303530748",
+          "warmup": true,
+          "zip_coded_payload_bytes": 20135387,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "8": 36
+          }
+        },
+        {
+          "archive_bytes": 20138948,
+          "create_ms": 470.8904,
+          "files_sha256_verified": true,
+          "name": "tar-gzip-1",
+          "rep": 0,
+          "restore_ms": 55.488,
+          "sha256": "a0ad6416280c4f8d2ef90d61f007cb98227f87bc2e40086a7f52b2c7bcdd9ed6",
+          "warmup": true
+        },
+        {
+          "archive_bytes": 20138948,
+          "create_ms": 485.3603,
+          "files_sha256_verified": true,
+          "name": "tar-gzip-1",
+          "rep": 1,
+          "restore_ms": 56.5183,
+          "sha256": "a0ad6416280c4f8d2ef90d61f007cb98227f87bc2e40086a7f52b2c7bcdd9ed6",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 20142081,
+          "create_ms": 515.9499,
+          "files_sha256_verified": true,
+          "name": "zip-deflate-1",
+          "rep": 1,
+          "restore_ms": 80.1056,
+          "sha256": "a78b66a32e773bd7586dd6f0636662bdb8c308fd2989089d8fb5f6d303530748",
+          "warmup": false,
+          "zip_coded_payload_bytes": 20135387,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "8": 36
+          }
+        },
+        {
+          "archive_bytes": 19906636,
+          "create_ms": 122.2584,
+          "files_sha256_verified": true,
+          "name": "tar-zstd-1",
+          "rep": 1,
+          "restore_ms": 177.2374,
+          "sha256": "184280d8029cf6d490a922224ab3e2a7a05c85847e9a0b239fcbe5b51c77cd81",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 24828454,
+          "create_ms": 165.0323,
+          "files_sha256_verified": true,
+          "name": "zip-store",
+          "rep": 1,
+          "restore_ms": 139.7741,
+          "sha256": "f67cd41d20c2efbe55ef7970ed93d1bd16c476d5c3fdf3dc369f3bfab617e33c",
+          "warmup": false,
+          "zip_coded_payload_bytes": 24821760,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "0": 36
+          }
+        },
+        {
+          "archive_bytes": 20142081,
+          "create_ms": 638.3716,
+          "files_sha256_verified": true,
+          "name": "zip-deflate-1",
+          "rep": 2,
+          "restore_ms": 101.6797,
+          "sha256": "a78b66a32e773bd7586dd6f0636662bdb8c308fd2989089d8fb5f6d303530748",
+          "warmup": false,
+          "zip_coded_payload_bytes": 20135387,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "8": 36
+          }
+        },
+        {
+          "archive_bytes": 20138948,
+          "create_ms": 577.4179,
+          "files_sha256_verified": true,
+          "name": "tar-gzip-1",
+          "rep": 2,
+          "restore_ms": 76.7936,
+          "sha256": "a0ad6416280c4f8d2ef90d61f007cb98227f87bc2e40086a7f52b2c7bcdd9ed6",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 19906636,
+          "create_ms": 71.4309,
+          "files_sha256_verified": true,
+          "name": "tar-zstd-1",
+          "rep": 2,
+          "restore_ms": 59.2253,
+          "sha256": "184280d8029cf6d490a922224ab3e2a7a05c85847e9a0b239fcbe5b51c77cd81",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 24828454,
+          "create_ms": 49.1826,
+          "files_sha256_verified": true,
+          "name": "zip-store",
+          "rep": 2,
+          "restore_ms": 53.6753,
+          "sha256": "f67cd41d20c2efbe55ef7970ed93d1bd16c476d5c3fdf3dc369f3bfab617e33c",
+          "warmup": false,
+          "zip_coded_payload_bytes": 24821760,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "0": 36
+          }
+        },
+        {
+          "archive_bytes": 24828454,
+          "create_ms": 57.5689,
+          "files_sha256_verified": true,
+          "name": "zip-store",
+          "rep": 3,
+          "restore_ms": 57.868,
+          "sha256": "f67cd41d20c2efbe55ef7970ed93d1bd16c476d5c3fdf3dc369f3bfab617e33c",
+          "warmup": false,
+          "zip_coded_payload_bytes": 24821760,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "0": 36
+          }
+        },
+        {
+          "archive_bytes": 20142081,
+          "create_ms": 536.9908,
+          "files_sha256_verified": true,
+          "name": "zip-deflate-1",
+          "rep": 3,
+          "restore_ms": 60.8981,
+          "sha256": "a78b66a32e773bd7586dd6f0636662bdb8c308fd2989089d8fb5f6d303530748",
+          "warmup": false,
+          "zip_coded_payload_bytes": 20135387,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "8": 36
+          }
+        },
+        {
+          "archive_bytes": 19906636,
+          "create_ms": 74.2939,
+          "files_sha256_verified": true,
+          "name": "tar-zstd-1",
+          "rep": 3,
+          "restore_ms": 63.4584,
+          "sha256": "184280d8029cf6d490a922224ab3e2a7a05c85847e9a0b239fcbe5b51c77cd81",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 20138948,
+          "create_ms": 506.6361,
+          "files_sha256_verified": true,
+          "name": "tar-gzip-1",
+          "rep": 3,
+          "restore_ms": 54.6711,
+          "sha256": "a0ad6416280c4f8d2ef90d61f007cb98227f87bc2e40086a7f52b2c7bcdd9ed6",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 24828454,
+          "create_ms": 45.3395,
+          "files_sha256_verified": true,
+          "name": "zip-store",
+          "rep": 4,
+          "restore_ms": 70.7678,
+          "sha256": "f67cd41d20c2efbe55ef7970ed93d1bd16c476d5c3fdf3dc369f3bfab617e33c",
+          "warmup": false,
+          "zip_coded_payload_bytes": 24821760,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "0": 36
+          }
+        },
+        {
+          "archive_bytes": 19906636,
+          "create_ms": 57.4974,
+          "files_sha256_verified": true,
+          "name": "tar-zstd-1",
+          "rep": 4,
+          "restore_ms": 56.5939,
+          "sha256": "184280d8029cf6d490a922224ab3e2a7a05c85847e9a0b239fcbe5b51c77cd81",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 20138948,
+          "create_ms": 485.3399,
+          "files_sha256_verified": true,
+          "name": "tar-gzip-1",
+          "rep": 4,
+          "restore_ms": 54.3035,
+          "sha256": "a0ad6416280c4f8d2ef90d61f007cb98227f87bc2e40086a7f52b2c7bcdd9ed6",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 20142081,
+          "create_ms": 492.6176,
+          "files_sha256_verified": true,
+          "name": "zip-deflate-1",
+          "rep": 4,
+          "restore_ms": 81.5147,
+          "sha256": "a78b66a32e773bd7586dd6f0636662bdb8c308fd2989089d8fb5f6d303530748",
+          "warmup": false,
+          "zip_coded_payload_bytes": 20135387,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "8": 36
+          }
+        },
+        {
+          "archive_bytes": 20138948,
+          "create_ms": 495.3958,
+          "files_sha256_verified": true,
+          "name": "tar-gzip-1",
+          "rep": 5,
+          "restore_ms": 62.6257,
+          "sha256": "a0ad6416280c4f8d2ef90d61f007cb98227f87bc2e40086a7f52b2c7bcdd9ed6",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 24828454,
+          "create_ms": 55.187,
+          "files_sha256_verified": true,
+          "name": "zip-store",
+          "rep": 5,
+          "restore_ms": 62.6297,
+          "sha256": "f67cd41d20c2efbe55ef7970ed93d1bd16c476d5c3fdf3dc369f3bfab617e33c",
+          "warmup": false,
+          "zip_coded_payload_bytes": 24821760,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "0": 36
+          }
+        },
+        {
+          "archive_bytes": 20142081,
+          "create_ms": 600.833,
+          "files_sha256_verified": true,
+          "name": "zip-deflate-1",
+          "rep": 5,
+          "restore_ms": 70.2286,
+          "sha256": "a78b66a32e773bd7586dd6f0636662bdb8c308fd2989089d8fb5f6d303530748",
+          "warmup": false,
+          "zip_coded_payload_bytes": 20135387,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "8": 36
+          }
+        },
+        {
+          "archive_bytes": 19906636,
+          "create_ms": 63.1644,
+          "files_sha256_verified": true,
+          "name": "tar-zstd-1",
+          "rep": 5,
+          "restore_ms": 58.7258,
+          "sha256": "184280d8029cf6d490a922224ab3e2a7a05c85847e9a0b239fcbe5b51c77cd81",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 24828454,
+          "create_ms": 45.0237,
+          "files_sha256_verified": true,
+          "name": "zip-store",
+          "rep": 6,
+          "restore_ms": 50.6477,
+          "sha256": "f67cd41d20c2efbe55ef7970ed93d1bd16c476d5c3fdf3dc369f3bfab617e33c",
+          "warmup": false,
+          "zip_coded_payload_bytes": 24821760,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "0": 36
+          }
+        },
+        {
+          "archive_bytes": 20142081,
+          "create_ms": 501.1896,
+          "files_sha256_verified": true,
+          "name": "zip-deflate-1",
+          "rep": 6,
+          "restore_ms": 67.2908,
+          "sha256": "a78b66a32e773bd7586dd6f0636662bdb8c308fd2989089d8fb5f6d303530748",
+          "warmup": false,
+          "zip_coded_payload_bytes": 20135387,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "8": 36
+          }
+        },
+        {
+          "archive_bytes": 20138948,
+          "create_ms": 541.2907,
+          "files_sha256_verified": true,
+          "name": "tar-gzip-1",
+          "rep": 6,
+          "restore_ms": 55.1649,
+          "sha256": "a0ad6416280c4f8d2ef90d61f007cb98227f87bc2e40086a7f52b2c7bcdd9ed6",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 19906636,
+          "create_ms": 57.8593,
+          "files_sha256_verified": true,
+          "name": "tar-zstd-1",
+          "rep": 6,
+          "restore_ms": 64.3905,
+          "sha256": "184280d8029cf6d490a922224ab3e2a7a05c85847e9a0b239fcbe5b51c77cd81",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 24828454,
+          "create_ms": 41.6643,
+          "files_sha256_verified": true,
+          "name": "zip-store",
+          "rep": 7,
+          "restore_ms": 47.5212,
+          "sha256": "f67cd41d20c2efbe55ef7970ed93d1bd16c476d5c3fdf3dc369f3bfab617e33c",
+          "warmup": false,
+          "zip_coded_payload_bytes": 24821760,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "0": 36
+          }
+        },
+        {
+          "archive_bytes": 20142081,
+          "create_ms": 460.9584,
+          "files_sha256_verified": true,
+          "name": "zip-deflate-1",
+          "rep": 7,
+          "restore_ms": 57.7823,
+          "sha256": "a78b66a32e773bd7586dd6f0636662bdb8c308fd2989089d8fb5f6d303530748",
+          "warmup": false,
+          "zip_coded_payload_bytes": 20135387,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "8": 36
+          }
+        },
+        {
+          "archive_bytes": 20138948,
+          "create_ms": 468.3569,
+          "files_sha256_verified": true,
+          "name": "tar-gzip-1",
+          "rep": 7,
+          "restore_ms": 53.8428,
+          "sha256": "a0ad6416280c4f8d2ef90d61f007cb98227f87bc2e40086a7f52b2c7bcdd9ed6",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 19906636,
+          "create_ms": 58.9201,
+          "files_sha256_verified": true,
+          "name": "tar-zstd-1",
+          "rep": 7,
+          "restore_ms": 55.9421,
+          "sha256": "184280d8029cf6d490a922224ab3e2a7a05c85847e9a0b239fcbe5b51c77cd81",
+          "warmup": false
+        }
+      ],
+      "summaries": {
+        "tar-gzip-1": {
+          "archive_bytes": [
+            20138948
+          ],
+          "create_median_ms": 495.4,
+          "create_range_ms": [
+            468.36,
+            577.42
+          ],
+          "distinct_archive_hashes": 1,
+          "restore_median_ms": 55.16,
+          "restore_range_ms": [
+            53.84,
+            76.79
+          ]
+        },
+        "tar-zstd-1": {
+          "archive_bytes": [
+            19906636
+          ],
+          "create_median_ms": 63.16,
+          "create_range_ms": [
+            57.5,
+            122.26
+          ],
+          "distinct_archive_hashes": 1,
+          "restore_median_ms": 59.23,
+          "restore_range_ms": [
+            55.94,
+            177.24
+          ]
+        },
+        "zip-deflate-1": {
+          "archive_bytes": [
+            20142081
+          ],
+          "create_median_ms": 515.95,
+          "create_range_ms": [
+            460.96,
+            638.37
+          ],
+          "distinct_archive_hashes": 1,
+          "restore_median_ms": 70.23,
+          "restore_range_ms": [
+            57.78,
+            101.68
+          ],
+          "zip_coded_payload_bytes": 20135387,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "8": 36
+          }
+        },
+        "zip-store": {
+          "archive_bytes": [
+            24828454
+          ],
+          "create_median_ms": 49.18,
+          "create_range_ms": [
+            41.66,
+            165.03
+          ],
+          "distinct_archive_hashes": 1,
+          "restore_median_ms": 57.87,
+          "restore_range_ms": [
+            47.52,
+            139.77
+          ],
+          "zip_coded_payload_bytes": 24821760,
+          "zip_container_bytes": 6694,
+          "zip_methods": {
+            "0": 36
+          }
+        }
+      },
+      "uncompressed_tar_bytes": 24841216
+    },
+    "tiny": {
+      "files": 768,
+      "input_bytes": 629760,
+      "manifest_sha256": "5c3786d6c9e4cab531c3fcc772f97d3a59c935813fcd130206ce12940f5a623b",
+      "samples": [
+        {
+          "archive_bytes": 778774,
+          "create_ms": 144.3874,
+          "files_sha256_verified": true,
+          "name": "zip-store",
+          "rep": 0,
+          "restore_ms": 404.5748,
+          "sha256": "af1bf4ddd2d24bfc0bcf856bb9b5a97aecf1ee04827b2b4bbb2d4894e4c1a81c",
+          "warmup": true,
+          "zip_coded_payload_bytes": 629760,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "0": 768
+          }
+        },
+        {
+          "archive_bytes": 32242,
+          "create_ms": 157.8415,
+          "files_sha256_verified": true,
+          "name": "tar-zstd-1",
+          "rep": 0,
+          "restore_ms": 317.0883,
+          "sha256": "e067e075595873e59ca493427cac5ef9ad30a6bf846e29e06e22ad1a51656ee5",
+          "warmup": true
+        },
+        {
+          "archive_bytes": 264323,
+          "create_ms": 348.7761,
+          "files_sha256_verified": true,
+          "name": "zip-deflate-1",
+          "rep": 0,
+          "restore_ms": 432.6061,
+          "sha256": "a1e98dd3ace847ab48948512d0d47ec846b77b75bf891652f8c8f7f65c7ffa3d",
+          "warmup": true,
+          "zip_coded_payload_bytes": 115309,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "8": 768
+          }
+        },
+        {
+          "archive_bytes": 72035,
+          "create_ms": 142.9719,
+          "files_sha256_verified": true,
+          "name": "tar-gzip-1",
+          "rep": 0,
+          "restore_ms": 311.493,
+          "sha256": "79d0d2a9379fee1b91042b4c8409e3b11c3c5b88b4d416ad5f46dde43f3c0d7a",
+          "warmup": true
+        },
+        {
+          "archive_bytes": 72035,
+          "create_ms": 136.4248,
+          "files_sha256_verified": true,
+          "name": "tar-gzip-1",
+          "rep": 1,
+          "restore_ms": 325.4323,
+          "sha256": "79d0d2a9379fee1b91042b4c8409e3b11c3c5b88b4d416ad5f46dde43f3c0d7a",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 264323,
+          "create_ms": 214.3047,
+          "files_sha256_verified": true,
+          "name": "zip-deflate-1",
+          "rep": 1,
+          "restore_ms": 318.8402,
+          "sha256": "a1e98dd3ace847ab48948512d0d47ec846b77b75bf891652f8c8f7f65c7ffa3d",
+          "warmup": false,
+          "zip_coded_payload_bytes": 115309,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "8": 768
+          }
+        },
+        {
+          "archive_bytes": 32242,
+          "create_ms": 135.059,
+          "files_sha256_verified": true,
+          "name": "tar-zstd-1",
+          "rep": 1,
+          "restore_ms": 368.5616,
+          "sha256": "e067e075595873e59ca493427cac5ef9ad30a6bf846e29e06e22ad1a51656ee5",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 778774,
+          "create_ms": 139.3526,
+          "files_sha256_verified": true,
+          "name": "zip-store",
+          "rep": 1,
+          "restore_ms": 325.6329,
+          "sha256": "af1bf4ddd2d24bfc0bcf856bb9b5a97aecf1ee04827b2b4bbb2d4894e4c1a81c",
+          "warmup": false,
+          "zip_coded_payload_bytes": 629760,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "0": 768
+          }
+        },
+        {
+          "archive_bytes": 264323,
+          "create_ms": 225.4781,
+          "files_sha256_verified": true,
+          "name": "zip-deflate-1",
+          "rep": 2,
+          "restore_ms": 312.0434,
+          "sha256": "a1e98dd3ace847ab48948512d0d47ec846b77b75bf891652f8c8f7f65c7ffa3d",
+          "warmup": false,
+          "zip_coded_payload_bytes": 115309,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "8": 768
+          }
+        },
+        {
+          "archive_bytes": 72035,
+          "create_ms": 142.159,
+          "files_sha256_verified": true,
+          "name": "tar-gzip-1",
+          "rep": 2,
+          "restore_ms": 343.2375,
+          "sha256": "79d0d2a9379fee1b91042b4c8409e3b11c3c5b88b4d416ad5f46dde43f3c0d7a",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 32242,
+          "create_ms": 136.1468,
+          "files_sha256_verified": true,
+          "name": "tar-zstd-1",
+          "rep": 2,
+          "restore_ms": 311.7683,
+          "sha256": "e067e075595873e59ca493427cac5ef9ad30a6bf846e29e06e22ad1a51656ee5",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 778774,
+          "create_ms": 137.7316,
+          "files_sha256_verified": true,
+          "name": "zip-store",
+          "rep": 2,
+          "restore_ms": 383.7444,
+          "sha256": "af1bf4ddd2d24bfc0bcf856bb9b5a97aecf1ee04827b2b4bbb2d4894e4c1a81c",
+          "warmup": false,
+          "zip_coded_payload_bytes": 629760,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "0": 768
+          }
+        },
+        {
+          "archive_bytes": 778774,
+          "create_ms": 198.0882,
+          "files_sha256_verified": true,
+          "name": "zip-store",
+          "rep": 3,
+          "restore_ms": 392.446,
+          "sha256": "af1bf4ddd2d24bfc0bcf856bb9b5a97aecf1ee04827b2b4bbb2d4894e4c1a81c",
+          "warmup": false,
+          "zip_coded_payload_bytes": 629760,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "0": 768
+          }
+        },
+        {
+          "archive_bytes": 264323,
+          "create_ms": 228.4461,
+          "files_sha256_verified": true,
+          "name": "zip-deflate-1",
+          "rep": 3,
+          "restore_ms": 303.0003,
+          "sha256": "a1e98dd3ace847ab48948512d0d47ec846b77b75bf891652f8c8f7f65c7ffa3d",
+          "warmup": false,
+          "zip_coded_payload_bytes": 115309,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "8": 768
+          }
+        },
+        {
+          "archive_bytes": 32242,
+          "create_ms": 166.5212,
+          "files_sha256_verified": true,
+          "name": "tar-zstd-1",
+          "rep": 3,
+          "restore_ms": 456.173,
+          "sha256": "e067e075595873e59ca493427cac5ef9ad30a6bf846e29e06e22ad1a51656ee5",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 72035,
+          "create_ms": 157.5051,
+          "files_sha256_verified": true,
+          "name": "tar-gzip-1",
+          "rep": 3,
+          "restore_ms": 333.0986,
+          "sha256": "79d0d2a9379fee1b91042b4c8409e3b11c3c5b88b4d416ad5f46dde43f3c0d7a",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 778774,
+          "create_ms": 146.0047,
+          "files_sha256_verified": true,
+          "name": "zip-store",
+          "rep": 4,
+          "restore_ms": 323.8667,
+          "sha256": "af1bf4ddd2d24bfc0bcf856bb9b5a97aecf1ee04827b2b4bbb2d4894e4c1a81c",
+          "warmup": false,
+          "zip_coded_payload_bytes": 629760,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "0": 768
+          }
+        },
+        {
+          "archive_bytes": 32242,
+          "create_ms": 137.6833,
+          "files_sha256_verified": true,
+          "name": "tar-zstd-1",
+          "rep": 4,
+          "restore_ms": 308.7321,
+          "sha256": "e067e075595873e59ca493427cac5ef9ad30a6bf846e29e06e22ad1a51656ee5",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 72035,
+          "create_ms": 134.0443,
+          "files_sha256_verified": true,
+          "name": "tar-gzip-1",
+          "rep": 4,
+          "restore_ms": 321.837,
+          "sha256": "79d0d2a9379fee1b91042b4c8409e3b11c3c5b88b4d416ad5f46dde43f3c0d7a",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 264323,
+          "create_ms": 207.9004,
+          "files_sha256_verified": true,
+          "name": "zip-deflate-1",
+          "rep": 4,
+          "restore_ms": 306.049,
+          "sha256": "a1e98dd3ace847ab48948512d0d47ec846b77b75bf891652f8c8f7f65c7ffa3d",
+          "warmup": false,
+          "zip_coded_payload_bytes": 115309,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "8": 768
+          }
+        },
+        {
+          "archive_bytes": 72035,
+          "create_ms": 138.8634,
+          "files_sha256_verified": true,
+          "name": "tar-gzip-1",
+          "rep": 5,
+          "restore_ms": 313.2878,
+          "sha256": "79d0d2a9379fee1b91042b4c8409e3b11c3c5b88b4d416ad5f46dde43f3c0d7a",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 778774,
+          "create_ms": 145.4223,
+          "files_sha256_verified": true,
+          "name": "zip-store",
+          "rep": 5,
+          "restore_ms": 305.9256,
+          "sha256": "af1bf4ddd2d24bfc0bcf856bb9b5a97aecf1ee04827b2b4bbb2d4894e4c1a81c",
+          "warmup": false,
+          "zip_coded_payload_bytes": 629760,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "0": 768
+          }
+        },
+        {
+          "archive_bytes": 264323,
+          "create_ms": 208.1987,
+          "files_sha256_verified": true,
+          "name": "zip-deflate-1",
+          "rep": 5,
+          "restore_ms": 298.3145,
+          "sha256": "a1e98dd3ace847ab48948512d0d47ec846b77b75bf891652f8c8f7f65c7ffa3d",
+          "warmup": false,
+          "zip_coded_payload_bytes": 115309,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "8": 768
+          }
+        },
+        {
+          "archive_bytes": 32242,
+          "create_ms": 137.2379,
+          "files_sha256_verified": true,
+          "name": "tar-zstd-1",
+          "rep": 5,
+          "restore_ms": 298.6423,
+          "sha256": "e067e075595873e59ca493427cac5ef9ad30a6bf846e29e06e22ad1a51656ee5",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 778774,
+          "create_ms": 160.8195,
+          "files_sha256_verified": true,
+          "name": "zip-store",
+          "rep": 6,
+          "restore_ms": 342.5913,
+          "sha256": "af1bf4ddd2d24bfc0bcf856bb9b5a97aecf1ee04827b2b4bbb2d4894e4c1a81c",
+          "warmup": false,
+          "zip_coded_payload_bytes": 629760,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "0": 768
+          }
+        },
+        {
+          "archive_bytes": 264323,
+          "create_ms": 372.0703,
+          "files_sha256_verified": true,
+          "name": "zip-deflate-1",
+          "rep": 6,
+          "restore_ms": 364.9361,
+          "sha256": "a1e98dd3ace847ab48948512d0d47ec846b77b75bf891652f8c8f7f65c7ffa3d",
+          "warmup": false,
+          "zip_coded_payload_bytes": 115309,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "8": 768
+          }
+        },
+        {
+          "archive_bytes": 72035,
+          "create_ms": 131.5613,
+          "files_sha256_verified": true,
+          "name": "tar-gzip-1",
+          "rep": 6,
+          "restore_ms": 297.3371,
+          "sha256": "79d0d2a9379fee1b91042b4c8409e3b11c3c5b88b4d416ad5f46dde43f3c0d7a",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 32242,
+          "create_ms": 149.708,
+          "files_sha256_verified": true,
+          "name": "tar-zstd-1",
+          "rep": 6,
+          "restore_ms": 299.1035,
+          "sha256": "e067e075595873e59ca493427cac5ef9ad30a6bf846e29e06e22ad1a51656ee5",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 778774,
+          "create_ms": 133.0048,
+          "files_sha256_verified": true,
+          "name": "zip-store",
+          "rep": 7,
+          "restore_ms": 293.4716,
+          "sha256": "af1bf4ddd2d24bfc0bcf856bb9b5a97aecf1ee04827b2b4bbb2d4894e4c1a81c",
+          "warmup": false,
+          "zip_coded_payload_bytes": 629760,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "0": 768
+          }
+        },
+        {
+          "archive_bytes": 264323,
+          "create_ms": 212.5993,
+          "files_sha256_verified": true,
+          "name": "zip-deflate-1",
+          "rep": 7,
+          "restore_ms": 320.0246,
+          "sha256": "a1e98dd3ace847ab48948512d0d47ec846b77b75bf891652f8c8f7f65c7ffa3d",
+          "warmup": false,
+          "zip_coded_payload_bytes": 115309,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "8": 768
+          }
+        },
+        {
+          "archive_bytes": 72035,
+          "create_ms": 137.7509,
+          "files_sha256_verified": true,
+          "name": "tar-gzip-1",
+          "rep": 7,
+          "restore_ms": 302.6778,
+          "sha256": "79d0d2a9379fee1b91042b4c8409e3b11c3c5b88b4d416ad5f46dde43f3c0d7a",
+          "warmup": false
+        },
+        {
+          "archive_bytes": 32242,
+          "create_ms": 129.9047,
+          "files_sha256_verified": true,
+          "name": "tar-zstd-1",
+          "rep": 7,
+          "restore_ms": 347.7264,
+          "sha256": "e067e075595873e59ca493427cac5ef9ad30a6bf846e29e06e22ad1a51656ee5",
+          "warmup": false
+        }
+      ],
+      "summaries": {
+        "tar-gzip-1": {
+          "archive_bytes": [
+            72035
+          ],
+          "create_median_ms": 137.75,
+          "create_range_ms": [
+            131.56,
+            157.51
+          ],
+          "distinct_archive_hashes": 1,
+          "restore_median_ms": 321.84,
+          "restore_range_ms": [
+            297.34,
+            343.24
+          ]
+        },
+        "tar-zstd-1": {
+          "archive_bytes": [
+            32242
+          ],
+          "create_median_ms": 137.24,
+          "create_range_ms": [
+            129.9,
+            166.52
+          ],
+          "distinct_archive_hashes": 1,
+          "restore_median_ms": 311.77,
+          "restore_range_ms": [
+            298.64,
+            456.17
+          ]
+        },
+        "zip-deflate-1": {
+          "archive_bytes": [
+            264323
+          ],
+          "create_median_ms": 214.3,
+          "create_range_ms": [
+            207.9,
+            372.07
+          ],
+          "distinct_archive_hashes": 1,
+          "restore_median_ms": 312.04,
+          "restore_range_ms": [
+            298.31,
+            364.94
+          ],
+          "zip_coded_payload_bytes": 115309,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "8": 768
+          }
+        },
+        "zip-store": {
+          "archive_bytes": [
+            778774
+          ],
+          "create_median_ms": 145.42,
+          "create_range_ms": [
+            133.0,
+            198.09
+          ],
+          "distinct_archive_hashes": 1,
+          "restore_median_ms": 325.63,
+          "restore_range_ms": [
+            293.47,
+            392.45
+          ],
+          "zip_coded_payload_bytes": 629760,
+          "zip_container_bytes": 149014,
+          "zip_methods": {
+            "0": 768
+          }
+        }
+      },
+      "uncompressed_tar_bytes": 1180672
+    }
+  },
+  "compression_configs": {
+    "tar-gzip-1": [
+      "tar.gz",
+      [
+        "--format=ustar",
+        "-z",
+        "--options",
+        "gzip:compression-level=1,gzip:!timestamp"
+      ]
+    ],
+    "tar-zstd-1": [
+      "tar.zst",
+      [
+        "--format=ustar",
+        "--zstd",
+        "--options",
+        "zstd:compression-level=1"
+      ]
+    ],
+    "zip-deflate-1": [
+      "zip",
+      [
+        "--format=zip",
+        "--options",
+        "zip:compression-level=1"
+      ]
+    ],
+    "zip-store": [
+      "zip",
+      [
+        "--format=zip",
+        "--options",
+        "zip:compression=store"
+      ]
+    ]
+  },
+  "os": "Windows-11-10.0.26200-SP0",
+  "process_policy": "single CPU; default libarchive Zstd uses zero compression worker threads",
+  "processor": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "psutil": "7.2.2",
+  "python": "3.12.10",
+  "repeats": 7
+}

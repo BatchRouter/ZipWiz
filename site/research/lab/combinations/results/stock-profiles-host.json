@@ -1,0 +1,479 @@
+{
+  "platform": "Windows-11-10.0.26200-SP0",
+  "architecture": "AMD64",
+  "processor": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "python": "3.12.10",
+  "psutil": "7.2.2",
+  "affinity_logical_cpu": 2,
+  "logical_cores": 12,
+  "physical_cores": 6,
+  "seed": 69109,
+  "rounds": 3,
+  "warmups": 1,
+  "timeout_seconds": 45,
+  "tools": {
+    "zstd": {
+      "asset_url": "https://github.com/meta/zstd/releases/download/v1.6.0/zstd-v1.6.0-win64.zip",
+      "asset_sha256": "d1b4337932739f4dca65c9e98517d1dc6724d6f378dfff2ebb0ead81b9e6d4f2",
+      "binary_member": "zstd-v1.6.0-win64/zstd.exe",
+      "binary_sha256": "9bcb7c177aeac2cac5855683281af2dad59485bb45a43bea1e7716684ae2b408",
+      "version": "*** Zstandard CLI (64-bit) v1.6.0, by Yann Collet ***"
+    },
+    "lz4": {
+      "asset_url": "https://github.com/lz4/lz4/releases/download/v1.11.1/lz4_win64_v1_11_1.zip",
+      "asset_sha256": "60eb63e00f83fc9613f16cc05cb198f91b41acf903e9092e98b4a7de9ac9783b",
+      "binary_member": "lz4.exe",
+      "binary_sha256": "70dbd4182085e48f7139fe94faf1ad90afcf636077a5156bb856f7b9d60db423",
+      "version": "*** lz4 v1.11.1 64-bit multithread, by Yann Collet ***"
+    },
+    "brotli": {
+      "asset_url": "https://github.com/google/brotli/releases/download/v1.2.1/brotli-x64-windows-static.zip",
+      "asset_sha256": "9556acc3223662402cbc5b1a3fa3c4328badf231a7ed1be7128fc6750207188e",
+      "binary_member": "brotli.exe",
+      "binary_sha256": "3a4dc67822e9bd5182b31180f762f014540408adeb8a149939649b5af1c0408c",
+      "version": "brotli 1.2.1"
+    }
+  },
+  "profiles": [
+    {
+      "id": "zstd-fast1",
+      "tool": "zstd",
+      "encode_args": [
+        "-q",
+        "-k",
+        "--single-thread",
+        "--fast=1",
+        "{input}",
+        "-o",
+        "{output}"
+      ],
+      "decode_args": [
+        "-q",
+        "-k",
+        "-d",
+        "--single-thread",
+        "-M256MiB",
+        "{input}",
+        "-o",
+        "{output}"
+      ]
+    },
+    {
+      "id": "zstd-fast4",
+      "tool": "zstd",
+      "encode_args": [
+        "-q",
+        "-k",
+        "--single-thread",
+        "--fast=4",
+        "{input}",
+        "-o",
+        "{output}"
+      ],
+      "decode_args": [
+        "-q",
+        "-k",
+        "-d",
+        "--single-thread",
+        "-M256MiB",
+        "{input}",
+        "-o",
+        "{output}"
+      ]
+    },
+    {
+      "id": "zstd-1",
+      "tool": "zstd",
+      "encode_args": [
+        "-q",
+        "-k",
+        "--single-thread",
+        "-1",
+        "{input}",
+        "-o",
+        "{output}"
+      ],
+      "decode_args": [
+        "-q",
+        "-k",
+        "-d",
+        "--single-thread",
+        "-M256MiB",
+        "{input}",
+        "-o",
+        "{output}"
+      ]
+    },
+    {
+      "id": "zstd-3",
+      "tool": "zstd",
+      "encode_args": [
+        "-q",
+        "-k",
+        "--single-thread",
+        "-3",
+        "{input}",
+        "-o",
+        "{output}"
+      ],
+      "decode_args": [
+        "-q",
+        "-k",
+        "-d",
+        "--single-thread",
+        "-M256MiB",
+        "{input}",
+        "-o",
+        "{output}"
+      ]
+    },
+    {
+      "id": "zstd-6",
+      "tool": "zstd",
+      "encode_args": [
+        "-q",
+        "-k",
+        "--single-thread",
+        "-6",
+        "{input}",
+        "-o",
+        "{output}"
+      ],
+      "decode_args": [
+        "-q",
+        "-k",
+        "-d",
+        "--single-thread",
+        "-M256MiB",
+        "{input}",
+        "-o",
+        "{output}"
+      ]
+    },
+    {
+      "id": "zstd-9",
+      "tool": "zstd",
+      "encode_args": [
+        "-q",
+        "-k",
+        "--single-thread",
+        "-9",
+        "{input}",
+        "-o",
+        "{output}"
+      ],
+      "decode_args": [
+        "-q",
+        "-k",
+        "-d",
+        "--single-thread",
+        "-M256MiB",
+        "{input}",
+        "-o",
+        "{output}"
+      ]
+    },
+    {
+      "id": "zstd-15",
+      "tool": "zstd",
+      "encode_args": [
+        "-q",
+        "-k",
+        "--single-thread",
+        "-15",
+        "{input}",
+        "-o",
+        "{output}"
+      ],
+      "decode_args": [
+        "-q",
+        "-k",
+        "-d",
+        "--single-thread",
+        "-M256MiB",
+        "{input}",
+        "-o",
+        "{output}"
+      ]
+    },
+    {
+      "id": "zstd-3-long27",
+      "tool": "zstd",
+      "encode_args": [
+        "-q",
+        "-k",
+        "--single-thread",
+        "-3",
+        "--long=27",
+        "{input}",
+        "-o",
+        "{output}"
+      ],
+      "decode_args": [
+        "-q",
+        "-k",
+        "-d",
+        "--single-thread",
+        "-M256MiB",
+        "{input}",
+        "-o",
+        "{output}"
+      ]
+    },
+    {
+      "id": "zstd-1-t1",
+      "tool": "zstd",
+      "encode_args": [
+        "-q",
+        "-k",
+        "-1",
+        "-T1",
+        "{input}",
+        "-o",
+        "{output}"
+      ],
+      "decode_args": [
+        "-q",
+        "-k",
+        "-d",
+        "--single-thread",
+        "-M256MiB",
+        "{input}",
+        "-o",
+        "{output}"
+      ]
+    },
+    {
+      "id": "lz4-fast4",
+      "tool": "lz4",
+      "encode_args": [
+        "-q",
+        "-k",
+        "-z",
+        "--single-thread",
+        "--fast=4",
+        "{input}",
+        "{output}"
+      ],
+      "decode_args": [
+        "-q",
+        "-k",
+        "-d",
+        "--single-thread",
+        "{input}",
+        "{output}"
+      ]
+    },
+    {
+      "id": "lz4-1",
+      "tool": "lz4",
+      "encode_args": [
+        "-q",
+        "-k",
+        "-z",
+        "--single-thread",
+        "-1",
+        "{input}",
+        "{output}"
+      ],
+      "decode_args": [
+        "-q",
+        "-k",
+        "-d",
+        "--single-thread",
+        "{input}",
+        "{output}"
+      ]
+    },
+    {
+      "id": "lz4-hc3",
+      "tool": "lz4",
+      "encode_args": [
+        "-q",
+        "-k",
+        "-z",
+        "--single-thread",
+        "-3",
+        "{input}",
+        "{output}"
+      ],
+      "decode_args": [
+        "-q",
+        "-k",
+        "-d",
+        "--single-thread",
+        "{input}",
+        "{output}"
+      ]
+    },
+    {
+      "id": "lz4-hc9",
+      "tool": "lz4",
+      "encode_args": [
+        "-q",
+        "-k",
+        "-z",
+        "--single-thread",
+        "-9",
+        "{input}",
+        "{output}"
+      ],
+      "decode_args": [
+        "-q",
+        "-k",
+        "-d",
+        "--single-thread",
+        "{input}",
+        "{output}"
+      ]
+    },
+    {
+      "id": "lz4-hc12",
+      "tool": "lz4",
+      "encode_args": [
+        "-q",
+        "-k",
+        "-z",
+        "--single-thread",
+        "-12",
+        "{input}",
+        "{output}"
+      ],
+      "decode_args": [
+        "-q",
+        "-k",
+        "-d",
+        "--single-thread",
+        "{input}",
+        "{output}"
+      ]
+    },
+    {
+      "id": "lz4-1-linked",
+      "tool": "lz4",
+      "encode_args": [
+        "-q",
+        "-k",
+        "-z",
+        "--single-thread",
+        "-1",
+        "-BD",
+        "{input}",
+        "{output}"
+      ],
+      "decode_args": [
+        "-q",
+        "-k",
+        "-d",
+        "--single-thread",
+        "{input}",
+        "{output}"
+      ]
+    },
+    {
+      "id": "brotli-0",
+      "tool": "brotli",
+      "encode_args": [
+        "-k",
+        "-n",
+        "-q",
+        "0",
+        "-o",
+        "{output}",
+        "{input}"
+      ],
+      "decode_args": [
+        "-k",
+        "-n",
+        "-d",
+        "-o",
+        "{output}",
+        "{input}"
+      ]
+    },
+    {
+      "id": "brotli-1",
+      "tool": "brotli",
+      "encode_args": [
+        "-k",
+        "-n",
+        "-q",
+        "1",
+        "-o",
+        "{output}",
+        "{input}"
+      ],
+      "decode_args": [
+        "-k",
+        "-n",
+        "-d",
+        "-o",
+        "{output}",
+        "{input}"
+      ]
+    },
+    {
+      "id": "brotli-4",
+      "tool": "brotli",
+      "encode_args": [
+        "-k",
+        "-n",
+        "-q",
+        "4",
+        "-o",
+        "{output}",
+        "{input}"
+      ],
+      "decode_args": [
+        "-k",
+        "-n",
+        "-d",
+        "-o",
+        "{output}",
+        "{input}"
+      ]
+    },
+    {
+      "id": "brotli-6",
+      "tool": "brotli",
+      "encode_args": [
+        "-k",
+        "-n",
+        "-q",
+        "6",
+        "-o",
+        "{output}",
+        "{input}"
+      ],
+      "decode_args": [
+        "-k",
+        "-n",
+        "-d",
+        "-o",
+        "{output}",
+        "{input}"
+      ]
+    },
+    {
+      "id": "brotli-9",
+      "tool": "brotli",
+      "encode_args": [
+        "-k",
+        "-n",
+        "-q",
+        "9",
+        "-o",
+        "{output}",
+        "{input}"
+      ],
+      "decode_args": [
+        "-k",
+        "-n",
+        "-d",
+        "-o",
+        "{output}",
+        "{input}"
+      ]
+    }
+  ]
+}

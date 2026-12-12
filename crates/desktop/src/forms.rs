@@ -1,0 +1,1038 @@
+use crate::app::{AQUAMARINE, ERROR, LIGHT_TEAL, LINE, MUTED, OCHRE, SURFACE, icon_button};
+use crate::browse::display_bytes;
+use crate::icons::Icon;
+use crate::jobs::{ArchiveStamp, Job, WorkingCopy, reveal_directory};
+use eframe::egui::{self, RichText};
+use std::path::{Path, PathBuf};
+use zipwiz_model::{Capability, Options, Preset};
+
+fn choose_archive(title: &str) -> Option<PathBuf> {
+    rfd::FileDialog::new()
+        .set_title(title)
+        .add_filter(
+            "Common archives",
+            &[
+                "zwz", "zip", "7z", "rar", "tar", "gz", "gzip", "zst", "zstd", "xz", "bz2",
+                "bzip2", "tgz", "tbz", "tbz2", "txz", "tzst",
+            ],
+        )
+        .add_filter("All files", &["*"])
+        .pick_file()
+}
+
+pub(crate) fn pick_archive() -> Option<PathBuf> {
+    choose_archive("Open an archive")
+}
+
+fn file_name(path: &Path) -> String {
+    path.file_name()
+        .unwrap_or(path.as_os_str())
+        .to_string_lossy()
+        .into_owned()
+}
+
+pub(crate) fn archive_name(path: &Path) -> String {
+    let name = file_name(path);
+    for extension in [
+        ".tar.gz", ".tar.zst", ".tar.xz", ".tar.bz2", ".tar.lz4", ".tar.br",
+    ] {
+        if name.to_ascii_lowercase().ends_with(extension) && name.len() > extension.len() {
+            return name[..name.len() - extension.len()].to_owned();
+        }
+    }
+    path.file_stem()
+        .filter(|name| !name.is_empty())
+        .unwrap_or(path.as_os_str())
+        .to_string_lossy()
+        .into_owned()
+}
+
+pub(crate) fn extract_name(path: &Path) -> String {
+    format!("{} extracted", archive_name(path))
+}
+
+fn password_box(ui: &mut egui::Ui, value: &mut String, hint: &str) {
+    ui.label(RichText::new("Password").strong());
+    let edit = wiz_ui::text_edit(ui, value)
+        .password(true)
+        .hint_text(hint)
+        .desired_width(ui.available_width().min(330.0));
+    ui.add(edit);
+}
+
+fn has_password(value: &str) -> Option<String> {
+    (!value.is_empty()).then(|| value.to_owned())
+}
+
+fn choose_inputs(ui: &mut egui::Ui, inputs: &mut Vec<PathBuf>) -> bool {
+    let mut changed = false;
+    ui.horizontal_wrapped(|ui| {
+        if icon_button(
+            ui,
+            Icon::Add,
+            RichText::new("Add files…"),
+            LIGHT_TEAL,
+            true,
+            false,
+        )
+        .clicked()
+            && let Some(paths) = rfd::FileDialog::new()
+                .set_title("Choose files")
+                .pick_files()
+        {
+            for path in paths {
+                if !inputs.contains(&path) {
+                    inputs.push(path);
+                    changed = true;
+                }
+            }
+        }
+        if icon_button(
+            ui,
+            Icon::Folder,
+            RichText::new("Add folder…"),
+            OCHRE,
+            true,
+            false,
+        )
+        .clicked()
+            && let Some(path) = rfd::FileDialog::new()
+                .set_title("Choose folder")
+                .pick_folder()
+            && !inputs.contains(&path)
+        {
+            inputs.push(path);
+            changed = true;
+        }
+    });
+    let mut remove = None;
+    egui::ScrollArea::vertical()
+        .id_salt("zipwiz-dialog-inputs")
+        .max_height(67.0)
+        .show(ui, |ui| {
+            ui.spacing_mut().interact_size.y = 18.0;
+            ui.spacing_mut().item_spacing.y = 3.0;
+            for (index, path) in inputs.iter().enumerate() {
+                ui.horizontal(|ui| {
+                    if ui
+                        .small_button("Remove")
+                        .on_hover_text("Remove input from this list")
+                        .clicked()
+                    {
+                        remove = Some(index);
+                    }
+                    ui.add(egui::Label::new(file_name(path)).truncate())
+                        .on_hover_text(path.display().to_string());
+                });
+            }
+        });
+    if let Some(index) = remove {
+        inputs.remove(index);
+        changed = true;
+    }
+    changed
+}
+
+fn show_path(ui: &mut egui::Ui, path: Option<&Path>, placeholder: &str) {
+    let label = path.map_or_else(|| placeholder.to_owned(), |path| path.display().to_string());
+    ui.label(RichText::new(label).color(MUTED));
+}
+
+pub(crate) struct CreateForm {
+    pub inputs: Vec<PathBuf>,
+    output: Option<PathBuf>,
+    format: String,
+    effort: u8,
+    password: String,
+    pub estimate: Option<zipwiz_engine::Estimate>,
+    pub estimate_error: Option<String>,
+    needs_estimate: bool,
+}
+
+impl CreateForm {
+    pub(crate) fn new(inputs: Vec<PathBuf>) -> Self {
+        Self {
+            inputs,
+            output: None,
+            format: "zwz".into(),
+            effort: 1,
+            password: String::new(),
+            estimate: None,
+            estimate_error: None,
+            needs_estimate: true,
+        }
+    }
+
+    pub(crate) fn add_paths(&mut self, paths: Vec<PathBuf>) {
+        let original_len = self.inputs.len();
+        for path in paths {
+            if !self.inputs.contains(&path) {
+                self.inputs.push(path);
+            }
+        }
+        if self.inputs.len() != original_len {
+            self.update_estimate();
+        }
+    }
+
+    fn options(&self) -> Options {
+        let preset = match self.effort {
+            0 => Preset::Quick,
+            2 => Preset::Maximum,
+            _ => Preset::Standard,
+        };
+        Options {
+            preset,
+            password: has_password(&self.password),
+            format: Some(self.format.clone()),
+            ..Options::default()
+        }
+    }
+
+    fn update_estimate(&mut self) {
+        self.estimate = None;
+        self.estimate_error = None;
+        self.needs_estimate = true;
+    }
+
+    fn show(
+        &mut self,
+        ui: &mut egui::Ui,
+        capabilities: &[Capability],
+        can_start: bool,
+    ) -> FormAction {
+        ui.label(RichText::new("Source files & folders").strong());
+        if choose_inputs(ui, &mut self.inputs) {
+            self.update_estimate();
+        }
+        ui.separator();
+        let old_format = self.format.clone();
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new("Format").strong());
+            egui::ComboBox::from_id_salt("write-format")
+                .selected_text(format_label(&self.format))
+                .show_ui(ui, |ui| {
+                    for capability in capabilities.iter().filter(|row| row.create) {
+                        ui.selectable_value(
+                            &mut self.format,
+                            capability.format.clone(),
+                            format_label(&capability.format),
+                        )
+                        .on_hover_text(&capability.backend);
+                    }
+                });
+        });
+        if old_format != self.format {
+            self.output = None;
+            self.password.clear();
+            self.update_estimate();
+        }
+        let supports_password = capabilities
+            .iter()
+            .any(|row| row.format == self.format && row.create && row.password);
+        if supports_password {
+            let heading = if self.password.is_empty() {
+                "Password protection (optional)"
+            } else {
+                "Password protection enabled"
+            };
+            egui::CollapsingHeader::new(RichText::new(heading).color(OCHRE))
+                .id_salt("create-password")
+                .show(ui, |ui| {
+                    password_box(ui, &mut self.password, "Enter a password")
+                });
+        }
+        ui.separator();
+        self.effort_control(ui);
+        self.estimate_summary(ui);
+        if let Some(output) = self.output.as_deref() {
+            ui.add(
+                egui::Label::new(
+                    RichText::new(format!("Output: {}", file_name(output)))
+                        .small()
+                        .color(MUTED),
+                )
+                .truncate(),
+            )
+            .on_hover_text(output.display().to_string());
+        }
+        if can_start && self.format == "zwz" && !self.inputs.is_empty() && self.needs_estimate {
+            self.needs_estimate = false;
+            return FormAction::KeepAndRun(Job::Estimate(self.inputs.clone(), self.options()));
+        }
+        FormAction::None
+    }
+
+    pub(crate) fn show_actions(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        if icon_button(
+            ui,
+            Icon::Folder,
+            RichText::new("Choose output…"),
+            LIGHT_TEAL,
+            can_start,
+            false,
+        )
+        .clicked()
+        {
+            let name = self
+                .inputs
+                .first()
+                .map_or_else(|| "archive".into(), |path| archive_name(path));
+            self.output = rfd::FileDialog::new()
+                .set_title("Create archive")
+                .set_file_name(format!("{name}.{}", self.format))
+                .save_file()
+                .map(|path| add_suffix(path, &self.format))
+                .or(self.output.take());
+        }
+        if icon_button(
+            ui,
+            Icon::Create,
+            RichText::new("Create archive").strong(),
+            AQUAMARINE,
+            can_start && !self.inputs.is_empty() && self.output.is_some(),
+            true,
+        )
+        .clicked()
+            && let Some(output) = self.output.clone()
+        {
+            return FormAction::CloseAndRun(Job::Create(
+                output,
+                self.inputs.clone(),
+                self.options(),
+            ));
+        }
+        FormAction::None
+    }
+
+    fn effort_control(&mut self, ui: &mut egui::Ui) {
+        const PRESETS: [(&str, &str); 3] = [
+            ("Quick", "Prioritize creation speed"),
+            ("Standard", "Balance archive size and creation time"),
+            ("Maximum", "Spend more effort reducing archive size"),
+        ];
+        ui.label(RichText::new("Compression effort").strong());
+        let before = self.effort;
+        ui.scope(|ui| {
+            ui.spacing_mut().slider_width = (ui.available_width() - 150.0).clamp(100.0, 325.0);
+            let position = PRESETS[usize::from(self.effort)].0;
+            ui.add(
+                egui::Slider::new(&mut self.effort, 0..=2)
+                    .show_value(false)
+                    .trailing_fill(true)
+                    .text(RichText::new(position).color(AQUAMARINE).strong()),
+            )
+            .on_hover_text("Compression effort. Use the arrow keys or choose a preset below.");
+        });
+        ui.horizontal_wrapped(|ui| {
+            for (position, (name, description)) in (0u8..=2).zip(PRESETS) {
+                let selected = position == self.effort;
+                let label = if selected {
+                    RichText::new(name).color(AQUAMARINE).strong()
+                } else {
+                    RichText::new(name)
+                };
+                if ui
+                    .add(egui::Button::new(label).small().selected(selected))
+                    .on_hover_text(description)
+                    .clicked()
+                {
+                    self.effort = position;
+                }
+            }
+        });
+        if before != self.effort {
+            self.update_estimate();
+        }
+    }
+
+    fn estimate_summary(&self, ui: &mut egui::Ui) {
+        let Some(estimate) = &self.estimate else {
+            let (message, color) = if let Some(error) = &self.estimate_error {
+                (error.as_str(), ERROR)
+            } else if self.format == "zwz" {
+                (
+                    "Estimated size and codec time use a bounded sample of your files.",
+                    MUTED,
+                )
+            } else {
+                (
+                    "Sample estimates are available for the native .zwz format.",
+                    MUTED,
+                )
+            };
+            ui.label(RichText::new(message).small().color(color));
+            return;
+        };
+        egui::Frame::new()
+            .fill(SURFACE)
+            .stroke(egui::Stroke::new(1.0_f32, LINE))
+            .corner_radius(6)
+            .inner_margin(egui::Margin::symmetric(8, 5))
+            .show(ui, |ui| {
+                ui.set_min_width(ui.available_width());
+                if estimate.input_bytes > 0 {
+                    let saving = (1.0
+                        - estimate.estimated_bytes as f64 / estimate.input_bytes as f64)
+                        * 100.0;
+                    let change = if saving < 0.0 { "larger" } else { "smaller" };
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(
+                            RichText::new(format!(
+                                "≈ {} payload",
+                                display_bytes(estimate.estimated_bytes)
+                            ))
+                            .color(AQUAMARINE)
+                            .strong(),
+                        );
+                        ui.label(format!(
+                            "{:.1}% {change}  ·  ≈ {} ms codec time",
+                            saving.abs(),
+                            estimate.estimated_ms
+                        ));
+                    });
+                }
+                ui.label(
+                    RichText::new(format!(
+                        "Sampled {} of {}. Headers, encryption and file I/O add overhead.",
+                        display_bytes(estimate.sample_bytes),
+                        display_bytes(estimate.input_bytes)
+                    ))
+                    .small()
+                    .color(MUTED),
+                );
+                egui::CollapsingHeader::new(
+                    RichText::new("Estimate details").small().color(LIGHT_TEAL),
+                )
+                .show(ui, |ui| {
+                    for note in &estimate.notes {
+                        ui.label(RichText::new(note).small().color(MUTED));
+                    }
+                });
+            });
+    }
+}
+
+fn add_suffix(path: PathBuf, extension: &str) -> PathBuf {
+    let suffix = format!(".{extension}");
+    if path
+        .as_os_str()
+        .to_string_lossy()
+        .to_ascii_lowercase()
+        .ends_with(&suffix)
+    {
+        path
+    } else {
+        let mut path = path.into_os_string();
+        path.push(suffix);
+        path.into()
+    }
+}
+
+fn format_label(format: &str) -> String {
+    if format == "zwz" {
+        "ZipWiz (.zwz)".into()
+    } else {
+        format!(".{format}")
+    }
+}
+
+pub(crate) struct ExtractForm {
+    archives: Vec<PathBuf>,
+    selection: Vec<String>,
+    parent: Option<PathBuf>,
+    password: String,
+}
+
+impl ExtractForm {
+    pub(crate) fn new(archives: Vec<PathBuf>, selection: Vec<String>, password: String) -> Self {
+        let parent = archives
+            .first()
+            .and_then(|path| path.parent())
+            .filter(|path| !path.as_os_str().is_empty())
+            .map(Path::to_owned);
+        Self {
+            archives,
+            selection,
+            parent,
+            password,
+        }
+    }
+
+    fn show(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        ui.label(if self.selection.is_empty() {
+            format!(
+                "Restore all members from {} archive(s).",
+                self.archives.len()
+            )
+        } else {
+            format!(
+                "Restore {} selected members or folders.",
+                self.selection.len()
+            )
+        });
+        if ui.button("Choose parent folder…").clicked()
+            && let Some(parent) = rfd::FileDialog::new()
+                .set_title("Choose extraction parent folder")
+                .pick_folder()
+        {
+            self.parent = Some(parent);
+        }
+        show_path(
+            ui,
+            self.parent.as_deref(),
+            "Choose the parent folder for the restored files.",
+        );
+        if let Some(parent) = &self.parent {
+            for archive in self.archives.iter().take(5) {
+                ui.label(
+                    RichText::new(parent.join(extract_name(archive)).display().to_string())
+                        .color(MUTED),
+                );
+            }
+            if self.archives.len() > 5 {
+                ui.label(
+                    RichText::new(format!("And {} further folders.", self.archives.len() - 5))
+                        .color(MUTED),
+                );
+            }
+        }
+        ui.label("Each archive gets a new folder. Existing folders are preserved.");
+        password_box(ui, &mut self.password, "Only if the archive is protected");
+        if ui
+            .add_enabled(
+                can_start && self.parent.is_some(),
+                egui::Button::new("Extract"),
+            )
+            .clicked()
+            && let Some(parent) = &self.parent
+        {
+            let requests = self
+                .archives
+                .iter()
+                .map(|archive| (archive.clone(), parent.join(extract_name(archive))))
+                .collect();
+            let options = Options {
+                password: has_password(&self.password),
+                ..Options::default()
+            };
+            return FormAction::CloseAndRun(Job::Extract(
+                requests,
+                self.selection.clone(),
+                options,
+            ));
+        }
+        FormAction::None
+    }
+}
+
+pub(crate) struct OpenForm {
+    pub archive: Option<PathBuf>,
+    password: String,
+}
+
+impl OpenForm {
+    pub(crate) fn new(archive: Option<PathBuf>) -> Self {
+        Self {
+            archive,
+            password: String::new(),
+        }
+    }
+
+    fn show(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        if ui.button("Choose archive…").clicked()
+            && let Some(path) = pick_archive()
+        {
+            self.archive = Some(path);
+        }
+        show_path(
+            ui,
+            self.archive.as_deref(),
+            "Choose the archive you want to open.",
+        );
+        password_box(ui, &mut self.password, "Only if the archive is protected");
+        if ui
+            .add_enabled(
+                can_start && self.archive.is_some(),
+                egui::Button::new("Open"),
+            )
+            .clicked()
+            && let Some(archive) = &self.archive
+        {
+            return FormAction::CloseAndRun(Job::Open(
+                archive.clone(),
+                Options {
+                    password: has_password(&self.password),
+                    ..Options::default()
+                },
+            ));
+        }
+        FormAction::None
+    }
+}
+
+pub(crate) struct ChangeForm {
+    pub archive: PathBuf,
+    pub options: Options,
+    pub add: Vec<PathBuf>,
+    pub remove: Vec<String>,
+    pub stamp: ArchiveStamp,
+}
+
+impl ChangeForm {
+    pub(crate) fn add_paths(&mut self, paths: Vec<PathBuf>) {
+        for path in paths {
+            if !self.add.contains(&path) {
+                self.add.push(path);
+            }
+        }
+    }
+
+    fn show(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        show_path(ui, Some(&self.archive), "");
+        if self.remove.is_empty() {
+            ui.label("The archive will be rewritten with these additional files or folders.");
+            choose_inputs(ui, &mut self.add);
+        } else {
+            ui.label(format!(
+                "Remove {} selected members or folders from this archive?",
+                self.remove.len()
+            ));
+            egui::ScrollArea::vertical()
+                .max_height(125.0)
+                .show(ui, |ui| {
+                    for member in &self.remove {
+                        ui.label(RichText::new(member).color(MUTED));
+                    }
+                });
+        }
+        let label = if self.remove.is_empty() {
+            "Add to archive"
+        } else {
+            "Confirm removal"
+        };
+        if ui
+            .add_enabled(
+                can_start && (!self.add.is_empty() || !self.remove.is_empty()),
+                egui::Button::new(label),
+            )
+            .clicked()
+        {
+            return FormAction::CloseAndRun(Job::Update(
+                self.archive.clone(),
+                self.add.clone(),
+                self.remove.clone(),
+                self.options.clone(),
+                self.stamp,
+            ));
+        }
+        FormAction::None
+    }
+}
+
+pub(crate) struct RenameForm {
+    archive: PathBuf,
+    from: String,
+    to: String,
+    options: Options,
+    stamp: ArchiveStamp,
+}
+
+impl RenameForm {
+    pub(crate) fn new(
+        archive: PathBuf,
+        from: String,
+        options: Options,
+        stamp: ArchiveStamp,
+    ) -> Self {
+        Self {
+            archive,
+            to: from.clone(),
+            from,
+            options,
+            stamp,
+        }
+    }
+
+    fn show(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        show_path(ui, Some(&self.archive), "");
+        ui.label(RichText::new(format!("From {}", self.from)).strong());
+        ui.label("New path in archive");
+        let text = wiz_ui::text_edit(ui, &mut self.to).desired_width(350.0);
+        ui.add(text);
+        ui.label("Use / between folders. Renaming a folder moves its entire subtree.");
+        let changed = self.from != self.to;
+        let validation = changed
+            .then(|| zipwiz_model::member_path(&self.to))
+            .transpose();
+        if let Err(error) = &validation {
+            ui.label(RichText::new(error.to_string()).color(egui::Color32::LIGHT_RED));
+        }
+        if ui
+            .add_enabled(
+                can_start && changed && validation.is_ok(),
+                egui::Button::new("Confirm rename"),
+            )
+            .clicked()
+        {
+            return FormAction::KeepAndRun(Job::Rename(
+                self.archive.clone(),
+                self.from.clone(),
+                self.to.clone(),
+                self.options.clone(),
+                self.stamp,
+            ));
+        }
+        FormAction::None
+    }
+}
+
+pub(crate) struct EditForm {
+    pub archive: PathBuf,
+    pub member: String,
+    pub options: Options,
+    pub working: Option<WorkingCopy>,
+    stamp: ArchiveStamp,
+    replacement: Option<PathBuf>,
+    error: Option<String>,
+}
+
+impl EditForm {
+    pub(crate) fn new(
+        archive: PathBuf,
+        member: String,
+        options: Options,
+        stamp: ArchiveStamp,
+    ) -> Self {
+        Self {
+            archive,
+            member,
+            options,
+            working: None,
+            stamp,
+            replacement: None,
+            error: None,
+        }
+    }
+
+    fn show(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        ui.label(RichText::new(&self.member).strong());
+        ui.label("Make an isolated working copy and edit it with an application you choose, or select a finished replacement file.");
+        if let Some(copy) = &self.working {
+            show_path(ui, Some(&copy.file), "");
+            if ui.button("Reveal working copy").clicked()
+                && let Some(parent) = copy.file.parent()
+            {
+                self.error = reveal_directory(parent)
+                    .err()
+                    .map(|error| error.to_string());
+            }
+        } else if ui
+            .add_enabled(can_start, egui::Button::new("Prepare working copy"))
+            .clicked()
+        {
+            return FormAction::KeepAndRun(Job::StageEdit(
+                self.archive.clone(),
+                self.member.clone(),
+                self.options.clone(),
+                self.stamp,
+            ));
+        }
+        if ui.button("Choose replacement file…").clicked()
+            && let Some(file) = rfd::FileDialog::new()
+                .set_title("Choose replacement file")
+                .pick_file()
+        {
+            self.replacement = Some(file);
+        }
+        let replacement = self
+            .replacement
+            .as_ref()
+            .or_else(|| self.working.as_ref().map(|copy| &copy.file));
+        show_path(
+            ui,
+            replacement.map(PathBuf::as_path),
+            "Prepare a working copy or choose a replacement.",
+        );
+        if let Some(error) = &self.error {
+            ui.label(RichText::new(error).color(egui::Color32::LIGHT_RED));
+        }
+        ui.label("Save back replaces this member in the archive. Close the editor first.");
+        if self.working.is_some() {
+            ui.label(
+                RichText::new("Closing this dialog discards the temporary working copy.")
+                    .color(MUTED),
+            );
+        }
+        if ui
+            .add_enabled(
+                can_start && replacement.is_some(),
+                egui::Button::new("Save back to archive"),
+            )
+            .clicked()
+            && let Some(replacement) = replacement
+        {
+            return FormAction::KeepAndRun(Job::SaveEdit(
+                self.archive.clone(),
+                self.member.clone(),
+                replacement.clone(),
+                self.options.clone(),
+                self.stamp,
+            ));
+        }
+        FormAction::None
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RecoveryMode {
+    Split,
+    Join,
+    Protect,
+    Repair,
+}
+
+impl RecoveryMode {
+    fn title(self) -> &'static str {
+        match self {
+            Self::Split => "Split into volumes",
+            Self::Join => "Join volumes",
+            Self::Protect => "Make recovery data",
+            Self::Repair => "Repair archive",
+        }
+    }
+
+    fn source_label(self) -> &'static str {
+        match self {
+            Self::Join => "Volume manifest",
+            _ => "Archive",
+        }
+    }
+
+    fn output_name(self) -> &'static str {
+        match self {
+            Self::Split => "archive.zwv",
+            Self::Join => "joined.zwz",
+            Self::Protect => "archive.zwr",
+            Self::Repair => "repaired.zwz",
+        }
+    }
+
+    fn description(self) -> &'static str {
+        match self {
+            Self::Split => {
+                "Write a volume manifest and sized parts beside it. Optional parity covers missing or damaged parts within its limit."
+            }
+            Self::Join => {
+                "Read a manifest and adjacent parts, verify their bytes and write a separate archive."
+            }
+            Self::Protect => "Write a sidecar to repair recoverable damage to this archive later.",
+            Self::Repair => {
+                "Use a recovery sidecar to write a verified repaired copy at a new path."
+            }
+        }
+    }
+}
+
+pub(crate) struct RecoveryForm {
+    mode: RecoveryMode,
+    archive: Option<PathBuf>,
+    sidecar: Option<PathBuf>,
+    output: Option<PathBuf>,
+    mib: u64,
+    parity: bool,
+}
+
+impl RecoveryForm {
+    pub(crate) fn new(mode: RecoveryMode, archive: Option<PathBuf>) -> Self {
+        Self {
+            mode,
+            archive,
+            sidecar: None,
+            output: None,
+            mib: if mode == RecoveryMode::Protect { 4 } else { 64 },
+            parity: false,
+        }
+    }
+
+    fn show(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        ui.label(RichText::new(self.mode.description()).color(MUTED));
+        if ui
+            .button(format!(
+                "Choose {}…",
+                self.mode.source_label().to_lowercase()
+            ))
+            .clicked()
+        {
+            let path = if self.mode == RecoveryMode::Join {
+                rfd::FileDialog::new()
+                    .set_title("Choose volume manifest")
+                    .pick_file()
+            } else {
+                choose_archive("Choose archive for recovery operation")
+            };
+            if let Some(path) = path {
+                self.archive = Some(path);
+            }
+        }
+        show_path(ui, self.archive.as_deref(), "Choose input.");
+        if self.mode == RecoveryMode::Repair {
+            if ui.button("Choose recovery sidecar…").clicked()
+                && let Some(path) = rfd::FileDialog::new()
+                    .set_title("Choose recovery sidecar")
+                    .pick_file()
+            {
+                self.sidecar = Some(path);
+            }
+            show_path(
+                ui,
+                self.sidecar.as_deref(),
+                "Choose the sidecar created for this archive.",
+            );
+        }
+        if ui.button("Choose new output path…").clicked()
+            && let Some(path) = rfd::FileDialog::new()
+                .set_title(self.mode.title())
+                .set_file_name(self.mode.output_name())
+                .save_file()
+        {
+            self.output = Some(path);
+        }
+        show_path(ui, self.output.as_deref(), "Choose output.");
+        if matches!(self.mode, RecoveryMode::Split | RecoveryMode::Protect) {
+            let label = if self.mode == RecoveryMode::Split {
+                "Size per volume (MiB)"
+            } else {
+                "Recovery block (MiB)"
+            };
+            let limit = if self.mode == RecoveryMode::Split {
+                1_048_576
+            } else {
+                64
+            };
+            ui.horizontal_wrapped(|ui| {
+                ui.label(label);
+                ui.add(
+                    egui::DragValue::new(&mut self.mib)
+                        .range(1..=limit)
+                        .speed(1),
+                );
+            });
+        }
+        if self.mode == RecoveryMode::Split {
+            ui.checkbox(&mut self.parity, "Include parity parts");
+        }
+        let ready = can_start
+            && self.archive.is_some()
+            && self.output.is_some()
+            && (self.mode != RecoveryMode::Repair || self.sidecar.is_some());
+        if icon_button(
+            ui,
+            Icon::Recovery,
+            RichText::new(self.mode.title()).strong(),
+            OCHRE,
+            ready,
+            true,
+        )
+        .clicked()
+            && let (Some(archive), Some(output)) = (&self.archive, &self.output)
+        {
+            let bytes = self.mib << 20;
+            let job = match self.mode {
+                RecoveryMode::Split => {
+                    Job::Split(archive.clone(), output.clone(), bytes, self.parity)
+                }
+                RecoveryMode::Join => Job::Join(archive.clone(), output.clone()),
+                RecoveryMode::Protect => Job::Protect(archive.clone(), output.clone(), bytes),
+                RecoveryMode::Repair => {
+                    let Some(sidecar) = &self.sidecar else {
+                        return FormAction::None;
+                    };
+                    Job::Repair(archive.clone(), sidecar.clone(), output.clone())
+                }
+            };
+            return FormAction::CloseAndRun(job);
+        }
+        FormAction::None
+    }
+}
+
+pub(crate) struct DropForm {
+    pub archive: PathBuf,
+    pub options: Options,
+    pub stamp: ArchiveStamp,
+    pub paths: Vec<PathBuf>,
+}
+
+impl DropForm {
+    fn show(&self, ui: &mut egui::Ui) -> FormAction {
+        ui.label(format!("{} dropped files or folders", self.paths.len()));
+        show_path(ui, Some(&self.archive), "");
+        ui.label("Choose whether these inputs belong in the open archive or a separate one.");
+        if ui.button("Review adding to open archive").clicked() {
+            return FormAction::Replace(Dialog::Change(ChangeForm {
+                archive: self.archive.clone(),
+                options: self.options.clone(),
+                stamp: self.stamp,
+                add: self.paths.clone(),
+                remove: vec![],
+            }));
+        }
+        if ui.button("Create a new archive").clicked() {
+            return FormAction::Replace(Dialog::Create(CreateForm::new(self.paths.clone())));
+        }
+        FormAction::None
+    }
+}
+
+pub(crate) enum Dialog {
+    Open(OpenForm),
+    Dropped(DropForm),
+    Create(CreateForm),
+    Extract(ExtractForm),
+    Change(ChangeForm),
+    Rename(RenameForm),
+    Edit(EditForm),
+    Recovery(RecoveryForm),
+}
+
+impl Dialog {
+    pub(crate) fn title(&self) -> &'static str {
+        match self {
+            Self::Open(_) => "Open archive",
+            Self::Dropped(_) => "Dropped files and folders",
+            Self::Create(_) => "Create archive",
+            Self::Extract(_) => "Extract archive",
+            Self::Change(form) if form.remove.is_empty() => "Add to archive",
+            Self::Change(_) => "Delete archive members",
+            Self::Rename(_) => "Rename archive member",
+            Self::Edit(_) => "Edit archive member",
+            Self::Recovery(form) => form.mode.title(),
+        }
+    }
+
+    pub(crate) fn show(
+        &mut self,
+        ui: &mut egui::Ui,
+        capabilities: &[Capability],
+        can_start: bool,
+    ) -> FormAction {
+        match self {
+            Self::Open(form) => form.show(ui, can_start),
+            Self::Dropped(form) => form.show(ui),
+            Self::Create(form) => form.show(ui, capabilities, can_start),
+            Self::Extract(form) => form.show(ui, can_start),
+            Self::Change(form) => form.show(ui, can_start),
+            Self::Rename(form) => form.show(ui, can_start),
+            Self::Edit(form) => form.show(ui, can_start),
+            Self::Recovery(form) => form.show(ui, can_start),
+        }
+    }
+}
+
+pub(crate) enum FormAction {
+    None,
+    KeepAndRun(Job),
+    CloseAndRun(Job),
+    Replace(Dialog),
+}

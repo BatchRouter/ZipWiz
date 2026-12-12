@@ -1,0 +1,417 @@
+{
+  "lane": "Windows program finals",
+  "started_utc": "2026-12-12T21:17:51.130099+00:00",
+  "finished_utc": "2026-12-12T21:19:12.430833+00:00",
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "python": "3.12.10",
+  "psutil": "7.2.2",
+  "affinity_logical_cpu": 10,
+  "scratch_volume": "C:",
+  "seed": 72326106,
+  "timed_rounds": 2,
+  "unscored_warmups": 1,
+  "expected_rows": 39,
+  "verified_rows": 39,
+  "timeout_seconds": 180,
+  "runner_sha256": "a80d2ba10bf8584cb39954253b71bb4c1fed32abf5fca6d68cd2b2ea899a9ae6",
+  "fixture_manifests": {
+    "fixtures.json": "f79de16dc5df14c8f13b479d2cead701d09e81ef7d1f26cd3e8961367e72c510",
+    "transfer-fixtures.json": "3e474124123a20bd2a1d0187dda69b9448095160b8f4fe1a1de62b7d2fc1f7c3"
+  },
+  "cases": {
+    "silesia-dickens": {
+      "file_count": 1,
+      "raw_bytes": 10192446,
+      "path_order_tree_sha256": "c789507353c709ae8a97f1d099944d2f7b0b47f66edd5b4d085a51f4fe2568a6"
+    }
+  },
+  "tools": {
+    "bandizip": {
+      "program": "Bandizip",
+      "version": "8.0 Standard x64 (file 8.0.0.1; console banner 8.0 Beta)",
+      "executable": "bz.x64.exe",
+      "executable_sha256": "e6e53cf4028b86fa213ecb7cbb8ec7d2d5dd7dfc416aa0240910ceca88fb89f0",
+      "authenticode_observed": {
+        "status": "Valid",
+        "signer": "Bandisoft International Inc.",
+        "thumbprint": "5913750EA6A5235CAB33D32662DBB0106E7F688F",
+        "same_signer_on_package": true
+      },
+      "package": "bandizip-8-official.exe",
+      "package_url": "https://bandisoft.app/bandizip/BANDIZIP-SETUP-STD-X64.EXE?20261210191952",
+      "package_sha256": "e64f80763d4d24329d7e2f234388e9aa23e7c10409a5eaaf6f0046df3c313043",
+      "bundled_engine_dlls_sha256": {
+        "ark.x64.dll": "15bf947d97b39a05714a4afccf7631fdb4698bc9cdad0864417ead69b436a122",
+        "ark.x86.dll": "8b36a126ef4a40572f95c92356697c680daa1a1b7dd2e97bd239415356a1fa21",
+        "bdzshl.x64.dll": "c9fe61d6b18484bfa763f659caa941f79f644ecec853de7cb63d14da6e34d3a2",
+        "bdzshl.x86.dll": "163621b1d8cc24e43c194df956984327649005c4cd39bccda3dc65a71047512e"
+      }
+    },
+    "jar": {
+      "program": "JDK jar",
+      "version": "Eclipse Temurin 21.0.13.1+2 x64",
+      "executable": "jar.exe",
+      "executable_sha256": "84ef60a9225c91f656d71588a97c6bc736eace390e4c3d9b5a9f16d6d7d39b3d",
+      "authenticode_observed": {
+        "status": "Valid",
+        "signer": "Eclipse Foundation",
+        "thumbprint": "F621CFCD35923BF836B2C2AED71EE689262AFE5D"
+      },
+      "package": "OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+      "package_url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+      "package_sha256": "bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2"
+    },
+    "lab": {
+      "program": "ZipWiz lab",
+      "version": "0.1.0 frozen matrix binary",
+      "executable": "zipwiz-lab.exe",
+      "executable_sha256": "9544b34737bdcff2cfcbff9f8b6bbd024d759d4195e03d0fb8ef5543b2ef8701",
+      "authenticode_observed": null,
+      "package": null,
+      "package_url": null,
+      "package_sha256": null
+    },
+    "nanazip": {
+      "program": "NanaZip",
+      "version": "7.0.1882.0 portable x64 (console banner 2610.2)",
+      "executable": "NanaZip.Universal.Console.exe",
+      "executable_sha256": "06070ca08b3d10e760e8e394a1b6c8ad751aff89f759227ec111b878c12db139",
+      "authenticode_observed": {
+        "status": "NotSigned"
+      },
+      "package": "NanaZip_7.0.1882.0_Binaries.zip",
+      "package_url": "https://github.com/M2Team/NanaZip/releases/download/7.0.1882.0/NanaZip_7.0.1882.0_Binaries.zip",
+      "package_sha256": "19d98f24697f6115fc6e788cdf675e52b4b35be9916f91457a76dd32ef00e53a",
+      "bundled_engine_dlls_sha256": {
+        "K7Base.dll": "6b7903cbadae93f59f6705e73a570da9dee9f76d25879c2e60a5ef1c0b00ea92",
+        "K7User.dll": "916d6ddc18738827921b2ed204c958ebbc4483d8586881a9df8b0f9c5df1052d",
+        "NanaZip.Codecs.dll": "6fb3d89f4002890c939c07e311fc940dead1a5b571f3daf70e7535da790b65c5",
+        "NanaZip.Core.dll": "470e80066760f432bef8893ef416ba79fab6b165fbf3db3c1729bbe2b0feb46a",
+        "NanaZip.Modern.dll": "2aac628a09921b84aec0c731c539ff9ad69e81c95f962609708b5c0b7f220978",
+        "NanaZip.ZS.Codecs.dll": "8547b43be561fb283115de6e1183a789050b523255a55fe63f802298e5eff869"
+      }
+    },
+    "sevenzip": {
+      "program": "7-Zip",
+      "version": "26.06 x64 (7za)",
+      "executable": "7za.exe",
+      "executable_sha256": "dd3757f31c97e33776f2590317d4fb12f2da075db3dbb1e3f94d0f2a01d84ffa",
+      "authenticode_observed": null,
+      "package": null,
+      "package_url": null,
+      "package_sha256": null
+    },
+    "rar": {
+      "program": "WinRAR",
+      "version": "RAR 7.23 x64 trial",
+      "executable": "Rar.exe",
+      "executable_sha256": "f561764bc3e9ed208744321a89a819b562edeaf06e203c02a06976121fda1991",
+      "package_sha256": "8ff0daf3ed564cc743c0e23ff2e253997ffc74460f9673f0b6dd037b2db4ce7b",
+      "license_sha256": "9fc8aa33ccafa04c1ce4c0a61047b341297d720adab1b77f67b5fe59f43bb59f",
+      "package_url": "https://www.rarlab.com/rar/winrar-x64-723.exe",
+      "signature": "Vendor package and console confirmed Valid, win.rar GmbH, in the earlier signed trial lane"
+    },
+    "tar": {
+      "program": "Windows bsdtar",
+      "version": "bsdtar 3.8.9 - libarchive 3.8.9 zlib/1.2.13.1-motley liblzma/5.8.3 bz2lib/1.0.8 libzstd/1.5.7 cng/2.0 libb2/bundled",
+      "executable": "tar.exe",
+      "executable_sha256": "a3ac62fd4cdf619a7c53f71ca3fe5fb42f72020975670ff29afe3603f6416a8e"
+    }
+  },
+  "profiles": {
+    "7z-zip-deflate-5": {
+      "tool": "sevenzip",
+      "extension": "zip",
+      "create": [
+        "a",
+        "-tzip",
+        "-mm=Deflate",
+        "-mx=5",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "extract": [
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ],
+      "extract_cwd": "source"
+    },
+    "7z-lzma2-5-solid": {
+      "tool": "sevenzip",
+      "extension": "7z",
+      "create": [
+        "a",
+        "-t7z",
+        "-m0=LZMA2",
+        "-ms=on",
+        "-mx=5",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "extract": [
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ],
+      "extract_cwd": "source"
+    },
+    "rar5-normal": {
+      "tool": "rar",
+      "extension": "rar",
+      "create": [
+        "a",
+        "-cfg-",
+        "-idq",
+        "-ma5",
+        "-mt1",
+        "-r",
+        "-ep1",
+        "-ed",
+        "-tsm1",
+        "-tsa-",
+        "-tsc-",
+        "-m3",
+        "{archive}",
+        "*"
+      ],
+      "extract": [
+        "x",
+        "-cfg-",
+        "-idq",
+        "-mt1",
+        "-o-",
+        "{archive}",
+        "{restored_dir}"
+      ],
+      "extract_cwd": "source"
+    },
+    "rar5-solid-best": {
+      "tool": "rar",
+      "extension": "rar",
+      "create": [
+        "a",
+        "-cfg-",
+        "-idq",
+        "-ma5",
+        "-mt1",
+        "-r",
+        "-ep1",
+        "-ed",
+        "-tsm1",
+        "-tsa-",
+        "-tsc-",
+        "-m5",
+        "-s",
+        "-md32m",
+        "{archive}",
+        "*"
+      ],
+      "extract": [
+        "x",
+        "-cfg-",
+        "-idq",
+        "-mt1",
+        "-o-",
+        "{archive}",
+        "{restored_dir}"
+      ],
+      "extract_cwd": "source"
+    },
+    "nanazip-zip-deflate5": {
+      "tool": "nanazip",
+      "extension": "zip",
+      "create": [
+        "a",
+        "-tzip",
+        "-mm=Deflate",
+        "-mx=5",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "extract": [
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ],
+      "extract_cwd": "source"
+    },
+    "nanazip-7z-lzma2-5-solid": {
+      "tool": "nanazip",
+      "extension": "7z",
+      "create": [
+        "a",
+        "-t7z",
+        "-m0=LZMA2",
+        "-ms=on",
+        "-mx=5",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "."
+      ],
+      "extract": [
+        "x",
+        "-mmt=1",
+        "-bd",
+        "-bb0",
+        "-o{restored}",
+        "{archive}"
+      ],
+      "extract_cwd": "source"
+    },
+    "bandizip8-zip-deflate5": {
+      "tool": "bandizip",
+      "extension": "zip",
+      "create": [
+        "c",
+        "-y",
+        "-l:5",
+        "-t:1",
+        "{archive}",
+        "{members}"
+      ],
+      "extract": [
+        "x",
+        "-y",
+        "-o:{restored}",
+        "{archive}"
+      ],
+      "extract_cwd": "source"
+    },
+    "bandizip8-7z-lzma2-5": {
+      "tool": "bandizip",
+      "extension": "7z",
+      "create": [
+        "c",
+        "-y",
+        "-l:5",
+        "-t:1",
+        "{archive}",
+        "{members}"
+      ],
+      "extract": [
+        "x",
+        "-y",
+        "-o:{restored}",
+        "{archive}"
+      ],
+      "extract_cwd": "source"
+    },
+    "windows-bsdtar-zstd3": {
+      "tool": "tar",
+      "extension": "tar.zst",
+      "create": [
+        "-cf",
+        "{archive}",
+        "--format=ustar",
+        "--zstd",
+        "--options",
+        "zstd:compression-level=3",
+        "."
+      ],
+      "extract": [
+        "-xf",
+        "{archive}",
+        "-C",
+        "{restored}"
+      ],
+      "extract_cwd": "source"
+    },
+    "windows-bsdtar-zstd9": {
+      "tool": "tar",
+      "extension": "tar.zst",
+      "create": [
+        "-cf",
+        "{archive}",
+        "--format=ustar",
+        "--zstd",
+        "--options",
+        "zstd:compression-level=9",
+        "."
+      ],
+      "extract": [
+        "-xf",
+        "{archive}",
+        "-C",
+        "{restored}"
+      ],
+      "extract_cwd": "source"
+    },
+    "lab/path-solid-zstd3": {
+      "tool": "lab",
+      "extension": "zwl",
+      "create": [
+        "create",
+        "path-solid-zstd3",
+        "{source}",
+        "{archive}"
+      ],
+      "extract": [
+        "extract",
+        "{archive}",
+        "{restored}"
+      ],
+      "extract_cwd": "source"
+    },
+    "lab/path-solid-zstd8": {
+      "tool": "lab",
+      "extension": "zwl",
+      "create": [
+        "create",
+        "path-solid-zstd8",
+        "{source}",
+        "{archive}"
+      ],
+      "extract": [
+        "extract",
+        "{archive}",
+        "{restored}"
+      ],
+      "extract_cwd": "source"
+    },
+    "temurin-jar-deflate": {
+      "tool": "jar",
+      "extension": "jar",
+      "create": [
+        "-J-XX:ActiveProcessorCount=1",
+        "--create",
+        "--no-manifest",
+        "--file",
+        "{archive}",
+        "."
+      ],
+      "extract": [
+        "-J-XX:ActiveProcessorCount=1",
+        "--extract",
+        "--file",
+        "{archive}"
+      ],
+      "extract_cwd": "restored"
+    }
+  },
+  "timing": "fresh scratch per cell, native subprocess wall time, cached inputs, randomized each round",
+  "verification": "archive format signature and restored relative paths, file sizes and SHA-256",
+  "windows_process_creation": "CREATE_NO_WINDOW on every native invocation, stdin DEVNULL for timed trials",
+  "concurrent_work": "Other tasks can share the OS cache, volume I/O, and memory subsystem."
+}

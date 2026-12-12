@@ -1,0 +1,82 @@
+phase,round,position,case,method,files,input_bytes,archive_bytes,pack_ns,restore_ns,archive_sha256,verified,status,error,program,format
+warmup,0,0,ripgrep,nanazip-7z-lzma2-5-solid,212,3025946,429687,736161000,275682700,da2ba2e89feb4022472080e75eff7a6cbdb9de89b34d862877e11ce9a9da7071,1,measured,,NanaZip,7z
+warmup,0,1,ripgrep,powershell-archive-optimal,212,3025946,657154,5816123800,5526276300,c10bc6cb520b94dd8542f3cff37a6f303c8f6e8146abdb82da6ed2076451432b,1,measured,,PowerShell Archive,zip
+warmup,0,2,dwd-hamburg,7z-zip-deflate-5,1,8414208,2600674,814155500,56380200,f436b7b468b2ef2824a4af82116c1015b77b5cbf4410c3de4626fa8abf28f146,1,measured,,7-Zip,zip
+warmup,0,3,ripgrep,peazip-pea-pcompress2,212,3025946,666221,920694200,1076496600,f5ea39ad48938ae57104b686c09dab5e4ab31299fb366c877f2cdb9978e7e5e5,1,measured,,PeaZip,pea
+warmup,0,4,dwd-hamburg,explorer-shell-zip,1,8414208,2954368,1257224900,813976200,d31e35fcb73dd43d234b2b6aabf8c9b1699da3717273afff56756f240117c121,1,measured,,Windows File Explorer,zip
+warmup,0,5,silesia-dickens,bandizip8-zip-deflate5,1,10192446,3919046,283996100,62920300,72152d2798604868c9d371af43f921a23b3a32ab0422a70c3174aecf3af16ed4,1,measured,,Bandizip,zip
+warmup,0,6,dwd-hamburg,bandizip8-zip-deflate5,1,8414208,2777557,203388600,49007200,741aa75af237eb583cac73733a7bb702a315bbc8ba616da6df8a34f76a206e6c,1,measured,,Bandizip,zip
+warmup,0,7,silesia-dickens,nanazip-7z-lzma2-5-solid,1,10192446,2831369,8110246200,136748800,93583eee95e41d4890810dc1880469e3fe7f2c35a970d844e30a543e600038c4,1,measured,,NanaZip,7z
+warmup,0,8,ripgrep,bandizip8-zip-deflate5,212,3025946,672081,128378000,241170400,4c1f0fd1bff31181d4291130b61adf57ef381e8f5fd6b402be0b7b49a3518318,1,measured,,Bandizip,zip
+warmup,0,9,ripgrep,explorer-shell-zip,212,3025946,664182,2796763100,7844288000,f17337792cc87c671c0f5105624666eb301351cbb37ff488f33cf73d476acc19,1,measured,,Windows File Explorer,zip
+warmup,0,10,silesia-dickens,powershell-archive-optimal,1,10192446,3871740,7613352200,10337128800,0c533a709d290b589eb0b75feb6b37f7c1ae1003ab84d92d7fd8cfe8c12e9414,1,measured,,PowerShell Archive,zip
+warmup,0,11,silesia-dickens,lab/path-solid-zstd3,1,10192446,3663618,1124859900,506355000,4b49154fa80691ac44bffa7d9f19d9e7586f91453f2e7ef10e76b42b32ccd777,1,measured,,ZipWiz lab,zwl
+warmup,0,12,silesia-dickens,peazip-pea-pcompress2,1,10192446,3883740,2386015300,1385213600,c4a43f3e4489b426a2bb0d887d7c41dd948ab1159e74e880737c5588b6687e3b,1,measured,,PeaZip,pea
+warmup,0,13,ripgrep,temurin-jar-deflate,212,3025946,667128,2821404900,2320915100,51776f1f3137022bf7461dd6699dbdb2078669ec242fe5443a6aa87165b308f5,1,measured,,JDK jar,jar
+warmup,0,14,ripgrep,7z-zip-deflate-5,212,3025946,661042,736434700,597403700,232f0a5d2bb2636937609554c0989780e59691df0e204581f8ba1aaad5eda271,1,measured,,7-Zip,zip
+warmup,0,15,dwd-hamburg,peazip-pea-pcompress2,1,8414208,2868530,2495715800,1267082700,6d20a11c7dcdd4da1944a105f14ab442e3b6d5876074df50eca3f7be309e7918,1,measured,,PeaZip,pea
+warmup,0,16,dwd-hamburg,nanazip-7z-lzma2-5-solid,1,8414208,1330733,9689024100,185684400,5264147d483891d2f53fba4ee05692abafaaaf1483edfee5280d37d43c05731b,1,measured,,NanaZip,7z
+warmup,0,17,ripgrep,nanazip-zip-deflate5,212,3025946,661042,483896000,407028300,232f0a5d2bb2636937609554c0989780e59691df0e204581f8ba1aaad5eda271,1,measured,,NanaZip,zip
+warmup,0,18,silesia-dickens,nanazip-zip-deflate5,1,10192446,3685084,3052430800,143670300,1821233b182aadc68af9f9c8e6fce9d638d587f80f690ca8ccd372452c3cca7e,1,measured,,NanaZip,zip
+warmup,0,19,dwd-hamburg,temurin-jar-deflate,1,8414208,2867050,2432325000,512365500,cbb0369c9b3755594712896731492a33bb446d83a87dd901720b2673c5ef9726,1,measured,,JDK jar,jar
+warmup,0,20,silesia-dickens,temurin-jar-deflate,1,10192446,3871764,2312872200,888904500,5d86b6eb2bd4b4c02f2994f0f9b4ba2c58b07dc9307ddee23b545bcaebffefe0,1,measured,,JDK jar,jar
+warmup,0,21,dwd-hamburg,powershell-archive-optimal,1,8414208,2867026,4756610200,1792250800,e5edd7e6981ef9d2e7e08cb8c593f4597910e5856260cb505916bc3daca213b2,1,measured,,PowerShell Archive,zip
+warmup,0,22,ripgrep,lab/path-solid-zstd3,212,3025946,555121,158466800,224756700,ddc22eeda53a27cbb29d9a991e7e8efd88e43d1547831a4f536165736a7cd984,1,measured,,ZipWiz lab,zwl
+warmup,0,23,silesia-dickens,explorer-shell-zip,1,10192446,3959942,2653331000,1250481600,aaca831cd7dc6399125deaff8150b9e315bc22452de86956704c8f0defcfe2fd,1,measured,,Windows File Explorer,zip
+warmup,0,24,silesia-dickens,7z-zip-deflate-5,1,10192446,3685084,2867844100,118993800,1821233b182aadc68af9f9c8e6fce9d638d587f80f690ca8ccd372452c3cca7e,1,measured,,7-Zip,zip
+warmup,0,25,dwd-hamburg,lab/path-solid-zstd3,1,8414208,2979372,137821100,90078300,3ef595c4bd0f40c98cf0e9c3572379fb576caa6eff9a8faf93ede4388cd6dd5e,1,measured,,ZipWiz lab,zwl
+warmup,0,26,dwd-hamburg,nanazip-zip-deflate5,1,8414208,2600674,1576986500,112541300,f436b7b468b2ef2824a4af82116c1015b77b5cbf4410c3de4626fa8abf28f146,1,measured,,NanaZip,zip
+measure,1,0,ripgrep,nanazip-7z-lzma2-5-solid,212,3025946,429687,1193210700,390173800,da2ba2e89feb4022472080e75eff7a6cbdb9de89b34d862877e11ce9a9da7071,1,measured,,NanaZip,7z
+measure,1,1,silesia-dickens,bandizip8-zip-deflate5,1,10192446,3919046,554335100,87661800,1a78dba22e81c4d7ab2bbbeab345d4727350c3db49a2b7d8942f3da09ff4463f,1,measured,,Bandizip,zip
+measure,1,2,dwd-hamburg,nanazip-7z-lzma2-5-solid,1,8414208,1330733,11524339700,409864400,5264147d483891d2f53fba4ee05692abafaaaf1483edfee5280d37d43c05731b,1,measured,,NanaZip,7z
+measure,1,3,silesia-dickens,powershell-archive-optimal,1,10192446,3871740,5750302200,2024699800,0c533a709d290b589eb0b75feb6b37f7c1ae1003ab84d92d7fd8cfe8c12e9414,1,measured,,PowerShell Archive,zip
+measure,1,4,dwd-hamburg,peazip-pea-pcompress2,1,8414208,2868530,2326732300,1168336800,6d20a11c7dcdd4da1944a105f14ab442e3b6d5876074df50eca3f7be309e7918,1,measured,,PeaZip,pea
+measure,1,5,ripgrep,7z-zip-deflate-5,212,3025946,661042,587263400,456951700,232f0a5d2bb2636937609554c0989780e59691df0e204581f8ba1aaad5eda271,1,measured,,7-Zip,zip
+measure,1,6,silesia-dickens,peazip-pea-pcompress2,1,10192446,3883740,1927465400,1099149200,c4a43f3e4489b426a2bb0d887d7c41dd948ab1159e74e880737c5588b6687e3b,1,measured,,PeaZip,pea
+measure,1,7,dwd-hamburg,temurin-jar-deflate,1,8414208,2867050,2537714600,595424200,cbb0369c9b3755594712896731492a33bb446d83a87dd901720b2673c5ef9726,1,measured,,JDK jar,jar
+measure,1,8,dwd-hamburg,lab/path-solid-zstd3,1,8414208,2979372,257827600,68698100,3ef595c4bd0f40c98cf0e9c3572379fb576caa6eff9a8faf93ede4388cd6dd5e,1,measured,,ZipWiz lab,zwl
+measure,1,9,silesia-dickens,temurin-jar-deflate,1,10192446,3871764,2160423600,737504300,5d86b6eb2bd4b4c02f2994f0f9b4ba2c58b07dc9307ddee23b545bcaebffefe0,1,measured,,JDK jar,jar
+measure,1,10,ripgrep,lab/path-solid-zstd3,212,3025946,555121,156063900,275543300,ddc22eeda53a27cbb29d9a991e7e8efd88e43d1547831a4f536165736a7cd984,1,measured,,ZipWiz lab,zwl
+measure,1,11,silesia-dickens,lab/path-solid-zstd3,1,10192446,3663618,413129300,82528500,4b49154fa80691ac44bffa7d9f19d9e7586f91453f2e7ef10e76b42b32ccd777,1,measured,,ZipWiz lab,zwl
+measure,1,12,ripgrep,temurin-jar-deflate,212,3025946,667128,999787800,1001426900,51776f1f3137022bf7461dd6699dbdb2078669ec242fe5443a6aa87165b308f5,1,measured,,JDK jar,jar
+measure,1,13,ripgrep,nanazip-zip-deflate5,212,3025946,661042,862227700,513489900,232f0a5d2bb2636937609554c0989780e59691df0e204581f8ba1aaad5eda271,1,measured,,NanaZip,zip
+measure,1,14,ripgrep,explorer-shell-zip,212,3025946,664182,3400514000,4756261300,f17337792cc87c671c0f5105624666eb301351cbb37ff488f33cf73d476acc19,1,measured,,Windows File Explorer,zip
+measure,1,15,dwd-hamburg,bandizip8-zip-deflate5,1,8414208,2777557,583606500,105247400,59bc70388011f1e11355da9a0f2fe537f17dbe0f7a9debf131220d59f6f6fbc5,1,measured,,Bandizip,zip
+measure,1,16,ripgrep,powershell-archive-optimal,212,3025946,,,,,0,failed,pack: powershell.exe timed out after 40 seconds,PowerShell Archive,zip
+measure,1,17,dwd-hamburg,nanazip-zip-deflate5,1,8414208,2600674,2652019400,144330200,f436b7b468b2ef2824a4af82116c1015b77b5cbf4410c3de4626fa8abf28f146,1,measured,,NanaZip,zip
+measure,1,18,silesia-dickens,7z-zip-deflate-5,1,10192446,3685084,3728743500,186968900,1821233b182aadc68af9f9c8e6fce9d638d587f80f690ca8ccd372452c3cca7e,1,measured,,7-Zip,zip
+measure,1,19,dwd-hamburg,explorer-shell-zip,1,8414208,2954368,3055565000,1455292600,d31e35fcb73dd43d234b2b6aabf8c9b1699da3717273afff56756f240117c121,1,measured,,Windows File Explorer,zip
+measure,1,20,silesia-dickens,nanazip-7z-lzma2-5-solid,1,10192446,2831369,13484160200,232025300,93583eee95e41d4890810dc1880469e3fe7f2c35a970d844e30a543e600038c4,1,measured,,NanaZip,7z
+measure,1,21,dwd-hamburg,powershell-archive-optimal,1,8414208,2867026,3319626100,3045642200,e5edd7e6981ef9d2e7e08cb8c593f4597910e5856260cb505916bc3daca213b2,1,measured,,PowerShell Archive,zip
+measure,1,22,silesia-dickens,nanazip-zip-deflate5,1,10192446,3685084,2729284000,159393200,1821233b182aadc68af9f9c8e6fce9d638d587f80f690ca8ccd372452c3cca7e,1,measured,,NanaZip,zip
+measure,1,23,silesia-dickens,explorer-shell-zip,1,10192446,3959942,2868401900,1745119300,aaca831cd7dc6399125deaff8150b9e315bc22452de86956704c8f0defcfe2fd,1,measured,,Windows File Explorer,zip
+measure,1,24,dwd-hamburg,7z-zip-deflate-5,1,8414208,2600674,2163845300,184345000,f436b7b468b2ef2824a4af82116c1015b77b5cbf4410c3de4626fa8abf28f146,1,measured,,7-Zip,zip
+measure,1,25,ripgrep,peazip-pea-pcompress2,212,3025946,666221,1226949700,1271653300,f5ea39ad48938ae57104b686c09dab5e4ab31299fb366c877f2cdb9978e7e5e5,1,measured,,PeaZip,pea
+measure,1,26,ripgrep,bandizip8-zip-deflate5,212,3025946,672081,175126100,351716800,5e6c75299e607d84467e4b08b3ba70a7921488e99a8f8258f3a124086a37f2f7,1,measured,,Bandizip,zip
+measure,2,0,silesia-dickens,temurin-jar-deflate,1,10192446,3871764,2119044000,737718800,5d86b6eb2bd4b4c02f2994f0f9b4ba2c58b07dc9307ddee23b545bcaebffefe0,1,measured,,JDK jar,jar
+measure,2,1,dwd-hamburg,powershell-archive-optimal,1,8414208,2867026,2763760700,1640740200,e5edd7e6981ef9d2e7e08cb8c593f4597910e5856260cb505916bc3daca213b2,1,measured,,PowerShell Archive,zip
+measure,2,2,dwd-hamburg,temurin-jar-deflate,1,8414208,2867050,1764079100,583990300,cbb0369c9b3755594712896731492a33bb446d83a87dd901720b2673c5ef9726,1,measured,,JDK jar,jar
+measure,2,3,ripgrep,nanazip-zip-deflate5,212,3025946,661042,448167900,346649500,232f0a5d2bb2636937609554c0989780e59691df0e204581f8ba1aaad5eda271,1,measured,,NanaZip,zip
+measure,2,4,silesia-dickens,bandizip8-zip-deflate5,1,10192446,3919046,288998400,102841400,ec46f381acac5aeca6b9b4e7769417088d87eacbae5348c2b23b1df5461ab268,1,measured,,Bandizip,zip
+measure,2,5,ripgrep,explorer-shell-zip,212,3025946,664182,1316484300,3109091700,f17337792cc87c671c0f5105624666eb301351cbb37ff488f33cf73d476acc19,1,measured,,Windows File Explorer,zip
+measure,2,6,dwd-hamburg,explorer-shell-zip,1,8414208,2954368,1511795000,995724700,d31e35fcb73dd43d234b2b6aabf8c9b1699da3717273afff56756f240117c121,1,measured,,Windows File Explorer,zip
+measure,2,7,dwd-hamburg,lab/path-solid-zstd3,1,8414208,2979372,153233900,66370900,3ef595c4bd0f40c98cf0e9c3572379fb576caa6eff9a8faf93ede4388cd6dd5e,1,measured,,ZipWiz lab,zwl
+measure,2,8,dwd-hamburg,peazip-pea-pcompress2,1,8414208,2868530,1889840500,977303600,6d20a11c7dcdd4da1944a105f14ab442e3b6d5876074df50eca3f7be309e7918,1,measured,,PeaZip,pea
+measure,2,9,ripgrep,nanazip-7z-lzma2-5-solid,212,3025946,429687,868743100,275090100,da2ba2e89feb4022472080e75eff7a6cbdb9de89b34d862877e11ce9a9da7071,1,measured,,NanaZip,7z
+measure,2,10,ripgrep,7z-zip-deflate-5,212,3025946,661042,281923300,227402700,232f0a5d2bb2636937609554c0989780e59691df0e204581f8ba1aaad5eda271,1,measured,,7-Zip,zip
+measure,2,11,dwd-hamburg,nanazip-zip-deflate5,1,8414208,2600674,1063233900,78648000,f436b7b468b2ef2824a4af82116c1015b77b5cbf4410c3de4626fa8abf28f146,1,measured,,NanaZip,zip
+measure,2,12,dwd-hamburg,bandizip8-zip-deflate5,1,8414208,2777557,246841600,69883900,3f4a6b5d600aa81b872dd97b72977609084f7b69ea66c959fadb41bface435b8,1,measured,,Bandizip,zip
+measure,2,13,ripgrep,lab/path-solid-zstd3,212,3025946,555121,83387100,194710600,ddc22eeda53a27cbb29d9a991e7e8efd88e43d1547831a4f536165736a7cd984,1,measured,,ZipWiz lab,zwl
+measure,2,14,silesia-dickens,nanazip-zip-deflate5,1,10192446,3685084,1947022200,114152600,1821233b182aadc68af9f9c8e6fce9d638d587f80f690ca8ccd372452c3cca7e,1,measured,,NanaZip,zip
+measure,2,15,silesia-dickens,lab/path-solid-zstd3,1,10192446,3663618,144091700,77676500,4b49154fa80691ac44bffa7d9f19d9e7586f91453f2e7ef10e76b42b32ccd777,1,measured,,ZipWiz lab,zwl
+measure,2,16,dwd-hamburg,7z-zip-deflate-5,1,8414208,2600674,1003951300,120516200,f436b7b468b2ef2824a4af82116c1015b77b5cbf4410c3de4626fa8abf28f146,1,measured,,7-Zip,zip
+measure,2,17,ripgrep,powershell-archive-optimal,212,3025946,657154,9074400000,9062834400,438ec4d602ad7022bd5ff0995a447acfbaeefbb1d96182f09d3cf9a18a9f680e,1,measured,,PowerShell Archive,zip
+measure,2,18,ripgrep,peazip-pea-pcompress2,212,3025946,666221,1067330200,1165543200,f5ea39ad48938ae57104b686c09dab5e4ab31299fb366c877f2cdb9978e7e5e5,1,measured,,PeaZip,pea
+measure,2,19,dwd-hamburg,nanazip-7z-lzma2-5-solid,1,8414208,1330733,6226765000,182884900,5264147d483891d2f53fba4ee05692abafaaaf1483edfee5280d37d43c05731b,1,measured,,NanaZip,7z
+measure,2,20,silesia-dickens,nanazip-7z-lzma2-5-solid,1,10192446,2831369,11877574300,113094700,93583eee95e41d4890810dc1880469e3fe7f2c35a970d844e30a543e600038c4,1,measured,,NanaZip,7z
+measure,2,21,silesia-dickens,powershell-archive-optimal,1,10192446,3871740,2010924800,1217012900,0c533a709d290b589eb0b75feb6b37f7c1ae1003ab84d92d7fd8cfe8c12e9414,1,measured,,PowerShell Archive,zip
+measure,2,22,silesia-dickens,peazip-pea-pcompress2,1,10192446,3883740,1524404400,947075900,c4a43f3e4489b426a2bb0d887d7c41dd948ab1159e74e880737c5588b6687e3b,1,measured,,PeaZip,pea
+measure,2,23,ripgrep,bandizip8-zip-deflate5,212,3025946,672081,128555100,265734600,7f36eaebaaad7f7cdb60994164bf69f67890669c970620592f4cd8e13f294bcf,1,measured,,Bandizip,zip
+measure,2,24,silesia-dickens,7z-zip-deflate-5,1,10192446,3685084,1449718000,87788700,1821233b182aadc68af9f9c8e6fce9d638d587f80f690ca8ccd372452c3cca7e,1,measured,,7-Zip,zip
+measure,2,25,ripgrep,temurin-jar-deflate,212,3025946,667128,743102500,688927500,51776f1f3137022bf7461dd6699dbdb2078669ec242fe5443a6aa87165b308f5,1,measured,,JDK jar,jar
+measure,2,26,silesia-dickens,explorer-shell-zip,1,10192446,,,,,0,failed,pack: Shell ZIP completion check timed out after 25 seconds (powershell.exe exit 1),Windows File Explorer,zip

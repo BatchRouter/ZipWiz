@@ -1,0 +1,282 @@
+name: Native packages
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zipwiz-native-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  native:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2022, platform: windows-x64, target: x86_64-pc-windows-msvc, arch: x64}
+          - {os: windows-11-arm, platform: windows-arm64, target: aarch64-pc-windows-msvc, arch: arm64}
+          - {os: ubuntu-22.04, platform: linux-x64, target: x86_64-unknown-linux-gnu, arch: x64}
+          - {os: ubuntu-24.04-arm, platform: linux-arm64, target: aarch64-unknown-linux-gnu, arch: arm64}
+          - {os: macos-15-intel, platform: macos-intel, target: x86_64-apple-darwin, arch: intel}
+          - {os: macos-15, platform: macos-apple-silicon, target: aarch64-apple-darwin, arch: apple-silicon}
+    env:
+      ZW_PLATFORM: ${{ matrix.platform }}
+      ZW_TARGET: ${{ matrix.target }}
+      ZW_ARCH: ${{ matrix.arch }}
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Enable Windows runner protection
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '& packaging/windows/prepare-defender.ps1'
+      - name: Set the physical macOS test directory
+        if: runner.os == 'macOS'
+        run: printf 'TMPDIR=%s\n' "$(cd -- "$RUNNER_TEMP" && pwd -P)" >> "$GITHUB_ENV"
+      - name: Install Rust target
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add "$ZW_TARGET"
+      - name: Install Linux build and smoke-test dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm rpm2cpio cpio desktop-file-utils dpkg-dev libegl1-mesa-dev libgl1-mesa-dev libgl1-mesa-dri libglib2.0-bin libgtk-3-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-0 libx11-dev libxcursor-dev libxi-dev libxrandr-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev xvfb xauth xdotool
+      - name: Check formatting and strict Clippy
+        if: matrix.platform == 'linux-x64'
+        run: |
+          rustup component add rustfmt clippy
+          cargo fmt --all -- --check
+          cargo clippy --locked --workspace --all-targets --target "$ZW_TARGET" -- -D warnings
+      - name: Check release version
+        shell: bash
+        run: |
+          python_command=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then python_command=python; fi
+          version="$(cargo metadata --locked --no-deps --format-version 1 | "$python_command" -c '
+          import json, sys
+          packages = {p["name"]: p["version"] for p in json.load(sys.stdin)["packages"]}
+          assert packages["zipwiz-cli"] == packages["zipwiz-desktop"]
+          print(packages["zipwiz-cli"])
+          ' | tr -d '\r')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "Release tag $GITHUB_REF_NAME does not match Cargo version $version."
+            exit 1
+          fi
+          printf 'ZW_VERSION=%s\n' "$version" >> "$GITHUB_ENV"
+      - name: Test, build and check archive compatibility and edits
+        shell: bash
+        run: |
+          cargo test --locked --release --workspace --all-targets --target "$ZW_TARGET"
+          cargo build --locked --release --target "$ZW_TARGET" -p zipwiz-cli -p zipwiz-desktop
+          python_command=python3
+          cli="target/$ZW_TARGET/release/zwz"
+          if [[ "$RUNNER_OS" != Windows ]]; then
+            "$python_command" scripts/check-reader.py --cli "$cli"
+            "$python_command" scripts/check-workflows.py --cli "$cli"
+          fi
+      - name: Generate notices and stage the pinned 7-Zip backend
+        shell: bash
+        run: |
+          python_command=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then python_command=python; fi
+          mkdir -p target/release-notices
+          "$python_command" scripts/third-party.py --out target/release-notices/THIRD-PARTY-NOTICES.txt
+          sysroot="$(rustc --print sysroot | tr -d '\r')"
+          if [[ "$RUNNER_OS" == Windows ]]; then sysroot="$(cygpath -u "$sysroot")"; fi
+          cp "$sysroot/share/doc/rust/COPYRIGHT-library.html" target/release-notices/
+          "$python_command" scripts/stage-7zip.py --platform "$ZW_PLATFORM" --out target/backend
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & packaging/windows/package.ps1 -Version $env:ZW_VERSION -Arch $env:ZW_ARCH -BinaryDir "target/$env:ZW_TARGET/release" -NoticesDir target/release-notices -BackendDir target/backend -OutputDir target/dist
+      - name: Scan Windows packages with Microsoft Defender
+        if: matrix.platform == 'windows-x64'
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          & packaging/windows/defender.ps1 -Arch $env:ZW_ARCH -OutputDir target/dist -Receipt target/security/defender.json
+      - name: Upload Windows Defender receipt
+        if: always() && matrix.platform == 'windows-x64'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: defender-${{ matrix.platform }}
+          path: target/security/defender.json
+          if-no-files-found: warn
+      - name: Verify protected Windows portable and installed packages
+        if: matrix.platform == 'windows-x64'
+        shell: pwsh
+        run: |
+          & packaging/windows/test.ps1 -Version $env:ZW_VERSION -Arch $env:ZW_ARCH -OutputDir target/dist -VerifyInstalled
+      - name: Package and verify Linux
+        if: runner.os == 'Linux'
+        run: |
+          bash packaging/linux/package.sh "$ZW_VERSION" "target/$ZW_TARGET/release" target/release-notices target/dist target/backend "$ZW_ARCH"
+          bash packaging/linux/rpm.sh "$ZW_VERSION" target/dist "$ZW_ARCH"
+          bash packaging/linux/test.sh "$ZW_VERSION" target/dist "$ZW_ARCH"
+      - name: Package and verify macOS
+        if: runner.os == 'macOS'
+        run: |
+          bash packaging/macos/package.sh "$ZW_VERSION" "$ZW_ARCH" "target/$ZW_TARGET/release" target/release-notices target/dist target/backend
+          bash packaging/macos/test.sh "$ZW_VERSION" "$ZW_ARCH" target/dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zipwiz-native-${{ matrix.platform }}
+          path: target/dist/*
+          if-no-files-found: error
+          retention-days: 14
+
+  arm64_scan:
+    name: Defender scan of Windows ARM64 packages
+    needs: native
+    if: ${{ !cancelled() }}
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Enable Windows runner protection
+        shell: pwsh
+        run: '& packaging/windows/prepare-defender.ps1'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: zipwiz-native-windows-arm64
+          path: target/dist
+      - name: Scan the uploaded ARM64 packages with Microsoft Defender
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          & packaging/windows/defender.ps1 -Arch arm64 -OutputDir target/dist -Receipt target/security/defender.json
+      - name: Upload Windows ARM64 Defender receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: defender-windows-arm64
+          path: target/security/defender.json
+          if-no-files-found: warn
+
+  arm64_verify:
+    name: Verify scanned Windows ARM64 packages on ARM64
+    needs: arm64_scan
+    if: ${{ !cancelled() && needs.arm64_scan.result == 'success' }}
+    runs-on: windows-11-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Enable Windows runner protection
+        shell: pwsh
+        run: '& packaging/windows/prepare-defender.ps1'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: zipwiz-native-windows-arm64
+          path: target/dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: defender-windows-arm64
+          path: target/security/defender-windows-arm64
+      - name: Verify Defender hashes and test portable packages and setup
+        shell: pwsh
+        run: |
+          python packaging/windows/verify-receipts.py target/dist target/security --architecture arm64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = python -c "import tomllib; print(tomllib.load(open('Cargo.toml', 'rb'))['workspace']['package']['version'])"
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^\d+\.\d+\.\d+$') { throw 'Could not read the Cargo version.' }
+          & packaging/windows/test.ps1 -Version $version -Arch arm64 -OutputDir target/dist -VerifyInstalled
+
+  universal:
+    name: Universal macOS disk image
+    needs: native
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: zipwiz-native-macos-*
+          path: dist
+          merge-multiple: true
+      - run: bash packaging/macos/universal.sh dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zipwiz-universal
+          path: dist/zipwiz-macos-universal.dmg
+          if-no-files-found: error
+
+  checks:
+    name: Native package checks
+    if: always()
+    needs: [native, arm64_scan, arm64_verify, universal]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require each native package job to pass
+        env:
+          NATIVE: ${{ needs.native.result }}
+          ARM_SCAN: ${{ needs.arm64_scan.result }}
+          ARM_VERIFY: ${{ needs.arm64_verify.result }}
+          UNIVERSAL: ${{ needs.universal.result }}
+        run: test "$NATIVE" = success && test "$ARM_SCAN" = success && test "$ARM_VERIFY" = success && test "$UNIVERSAL" = success
+
+  release:
+    name: Publish checked packages
+    needs: checks
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require a release commit on main
+        run: git merge-base --is-ancestor HEAD origin/main
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: zipwiz-*
+          path: dist
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: defender-windows-*
+          path: security
+      - name: Require each Windows release asset to match its clean scan receipt
+        run: python3 packaging/windows/verify-receipts.py dist security
+      - name: Verify the asset set and calculate checksums
+        run: bash scripts/package-release.sh dist
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="docs/releases/${GITHUB_REF_NAME#v}.md"
+          if [[ -f "$notes" ]]; then
+            args=(--notes-file "$notes")
+          else
+            args=(--generate-notes)
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "ZipWiz $GITHUB_REF_NAME" "${args[@]}" --latest dist/*

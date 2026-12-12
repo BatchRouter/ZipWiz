@@ -1,0 +1,215 @@
+{
+  "protocol": "zipwiz-product-v1",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "architecture": "AMD64",
+  "processor": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "python": "3.12.10",
+  "psutil": "7.2.2",
+  "affinity_logical_cpu": 2,
+  "physical_cores": 6,
+  "logical_cores": 12,
+  "build_label": "ZipWiz 0.1.0 metadata-preserving Windows release candidate",
+  "warmups": 1,
+  "rounds": 5,
+  "seed": 48317,
+  "timeout_seconds_per_command": 60,
+  "tools": {
+    "zipwiz": {
+      "executable": "zipwiz.exe",
+      "binary_sha256": "61b9cf4c418f5da71ab9ccfbec1d68434f0e955be503a3c598f64f75f739e8dc",
+      "version": "zipwiz 0.1.0"
+    },
+    "7zip": {
+      "executable": "7za.exe",
+      "binary_sha256": "dd3757f31c97e33776f2590317d4fb12f2da075db3dbb1e3f94d0f2a01d84ffa",
+      "version": "7-Zip (a) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06"
+    },
+    "bsdtar": {
+      "executable": "tar.exe",
+      "binary_sha256": "a3ac62fd4cdf619a7c53f71ca3fe5fb42f72020975670ff29afe3603f6416a8e",
+      "version": "bsdtar 3.8.9 - libarchive 3.8.9 zlib/1.2.13.1-motley liblzma/5.8.3 bz2lib/1.0.8 libzstd/1.5.7 cng/2.0 libb2/bundled"
+    }
+  },
+  "profiles": [
+    {
+      "id": "zipwiz-quick",
+      "tool": "zipwiz",
+      "extension": ".zwz",
+      "create": [
+        "create",
+        "{archive}",
+        "{inputs}",
+        "--preset",
+        "quick"
+      ],
+      "restore": [
+        "extract",
+        "{archive}",
+        "{restore}"
+      ]
+    },
+    {
+      "id": "zipwiz-standard",
+      "tool": "zipwiz",
+      "extension": ".zwz",
+      "create": [
+        "create",
+        "{archive}",
+        "{inputs}",
+        "--preset",
+        "standard"
+      ],
+      "restore": [
+        "extract",
+        "{archive}",
+        "{restore}"
+      ]
+    },
+    {
+      "id": "zipwiz-maximum",
+      "tool": "zipwiz",
+      "extension": ".zwz",
+      "create": [
+        "create",
+        "{archive}",
+        "{inputs}",
+        "--preset",
+        "maximum"
+      ],
+      "restore": [
+        "extract",
+        "{archive}",
+        "{restore}"
+      ]
+    },
+    {
+      "id": "7z-lzma2-5",
+      "tool": "7zip",
+      "extension": ".7z",
+      "create": [
+        "a",
+        "-t7z",
+        "-m0=LZMA2",
+        "-mx=5",
+        "-mmt=1",
+        "-ms=on",
+        "-mtc=off",
+        "-mta=off",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "{inputs}"
+      ],
+      "restore": [
+        "x",
+        "-bd",
+        "-bb0",
+        "-y",
+        "-o{restore}",
+        "{archive}"
+      ]
+    },
+    {
+      "id": "7z-lzma2-9",
+      "tool": "7zip",
+      "extension": ".7z",
+      "create": [
+        "a",
+        "-t7z",
+        "-m0=LZMA2",
+        "-mx=9",
+        "-mmt=1",
+        "-ms=on",
+        "-mtc=off",
+        "-mta=off",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "{inputs}"
+      ],
+      "restore": [
+        "x",
+        "-bd",
+        "-bb0",
+        "-y",
+        "-o{restore}",
+        "{archive}"
+      ]
+    },
+    {
+      "id": "7z-ppmd-7",
+      "tool": "7zip",
+      "extension": ".7z",
+      "create": [
+        "a",
+        "-t7z",
+        "-m0=PPMd",
+        "-mx=7",
+        "-mmt=1",
+        "-ms=on",
+        "-mtc=off",
+        "-mta=off",
+        "-bd",
+        "-bb0",
+        "{archive}",
+        "{inputs}"
+      ],
+      "restore": [
+        "x",
+        "-bd",
+        "-bb0",
+        "-y",
+        "-o{restore}",
+        "{archive}"
+      ]
+    },
+    {
+      "id": "tar-zstd-3",
+      "tool": "bsdtar",
+      "extension": ".tar.zst",
+      "create": [
+        "-c",
+        "--format=ustar",
+        "--zstd",
+        "--options=zstd:compression-level=3,zstd:threads=1",
+        "-f",
+        "{archive}",
+        "--",
+        "{inputs}"
+      ],
+      "restore": [
+        "-xf",
+        "{archive}",
+        "-C",
+        "{restore}"
+      ]
+    },
+    {
+      "id": "tar-zstd-9",
+      "tool": "bsdtar",
+      "extension": ".tar.zst",
+      "create": [
+        "-c",
+        "--format=ustar",
+        "--zstd",
+        "--options=zstd:compression-level=9,zstd:threads=1",
+        "-f",
+        "{archive}",
+        "--",
+        "{inputs}"
+      ],
+      "restore": [
+        "-xf",
+        "{archive}",
+        "-C",
+        "{restore}"
+      ]
+    }
+  ],
+  "native_magic_hex": "5a575a1a4252010a",
+  "normal_absolute_file_and_directory_smoke": "passed with mtimes",
+  "build_processes_observed_before_trials": {
+    "rustc": 1,
+    "cargo": 3
+  }
+}

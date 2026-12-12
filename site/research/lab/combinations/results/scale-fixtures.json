@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "file_count": 1,
+      "files": [
+        {
+          "bytes": 100000000,
+          "path": "enwik8",
+          "sha256": "2b49720ec4d78c3c9fabaee6e4179a5e997302b3a70029f30f2d582218c024a8"
+        }
+      ],
+      "name": "enwik8",
+      "origin": [
+        "enwik8.zip"
+      ],
+      "path_order_tree_sha256": "b3d7f4c189832158b07bc2e7459881397cc0f1017b42c23d2f29658dcaf562fe",
+      "raw_bytes": 100000000
+    }
+  ],
+  "file_count": 1,
+  "mtime_unix_seconds": 1577836800,
+  "path_order_tree_sha256": "db63477359d317c1ff9d05cea29be37fa3e6aeb4f2d7521abb8bf9e8709e4939",
+  "raw_bytes": 100000000,
+  "schema_version": 1,
+  "sources": {
+    "enwik8.zip": {
+      "data_origin": "English Wikipedia contributors, 2006-03-03 snapshot",
+      "download_bytes": 36445475,
+      "download_sha256": "547994d9980ebed1288380d652999f38a14fe291a6247c157c3d33d4932534bc",
+      "license": "GNU Free Documentation License (historical Wikipedia text license)",
+      "license_url": "https://meta.wikimedia.org/wiki/Licensing_update/Questions_and_Answers",
+      "published_raw_md5": "a1fa5ffddb56f4953e226637dabbb36a",
+      "published_raw_sha1": "57b8363b814821dc9d47aa4d41f58733519076b2",
+      "raw_bytes": 100000000,
+      "raw_sha256": "2b49720ec4d78c3c9fabaee6e4179a5e997302b3a70029f30f2d582218c024a8",
+      "source": "https://mattmahoney.net/dc/textdata.html",
+      "url": "https://mattmahoney.net/dc/enwik8.zip"
+    }
+  }
+}

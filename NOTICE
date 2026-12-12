@@ -1,0 +1,9 @@
+ZipWiz
+Copyright 2026 BatchRouter contributors
+https://github.com/BatchRouter/ZipWiz
+
+The original ZipWiz source code is licensed under Apache License 2.0.
+Third-party components retain their own licenses. Full desktop distributions
+include an independent 7-Zip command-line backend by Igor Pavlov. Its
+distribution includes the upstream licenses and corresponding source beside
+the helper. See https://www.7-zip.org/license.txt.

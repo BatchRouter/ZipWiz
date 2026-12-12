@@ -1,0 +1,67 @@
+{
+  "high-entropy": [
+    "auto-sampled-v1",
+    "file-store",
+    "path-256k-zstd3",
+    "path-256k-zstd3-raw",
+    "path-solid-store",
+    "path-solid-zstd3",
+    "path-solid-zstd8"
+  ],
+  "numeric": [
+    "auto-sampled-v1",
+    "path-256k-zstd3",
+    "path-256k-zstd3-delta4-lag16",
+    "path-256k-zstd3-delta4-lag16-shuffle4",
+    "path-256k-zstd3-shuffle4",
+    "path-solid-zstd3"
+  ],
+  "ripgrep": [
+    "auto-sampled-v1",
+    "file-zstd3",
+    "path-256k-zstd3",
+    "path-solid-zstd3",
+    "path-solid-zstd8",
+    "suffix-256k-zstd3"
+  ],
+  "silesia-dickens": [
+    "auto-sampled-v1",
+    "path-1024k-zstd8",
+    "path-256k-zstd3",
+    "path-solid-zstd3",
+    "path-solid-zstd8"
+  ],
+  "silesia-samba": [
+    "auto-sampled-v1",
+    "file-zstd8",
+    "path-256k-zstd3",
+    "path-solid-zstd3"
+  ],
+  "silesia-sao": [
+    "auto-sampled-v1",
+    "file-zstd3",
+    "file-zstd3-sao-shuffle28-header28",
+    "file-zstd3-shuffle28",
+    "path-256k-zstd3",
+    "path-solid-zstd3"
+  ],
+  "tiny-structured": [
+    "auto-sampled-v1",
+    "file-zstd3",
+    "path-256k-zstd3",
+    "path-256k-zstd8",
+    "path-solid-store",
+    "path-solid-zstd1",
+    "path-solid-zstd3"
+  ],
+  "versions": [
+    "auto-sampled-v1",
+    "path-256k-zstd3",
+    "path-64k-zstd3-raw",
+    "path-64k-zstd3-raw-dedup",
+    "path-cdc64k-lz4-raw-dedup",
+    "path-cdc64k-zstd3-raw",
+    "path-cdc64k-zstd3-raw-dedup",
+    "path-solid-zstd3"
+  ]
+}

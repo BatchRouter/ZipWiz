@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /ZipWiz/research/lab/
+Sitemap: https://batchrouter.github.io/ZipWiz/sitemap.xml

@@ -166,10 +166,11 @@ impl Drop for Restore {
         // directory read-only. Make our own directories writable for rollback.
         #[cfg(unix)]
         for (path, identity) in &self.dirs {
-            if checked_path(path).is_ok() && identity.matches(path) {
-                if let Ok(Some(meta)) = inspect(path) {
-                    let _ = crate::paths::prepare_private_dir(path, &meta);
-                }
+            if checked_path(path).is_ok()
+                && identity.matches(path)
+                && let Ok(Some(meta)) = inspect(path)
+            {
+                let _ = crate::paths::prepare_private_dir(path, &meta);
             }
         }
         for (path, identity) in self.files.iter().rev() {

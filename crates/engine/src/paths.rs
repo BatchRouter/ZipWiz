@@ -354,11 +354,10 @@ pub(crate) fn check_sibling(
                 if let Some(text) = sibling.to_str() {
                     let key = portable_key(text);
                     // Retain a collision marker when this filesystem already holds both names.
-                    if let Some(previous) = names.insert(key.clone(), sibling) {
-                        if previous != names[&key] {
-                            names.insert(key, std::ffi::OsString::new());
-                        }
-                    }
+                    names
+                        .entry(key)
+                        .and_modify(std::ffi::OsString::clear)
+                        .or_insert(sibling);
                 }
             }
         }

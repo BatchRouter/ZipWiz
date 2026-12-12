@@ -140,25 +140,25 @@ impl Drop for PrivateStage {
             // directories whose intended mode would prevent cleanup.
             let mut pending = vec![directory.path().to_path_buf()];
             while let Some(path) = pending.pop() {
-                if let Ok(Some(meta)) = inspect(&path) {
-                    if meta.is_dir() && paths::prepare_private_dir(&path, &meta).is_ok() {
-                        if let Ok(items) = fs::read_dir(path) {
-                            pending.extend(
-                                items
-                                    .flatten()
-                                    .filter(|item| item.file_type().is_ok_and(|kind| kind.is_dir()))
-                                    .map(|item| item.path()),
-                            );
-                        }
-                    }
+                if let Ok(Some(meta)) = inspect(&path)
+                    && meta.is_dir()
+                    && paths::prepare_private_dir(&path, &meta).is_ok()
+                    && let Ok(items) = fs::read_dir(path)
+                {
+                    pending.extend(
+                        items
+                            .flatten()
+                            .filter(|item| item.file_type().is_ok_and(|kind| kind.is_dir()))
+                            .map(|item| item.path()),
+                    );
                 }
             }
         }
         drop(self.directory.take());
-        if let Some((parent, modified)) = &self.parent_mtime {
-            if paths::checked_path(parent).is_ok() {
-                let _ = publish::set_mtime(parent, *modified);
-            }
+        if let Some((parent, modified)) = &self.parent_mtime
+            && paths::checked_path(parent).is_ok()
+        {
+            let _ = publish::set_mtime(parent, *modified);
         }
     }
 }
@@ -227,14 +227,14 @@ fn check_sources(target: &Path, inputs: &[Source], target_exists: bool) -> Resul
             "the archive destination overlaps an input: {}",
             input.path.display()
         );
-        if let Some(identity) = &identity {
-            if !input.is_dir {
-                ensure!(
-                    same_file::Handle::from_path(&input.path)? != *identity,
-                    "the archive is also an input: {}",
-                    input.path.display()
-                );
-            }
+        if let Some(identity) = &identity
+            && !input.is_dir
+        {
+            ensure!(
+                same_file::Handle::from_path(&input.path)? != *identity,
+                "the archive is also an input: {}",
+                input.path.display()
+            );
         }
     }
     Ok(())

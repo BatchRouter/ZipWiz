@@ -9,7 +9,7 @@ ZipWiz identifies supported archives by content. For creation it uses the reques
 | TAR | Built in | Built in | — |
 | TAR + gzip, bzip2, xz, Zstandard | Built in | Built in | — |
 | Single-file gzip, bzip2, xz, Zstandard | Built in | Built in | — |
-| RAR and RAR5 | RAR5 with an available RAR CLI | Plain archives through a full 7-Zip CLI | — |
+| RAR and RAR5 | RAR5 with an available RAR CLI and full 7-Zip for verification | Plain archives through a full 7-Zip CLI | — |
 | CAB, ISO 9660, CPIO, AR and DEB | — | Through a full 7-Zip CLI with the corresponding handler | — |
 | ARJ, LHA, WIM, XAR, RPM and DMG | — | Through a full 7-Zip CLI with the corresponding handler | — |
 

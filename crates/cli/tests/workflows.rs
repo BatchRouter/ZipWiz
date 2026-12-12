@@ -241,6 +241,26 @@ fn version_formats_estimate_and_zip_creation() {
 }
 
 #[test]
+fn renames_a_file_in_a_zipwiz_written_targz() {
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path();
+    fs::write(root.join("original.txt"), b"ordinary tar member").unwrap();
+
+    success(root, &["create", "portable.tar.gz", "original.txt"]);
+    success(
+        root,
+        &["rename", "portable.tar.gz", "original.txt", "renamed.txt"],
+    );
+    success(root, &["test", "portable.tar.gz"]);
+    success(root, &["extract", "portable.tar.gz", "restored"]);
+    assert_eq!(
+        fs::read(root.join("restored/renamed.txt")).unwrap(),
+        b"ordinary tar member"
+    );
+    assert!(!root.join("restored/original.txt").exists());
+}
+
+#[test]
 fn password_works_over_stdin_and_a_piped_prompt_fails() {
     let scratch = tempfile::tempdir().unwrap();
     let root = scratch.path();

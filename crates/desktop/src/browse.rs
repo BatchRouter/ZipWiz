@@ -373,7 +373,7 @@ fn draw_row(ui: &mut egui::Ui, row: &Row, selected: bool, index: usize) -> egui:
             SURFACE
         };
         painter.rect_filled(rect, 5, fill);
-    } else if index % 2 == 0 {
+    } else if index.is_multiple_of(2) {
         painter.rect_filled(rect, 5, SURFACE.gamma_multiply(0.5));
     }
     if response.has_focus() {

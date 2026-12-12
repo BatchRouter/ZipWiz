@@ -191,8 +191,8 @@
             <thead><tr><th scope="col">Format</th><th scope="col">Create</th><th scope="col">List, test and extract</th><th scope="col">Edit</th><th scope="col">Password</th></tr></thead>
             <tbody id="format-rows">
               <tr><th scope="row">ZipWiz <code>.zwz</code></th><td>Built in</td><td>Built in</td><td>Built in</td><td>Supported</td></tr>
-              <tr><th scope="row">ZIP and 7z</th><td>Built in</td><td>Built in</td><td>Unavailable</td><td>AES</td></tr>
-              <tr><th scope="row">TAR and compressed TAR</th><td>Built in</td><td>Built in</td><td>Unavailable</td><td>Unavailable</td></tr>
+              <tr><th scope="row">ZIP and 7z</th><td>Built in</td><td>Built in</td><td>Eligible archives</td><td>AES</td></tr>
+              <tr><th scope="row">TAR and compressed TAR</th><td>Built in</td><td>Built in</td><td>Eligible archives</td><td>Unavailable</td></tr>
               <tr><th scope="row">GZIP, BZIP2, XZ and Zstandard streams</th><td>One file</td><td>One stream</td><td>Unavailable</td><td>Unavailable</td></tr>
               <tr><th scope="row">RAR5</th><td>User-installed RAR writer</td><td>7-Zip helper</td><td>Unavailable</td><td>Unavailable</td></tr>
               <tr><th scope="row">CAB, ISO, CPIO, AR, WIM and XAR</th><td>Unavailable</td><td>7-Zip helper</td><td>Unavailable</td><td>Unavailable</td></tr>
@@ -205,6 +205,7 @@
           RAR creation needs a separately installed <a href="https://www.rarlab.com/download.htm">RAR executable</a>.
           Windows compatibility checks exercised the listed interchange routes with independent archives or readers.
           Additional helper handlers include RAR4, ARJ, LHA, DEB, RPM and DMG. Their availability depends on the installed 7-Zip build.
+          Editing ZIP, 7z or TAR requires metadata and password protection that ZipWiz can preserve during a rebuild.
           <a href="https://github.com/BatchRouter/ZipWiz/blob/v0.1.0/docs/formats.md">Format variants and limits</a> ·
           <a href="https://github.com/BatchRouter/ZipWiz/blob/v0.1.0/LICENSE">ZipWiz license</a> ·
           <a href="https://www.7-zip.org/license.txt">7-Zip license</a>
@@ -215,10 +216,10 @@
     <section class="shell section" id="recovery" aria-labelledby="recovery-title">
       <div class="section-title split">
         <h2 id="recovery-title">Edit, split and recover</h2>
-        <p>Update the members of a native archive, split a large archive for transfer, or make recovery data before storing an archive.</p>
+        <p>Update the members of an eligible archive, split a large archive for transfer, or make recovery data before storing an archive.</p>
       </div>
       <div class="workflow-grid">
-        <article><h3>Edit a native archive</h3><p>Add, remove or replace files inside <code>.zwz</code>. ZipWiz stages and verifies the replacement before publishing it.</p></article>
+        <article><h3>Edit archive members</h3><p>Add, remove, replace or rename files in <code>.zwz</code> and eligible ZIP, 7z and TAR archives. ZipWiz verifies the staged replacement before publishing it.</p></article>
         <article><h3>Split and join</h3><p>Keep the manifest and parts together. Optional parity can reconstruct one missing or damaged part per group.</p></article>
         <article><h3>Protect and repair</h3><p>Make a recovery sidecar while the archive is intact. Repair writes a new verified file when the sidecar can reconstruct the damage.</p></article>
       </div>

@@ -41,6 +41,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Enable Windows runner protection
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '& packaging/windows/prepare-defender.ps1'
       - name: Install Rust target
         shell: bash
         run: |
@@ -69,15 +73,17 @@ jobs:
             exit 1
           fi
           printf 'ZW_VERSION=%s\n' "$version" >> "$GITHUB_ENV"
-      - name: Test, build and check shared archive vectors
+      - name: Test, build and check archive compatibility and edits
         shell: bash
         run: |
           cargo test --locked --workspace --all-targets --target "$ZW_TARGET"
           cargo build --locked --release --target "$ZW_TARGET" -p zipwiz-cli -p zipwiz-desktop
           python_command=python3
           cli="target/$ZW_TARGET/release/zipwiz"
-          if [[ "$RUNNER_OS" == Windows ]]; then python_command=python; cli="$cli.exe"; fi
-          if [[ "$RUNNER_OS" != Windows ]]; then "$python_command" scripts/check-reader.py --cli "$cli"; fi
+          if [[ "$RUNNER_OS" != Windows ]]; then
+            "$python_command" scripts/check-reader.py --cli "$cli"
+            "$python_command" scripts/check-workflows.py --cli "$cli"
+          fi
       - name: Generate notices and stage the pinned 7-Zip backend
         shell: bash
         run: |
@@ -112,6 +118,8 @@ jobs:
         shell: pwsh
         run: |
           python scripts/check-reader.py --cli "target/$env:ZW_TARGET/release/zipwiz.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/check-workflows.py --cli "target/$env:ZW_TARGET/release/zipwiz.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & packaging/windows/test.ps1 -Version $env:ZW_VERSION -Arch $env:ZW_ARCH -OutputDir target/dist -VerifyInstalled
       - name: Package and verify Linux

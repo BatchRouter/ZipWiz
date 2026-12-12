@@ -15,9 +15,16 @@ fn native_create_and_restore_with_conflict_preflight() -> Result<()> {
     fs::create_dir(tree.join("empty"))?;
     let archive = temp.path().join("new/fixture.zwz");
     let opts = Options::default();
-    assert!(create(&tree.join("nested/inside.zwz"), &[tree.clone()], &opts).is_err());
+    assert!(
+        create(
+            &tree.join("nested/inside.zwz"),
+            std::slice::from_ref(&tree),
+            &opts
+        )
+        .is_err()
+    );
     assert!(!tree.join("nested/inside.zwz").exists());
-    create(&archive, &[tree.clone()], &opts)?;
+    create(&archive, std::slice::from_ref(&tree), &opts)?;
     let saved = fs::read(&archive)?;
     assert!(create(&archive, &[tree], &opts).is_err());
     assert_eq!(fs::read(&archive)?, saved);

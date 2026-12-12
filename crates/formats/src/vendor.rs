@@ -330,12 +330,17 @@ pub(crate) fn capabilities() -> Vec<Capability> {
         let read = reader
             .as_ref()
             .is_some_and(|tool| tool.supports(format) || (rar && tool.supports(Format::Rar5)));
-        let create = rar && writer.is_some();
-        let backend = match (read, create) {
-            (true, true) => "7-Zip reader + user-installed RAR writer",
-            (true, false) => "7-Zip reader",
-            (false, true) => "user-installed RAR writer; install full 7-Zip to read",
-            (false, false) => "requires full 7-Zip reader",
+        let create = rar
+            && writer.is_some()
+            && reader
+                .as_ref()
+                .is_some_and(|tool| tool.supports(Format::Rar5));
+        let backend = if create {
+            "7-Zip verifier + user-installed RAR writer"
+        } else if read {
+            "7-Zip reader"
+        } else {
+            "requires full 7-Zip reader"
         };
         formats.push(crate::capability(
             format.name(),
@@ -558,6 +563,10 @@ pub(crate) fn create_rar(path: &Path, sources: &[Source], options: &Options) -> 
     common::no_password(options)?;
     let writer =
         rar_tool().context("RAR creation requires a user-installed RAR command-line executable")?;
+    ensure!(
+        seven_tool().is_some_and(|tool| tool.supports(Format::Rar5)),
+        "RAR creation requires full 7-Zip to verify the result"
+    );
     let level = common::level(options, [1, 3, 5], 0, 5)?;
     ensure!(!sources.is_empty(), "RAR creation requires an input member");
     let scratch = tempfile::tempdir()?;

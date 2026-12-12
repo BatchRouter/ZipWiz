@@ -372,13 +372,12 @@ impl ExtractForm {
                 self.selection.len()
             )
         });
-        if ui.button("Choose parent folder…").clicked() {
-            if let Some(parent) = rfd::FileDialog::new()
+        if ui.button("Choose parent folder…").clicked()
+            && let Some(parent) = rfd::FileDialog::new()
                 .set_title("Choose extraction parent folder")
                 .pick_folder()
-            {
-                self.parent = Some(parent);
-            }
+        {
+            self.parent = Some(parent);
         }
         show_path(
             ui,

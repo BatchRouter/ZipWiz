@@ -1,6 +1,6 @@
 # ZipWiz desktop
 
-ZipWiz opens archives in a native desktop window on Windows, macOS and Linux. The toolbar provides Open, Create, Extract, Test, Add, Delete, Rename, Edit and Password actions. The archive browser shows folders first, supports path filtering and sorting, and keeps the selected members visible in the archive summary. Volumes and recovery tools are in the workspace navigation.
+ZipWiz opens archives in a native desktop window on Windows, macOS and Linux. The toolbar puts Create, Open, Extract, Add and Test next to the file list. Manage contains Rename, Edit, Delete and Password. The workspace strip switches between the archive browser and Volumes & recovery. Choose **View → Toolbar icon size** for Small, Medium or Large. Medium is the default, and ZipWiz remembers your choice between launches.
 
 ## Open, browse and verify
 
@@ -11,7 +11,7 @@ ZipWiz opens archives in a native desktop window on Windows, macOS and Linux. Th
 
 ## Create and extract
 
-Create accepts several files and folders. You can also drop source paths into the Create or Add dialog. Dropping source paths onto an editable archive offers a choice between adding them and creating a separate archive. A single dropped archive is detected by its content, with filename hints for common extensions. Standard is the default compression effort. Quick and Maximum change the engine preset. For the native .zwz format, estimated payload size and codec time come from a bounded sample. Archive framing, file I/O and encryption also affect the final output and wall time. Full archive creation time and size vary with data, format, storage and hardware.
+Create accepts several files and folders. You can also drop source paths into the Create or Add dialog. Dropping source paths onto an editable archive offers a choice between adding them and creating a separate archive. A single dropped archive is detected by its content, with filename hints for common extensions. Standard is the default compression effort. Use the three-position slider or select Quick, Standard or Maximum beneath it. The estimate updates when you change the preset or source files. For the native .zwz format, estimated payload size and codec time come from a bounded sample. Archive framing, file I/O and encryption also affect the final output and wall time. Full archive creation time and size vary with data, format, storage and hardware.
 
 Choose a new output archive path. With a filter active, select members to extract them. Clear the filter to use Extract all. Choose a parent directory and review the new destination folder shown in the dialog. For a batch, each archive gets its own destination folder. A collision stops the batch before extraction begins.
 

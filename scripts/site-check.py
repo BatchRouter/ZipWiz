@@ -8,11 +8,14 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+from urllib.error import HTTPError
 from urllib.parse import unquote, urlsplit
 from urllib.request import Request, urlopen
 
 TAG = "v0.1.0"
 RELEASE = "https://github.com/BatchRouter/ZipWiz"
+API = f"https://api.github.com/repos/BatchRouter/ZipWiz/releases/tags/{TAG}"
+HEADERS = {"User-Agent": "ZipWiz Pages verification", "Accept-Encoding": "identity"}
 ASSETS = {
     "zipwiz-windows-x64-setup.exe",
     "zipwiz-windows-x64-portable.zip",
@@ -76,12 +79,17 @@ def asset_names(home: Page) -> set[str]:
     return {link.removeprefix(prefix) for link in downloads}
 
 
-def check_release(expected):
-    path = f"https://api.github.com/repos/BatchRouter/ZipWiz/releases/tags/{TAG}"
-    headers = {"User-Agent": "ZipWiz Pages verification", "Accept-Encoding": "identity"}
-    with urlopen(Request(path, headers=headers), timeout=30) as response:
+def release_metadata():
+    with urlopen(Request(API, headers=HEADERS), timeout=30) as response:
         release = json.load(response)
-    if release["tag_name"] != TAG or release["draft"] or release["prerelease"]:
+    if release["tag_name"] != TAG:
+        raise ValueError(f"GitHub returned an unexpected release tag: {release['tag_name']}")
+    return release
+
+
+def check_release(expected):
+    release = release_metadata()
+    if release["draft"] or release["prerelease"]:
         raise ValueError("The website must link a public stable release")
     assets = {asset["name"]: asset for asset in release["assets"]}
     if len(assets) != len(release["assets"]):
@@ -92,7 +100,7 @@ def check_release(expected):
     for name, item in assets.items():
         if item["browser_download_url"] != f"{RELEASE}/releases/download/{TAG}/{name}":
             raise ValueError(f"Unexpected release download URL for {name}")
-    manifest = download_digest(assets["SHA256SUMS"], headers, capture_manifest=True)
+    manifest = download_digest(assets["SHA256SUMS"], capture_manifest=True)
     published = {}
     for line in manifest.decode("utf-8-sig").splitlines():
         match = re.fullmatch(r"([a-fA-F0-9]{64}) [ *](.+)", line)
@@ -103,7 +111,7 @@ def check_release(expected):
         raise ValueError("Published checksum manifest does not cover the download options")
 
     def verify_asset(name):
-        actual = download_digest(assets[name], headers)
+        actual = download_digest(assets[name])
         if actual != published[name]:
             raise ValueError(f"SHA256SUMS differs from the public download for {name}")
         return assets[name]["size"]
@@ -115,11 +123,11 @@ def check_release(expected):
           f"{len(published)} SHA256SUMS entries and {api_digests} GitHub API digests")
 
 
-def download_digest(item, headers, *, capture_manifest=False):
+def download_digest(item, *, capture_manifest=False):
     digest = sha256()
     size = 0
     content = bytearray() if capture_manifest else None
-    with urlopen(Request(item["browser_download_url"], headers=headers), timeout=45) as response:
+    with urlopen(Request(item["browser_download_url"], headers=HEADERS), timeout=45) as response:
         if response.status != 200:
             raise ValueError(f"Public release link returned HTTP {response.status}: {item['name']}")
         for chunk in iter(lambda: response.read(1024 * 1024), b""):
@@ -195,11 +203,76 @@ def check_snapshot(root: Path):
     print(f"PASS {len(listed)} research snapshot hashes")
 
 
+def available_for_pages(expected):
+    try:
+        release = release_metadata()
+    except HTTPError as error:
+        if error.code == 404:
+            return False
+        raise
+    if release["draft"] or release["prerelease"]:
+        return False
+    ready = [
+        item["name"] for item in release["assets"]
+        if item["state"] == "uploaded"
+        and item["size"] > 0
+        and item["browser_download_url"] == f"{RELEASE}/releases/download/{TAG}/{item['name']}"
+    ]
+    return sorted(ready) == sorted(expected)
+
+
+def stage_pending(root: Path):
+    home = root / "index.html"
+    content = home.read_text(encoding="utf-8")
+    pending = f"""    <section class="shell section" id="download" aria-labelledby="download-title">
+      <div class="section-title split">
+        <h2 id="download-title">ZipWiz {TAG[1:]} release status</h2>
+        <p>Downloads for Windows, Linux and macOS will appear here after the release packages pass their checks.</p>
+      </div>
+      <div class="actions">
+        <a class="button primary" href="{RELEASE}/releases">Check GitHub releases</a>
+        <a class="button secondary" href="{RELEASE}">Browse the source</a>
+      </div>
+    </section>"""
+    for section, replacement in (("download", pending), ("verify", "")):
+        content, count = re.subn(
+            rf'    <section [^>]*\bid="{section}"[^>]*>.*?    </section>', lambda _: replacement, content, flags=re.S,
+        )
+        if count != 1:
+            raise ValueError(f"Expected one homepage section for #{section}")
+    content = content.replace(">Download ZipWiz</a>", ">Check release status</a>")
+    content = content.replace(f'Version {TAG[1:]} ·', f'Upcoming {TAG[1:]} ·')
+    content = re.sub(r'^\s*"downloadUrl".*\n', '', content, flags=re.M)
+    home.write_text(content, encoding="utf-8", newline="\n")
+
+    research = root / "research" / "index.html"
+    for page in [home, research, *sorted(research.parent.glob("*/index.html"))]:
+        content = page.read_text(encoding="utf-8")
+        content = content.replace(f"{RELEASE}/releases/tag/{TAG}", f"{RELEASE}/releases")
+        for action in ("blob", "tree"):
+            content = content.replace(f"{RELEASE}/{action}/{TAG}/", f"{RELEASE}/{action}/main/")
+        if f"{RELEASE}/releases/download/{TAG}/" in content:
+            raise ValueError(f"Unpublished download remains linked in {page.relative_to(root)}")
+        if page == research and not (research.parent / "release" / "index.html").is_file():
+            content = re.sub(r'^.*>Release evidence files</a></li>\n', '', content, flags=re.M)
+        content = re.sub(r'(href="(?:\.\./)*#download">)Download</a>', r'\1Release status</a>', content)
+        page.write_text(content, encoding="utf-8", newline="\n")
+    (root / "install.sh").unlink(missing_ok=True)
+    check_local(root)
+    print(f"PASS staged public website in release-pending mode for {TAG}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    repository_site = Path(__file__).resolve().parents[1] / "site"
+    location = parser.add_mutually_exclusive_group()
+    location.add_argument("--site-root", type=Path, help="Validate a local copy of the complete website")
+    location.add_argument("--stage-for-pages", type=Path, help="Enable downloads only when the release is public")
     parser.add_argument("--published", action="store_true", help="Also stream and verify anonymous release downloads")
     args = parser.parse_args()
-    root = Path(__file__).resolve().parents[1] / "site"
+    root = (args.stage_for_pages or args.site_root or repository_site).resolve()
+    if args.stage_for_pages and root.is_relative_to(repository_site.resolve()):
+        parser.error("--stage-for-pages requires a separate site copy")
     pages = check_local(root)
     home = pages[root / "index.html"]
     research = pages[root / "research" / "index.html"]
@@ -217,6 +290,11 @@ def main():
     check_snapshot(root)
     if args.published:
         check_release(expected)
+    if args.stage_for_pages:
+        if available_for_pages(expected):
+            print(f"PASS staged public website with published downloads for {TAG}")
+        else:
+            stage_pending(root)
 
 
 if __name__ == "__main__":

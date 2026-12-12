@@ -1,8 +1,9 @@
+use crate::app::{ERROR, LINE, MINT, MUTED, OCHRE, SURFACE, VIOLET, icon_button};
 use crate::browse::display_bytes;
+use crate::icons::Icon;
 use crate::jobs::{ArchiveStamp, Job, WorkingCopy, reveal_directory};
 use eframe::egui::{self, RichText};
 use std::path::{Path, PathBuf};
-use wiz_ui::{ACCENT, MUTED};
 use zipwiz_model::{Capability, Options, Preset};
 
 fn choose_archive(title: &str) -> Option<PathBuf> {
@@ -55,7 +56,7 @@ fn password_box(ui: &mut egui::Ui, value: &mut String, hint: &str) {
     let edit = wiz_ui::text_edit(ui, value)
         .password(true)
         .hint_text(hint)
-        .desired_width(330.0);
+        .desired_width(ui.available_width().min(330.0));
     ui.add(edit);
 }
 
@@ -66,7 +67,15 @@ fn has_password(value: &str) -> Option<String> {
 fn choose_inputs(ui: &mut egui::Ui, inputs: &mut Vec<PathBuf>) -> bool {
     let mut changed = false;
     ui.horizontal_wrapped(|ui| {
-        if ui.button("Add files…").clicked()
+        if icon_button(
+            ui,
+            Icon::Add,
+            RichText::new("Add files…"),
+            VIOLET,
+            true,
+            false,
+        )
+        .clicked()
             && let Some(paths) = rfd::FileDialog::new()
                 .set_title("Choose files")
                 .pick_files()
@@ -78,7 +87,15 @@ fn choose_inputs(ui: &mut egui::Ui, inputs: &mut Vec<PathBuf>) -> bool {
                 }
             }
         }
-        if ui.button("Add folder…").clicked()
+        if icon_button(
+            ui,
+            Icon::Folder,
+            RichText::new("Add folder…"),
+            OCHRE,
+            true,
+            false,
+        )
+        .clicked()
             && let Some(path) = rfd::FileDialog::new()
                 .set_title("Choose folder")
                 .pick_folder()
@@ -91,8 +108,10 @@ fn choose_inputs(ui: &mut egui::Ui, inputs: &mut Vec<PathBuf>) -> bool {
     let mut remove = None;
     egui::ScrollArea::vertical()
         .id_salt("zipwiz-dialog-inputs")
-        .max_height(105.0)
+        .max_height(67.0)
         .show(ui, |ui| {
+            ui.spacing_mut().interact_size.y = 18.0;
+            ui.spacing_mut().item_spacing.y = 3.0;
             for (index, path) in inputs.iter().enumerate() {
                 ui.horizontal(|ui| {
                     if ui
@@ -102,7 +121,7 @@ fn choose_inputs(ui: &mut egui::Ui, inputs: &mut Vec<PathBuf>) -> bool {
                     {
                         remove = Some(index);
                     }
-                    ui.label(file_name(path))
+                    ui.add(egui::Label::new(file_name(path)).truncate())
                         .on_hover_text(path.display().to_string());
                 });
             }
@@ -182,13 +201,14 @@ impl CreateForm {
         capabilities: &[Capability],
         can_start: bool,
     ) -> FormAction {
-        ui.label(RichText::new("Files and folders").strong());
+        ui.label(RichText::new("Source files & folders").strong());
         if choose_inputs(ui, &mut self.inputs) {
             self.update_estimate();
         }
+        ui.separator();
         let old_format = self.format.clone();
         ui.horizontal_wrapped(|ui| {
-            ui.label("Archive format");
+            ui.label(RichText::new("Format").strong());
             egui::ComboBox::from_id_salt("write-format")
                 .selected_text(format_label(&self.format))
                 .show_ui(ui, |ui| {
@@ -211,71 +231,49 @@ impl CreateForm {
             .iter()
             .any(|row| row.format == self.format && row.create && row.password);
         if supports_password {
-            password_box(ui, &mut self.password, "Optional");
-        }
-        ui.separator();
-        ui.label(RichText::new("Compression effort").strong());
-        let label = ["Quick", "Standard", "Maximum"][usize::from(self.effort)];
-        ui.horizontal_wrapped(|ui| {
-            let slider = egui::Slider::new(&mut self.effort, 0..=2)
-                .show_value(false)
-                .text("Compression effort");
-            if ui.add(slider).changed() {
-                self.update_estimate();
-            }
-            ui.label(RichText::new(label).color(ACCENT).strong());
-        });
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("Quick").color(MUTED));
-            ui.label(RichText::new("Standard").color(MUTED));
-            ui.label(RichText::new("Maximum").color(MUTED));
-        });
-        if let Some(estimate) = &self.estimate {
-            if estimate.input_bytes > 0 {
-                let saving =
-                    (1.0 - estimate.estimated_bytes as f64 / estimate.input_bytes as f64) * 100.0;
-                let change = if saving < 0.0 {
-                    "larger than input"
-                } else {
-                    "smaller than input"
-                };
-                ui.label(format!(
-                    "Estimated payload {}  ·  {:.1}% {change}  ·  {} ms estimated codec time",
-                    display_bytes(estimate.estimated_bytes),
-                    saving.abs(),
-                    estimate.estimated_ms
-                ));
-            }
-            ui.label(
-                RichText::new(format!(
-                    "Sampled {} from {} of input.",
-                    display_bytes(estimate.sample_bytes),
-                    display_bytes(estimate.input_bytes)
-                ))
-                .color(MUTED),
-            );
-            ui.label(
-                RichText::new("Archive headers, checksums, encryption and file I/O add overhead.")
-                    .color(MUTED),
-            );
-            ui.collapsing("What the estimate measures", |ui| {
-                for note in &estimate.notes {
-                    ui.label(RichText::new(note).small().color(MUTED));
-                }
-            });
-        } else if let Some(error) = &self.estimate_error {
-            ui.label(RichText::new(error).color(egui::Color32::LIGHT_RED));
-        } else {
-            let message = if self.format == "zwz" {
-                "The estimate uses a bounded sample of the input."
+            let heading = if self.password.is_empty() {
+                "Password protection (optional)"
             } else {
-                "Sampling is available for the native .zwz format."
+                "Password protection enabled"
             };
-            ui.label(RichText::new(message).color(MUTED));
+            egui::CollapsingHeader::new(RichText::new(heading).color(OCHRE))
+                .id_salt("create-password")
+                .show(ui, |ui| {
+                    password_box(ui, &mut self.password, "Enter a password")
+                });
         }
-
         ui.separator();
-        if ui.button("Pick new archive path…").clicked() {
+        self.effort_control(ui);
+        self.estimate_summary(ui);
+        if let Some(output) = self.output.as_deref() {
+            ui.add(
+                egui::Label::new(
+                    RichText::new(format!("Output: {}", file_name(output)))
+                        .small()
+                        .color(MUTED),
+                )
+                .truncate(),
+            )
+            .on_hover_text(output.display().to_string());
+        }
+        if can_start && self.format == "zwz" && !self.inputs.is_empty() && self.needs_estimate {
+            self.needs_estimate = false;
+            return FormAction::KeepAndRun(Job::Estimate(self.inputs.clone(), self.options()));
+        }
+        FormAction::None
+    }
+
+    pub(crate) fn show_actions(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        if icon_button(
+            ui,
+            Icon::Folder,
+            RichText::new("Choose output…"),
+            VIOLET,
+            can_start,
+            false,
+        )
+        .clicked()
+        {
             let name = self
                 .inputs
                 .first()
@@ -287,17 +285,15 @@ impl CreateForm {
                 .map(|path| add_suffix(path, &self.format))
                 .or(self.output.take());
         }
-        show_path(
+        if icon_button(
             ui,
-            self.output.as_deref(),
-            "Choose where to save the new archive.",
-        );
-        if ui
-            .add_enabled(
-                can_start && !self.inputs.is_empty() && self.output.is_some(),
-                egui::Button::new("Create archive"),
-            )
-            .clicked()
+            Icon::Create,
+            RichText::new("Create archive").strong(),
+            MINT,
+            can_start && !self.inputs.is_empty() && self.output.is_some(),
+            true,
+        )
+        .clicked()
             && let Some(output) = self.output.clone()
         {
             return FormAction::CloseAndRun(Job::Create(
@@ -306,11 +302,114 @@ impl CreateForm {
                 self.options(),
             ));
         }
-        if can_start && self.format == "zwz" && !self.inputs.is_empty() && self.needs_estimate {
-            self.needs_estimate = false;
-            return FormAction::KeepAndRun(Job::Estimate(self.inputs.clone(), self.options()));
-        }
         FormAction::None
+    }
+
+    fn effort_control(&mut self, ui: &mut egui::Ui) {
+        const PRESETS: [(&str, &str); 3] = [
+            ("Quick", "Prioritize creation speed"),
+            ("Standard", "Balance archive size and creation time"),
+            ("Maximum", "Spend more effort reducing archive size"),
+        ];
+        ui.label(RichText::new("Compression effort").strong());
+        let before = self.effort;
+        ui.scope(|ui| {
+            ui.spacing_mut().slider_width = (ui.available_width() - 150.0).clamp(100.0, 325.0);
+            let position = PRESETS[usize::from(self.effort)].0;
+            ui.add(
+                egui::Slider::new(&mut self.effort, 0..=2)
+                    .show_value(false)
+                    .trailing_fill(true)
+                    .text(RichText::new(position).color(MINT).strong()),
+            )
+            .on_hover_text("Compression effort. Use the arrow keys or choose a preset below.");
+        });
+        ui.horizontal_wrapped(|ui| {
+            for (position, (name, description)) in (0u8..=2).zip(PRESETS) {
+                let selected = position == self.effort;
+                let label = if selected {
+                    RichText::new(name).color(MINT).strong()
+                } else {
+                    RichText::new(name)
+                };
+                if ui
+                    .add(egui::Button::new(label).small().selected(selected))
+                    .on_hover_text(description)
+                    .clicked()
+                {
+                    self.effort = position;
+                }
+            }
+        });
+        if before != self.effort {
+            self.update_estimate();
+        }
+    }
+
+    fn estimate_summary(&self, ui: &mut egui::Ui) {
+        let Some(estimate) = &self.estimate else {
+            let (message, color) = if let Some(error) = &self.estimate_error {
+                (error.as_str(), ERROR)
+            } else if self.format == "zwz" {
+                (
+                    "Estimated size and codec time use a bounded sample of your files.",
+                    MUTED,
+                )
+            } else {
+                (
+                    "Sample estimates are available for the native .zwz format.",
+                    MUTED,
+                )
+            };
+            ui.label(RichText::new(message).small().color(color));
+            return;
+        };
+        egui::Frame::new()
+            .fill(SURFACE)
+            .stroke(egui::Stroke::new(1.0_f32, LINE))
+            .corner_radius(6)
+            .inner_margin(egui::Margin::symmetric(8, 5))
+            .show(ui, |ui| {
+                ui.set_min_width(ui.available_width());
+                if estimate.input_bytes > 0 {
+                    let saving = (1.0
+                        - estimate.estimated_bytes as f64 / estimate.input_bytes as f64)
+                        * 100.0;
+                    let change = if saving < 0.0 { "larger" } else { "smaller" };
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(
+                            RichText::new(format!(
+                                "≈ {} payload",
+                                display_bytes(estimate.estimated_bytes)
+                            ))
+                            .color(MINT)
+                            .strong(),
+                        );
+                        ui.label(format!(
+                            "{:.1}% {change}  ·  ≈ {} ms codec time",
+                            saving.abs(),
+                            estimate.estimated_ms
+                        ));
+                    });
+                }
+                ui.label(
+                    RichText::new(format!(
+                        "Sampled {} of {}. Headers, encryption and file I/O add overhead.",
+                        display_bytes(estimate.sample_bytes),
+                        display_bytes(estimate.input_bytes)
+                    ))
+                    .small()
+                    .color(MUTED),
+                );
+                egui::CollapsingHeader::new(
+                    RichText::new("Estimate details").small().color(VIOLET),
+                )
+                .show(ui, |ui| {
+                    for note in &estimate.notes {
+                        ui.label(RichText::new(note).small().color(MUTED));
+                    }
+                });
+            });
     }
 }
 
@@ -757,7 +856,7 @@ impl RecoveryForm {
     }
 
     fn show(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
-        ui.label(self.mode.description());
+        ui.label(RichText::new(self.mode.description()).color(MUTED));
         if ui
             .button(format!(
                 "Choose {}…",
@@ -823,15 +922,19 @@ impl RecoveryForm {
         if self.mode == RecoveryMode::Split {
             ui.checkbox(&mut self.parity, "Include parity parts");
         }
-        if ui
-            .add_enabled(
-                can_start
-                    && self.archive.is_some()
-                    && self.output.is_some()
-                    && (self.mode != RecoveryMode::Repair || self.sidecar.is_some()),
-                egui::Button::new(self.mode.title()),
-            )
-            .clicked()
+        let ready = can_start
+            && self.archive.is_some()
+            && self.output.is_some()
+            && (self.mode != RecoveryMode::Repair || self.sidecar.is_some());
+        if icon_button(
+            ui,
+            Icon::Recovery,
+            RichText::new(self.mode.title()).strong(),
+            OCHRE,
+            ready,
+            true,
+        )
+        .clicked()
             && let (Some(archive), Some(output)) = (&self.archive, &self.output)
         {
             let bytes = self.mib << 20;

@@ -452,7 +452,12 @@ impl Tree {
             };
             logical_bytes = bounded_add(logical_bytes, size)?;
             entries.push(Stored {
-                metadata: Entry { name, size, is_dir },
+                metadata: Entry {
+                    name,
+                    size,
+                    is_dir,
+                    modified_unix_seconds: attributes.seconds(),
+                },
                 offset,
                 attributes,
             });

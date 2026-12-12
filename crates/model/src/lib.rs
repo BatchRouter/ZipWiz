@@ -32,6 +32,9 @@ pub struct Entry {
     pub name: String,
     pub size: u64,
     pub is_dir: bool,
+    /// UTC modification time rounded down to whole Unix seconds, when the archive reports it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub modified_unix_seconds: Option<i64>,
 }
 
 #[derive(Clone, Debug, Serialize)]

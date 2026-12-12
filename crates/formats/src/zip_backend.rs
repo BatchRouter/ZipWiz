@@ -58,18 +58,19 @@ pub(crate) fn create(path: &Path, sources: &[Source], options: &Options) -> Resu
     Ok(())
 }
 
-fn attributes(item: &zip::read::ZipFile<'_, BufReader<File>>) -> Attributes {
+fn attributes(item: &zip::read::ZipFile<'_, BufReader<File>>) -> (Attributes, Option<i64>) {
     let ntfs = item.extra_data_fields().find_map(|field| match field {
         ExtraField::Ntfs(times) if times.mtime() != 0 => {
             Some(SystemTime::from(NtTime::from(times.mtime())))
         }
         _ => None,
     });
-    let unix = item.extra_data_fields().find_map(|field| match field {
-        ExtraField::ExtendedTimestamp(times) => times.mod_time().and_then(|seconds| {
-            SystemTime::UNIX_EPOCH.checked_add(Duration::from_secs(u64::from(seconds)))
-        }),
+    let unix_raw = item.extra_data_fields().find_map(|field| match field {
+        ExtraField::ExtendedTimestamp(times) => times.mod_time(),
         _ => None,
+    });
+    let unix = unix_raw.and_then(|seconds| {
+        SystemTime::UNIX_EPOCH.checked_add(Duration::from_secs(u64::from(seconds)))
     });
     let dos = || {
         item.last_modified()
@@ -79,10 +80,17 @@ fn attributes(item: &zip::read::ZipFile<'_, BufReader<File>>) -> Attributes {
     // DOS entries have no explicit Unix mode. The decoder synthesizes one, which is not archive metadata.
     let mode = item.external_attributes() >> 16;
     let mode = (mode != 0).then_some(mode);
-    Attributes {
-        modified: ntfs.or(unix).or_else(dos),
-        mode,
-    }
+    // The DOS field is local time. Info-ZIP's UTC extension stores a signed 32-bit value.
+    let modified_unix_seconds = ntfs
+        .and_then(common::unix_seconds)
+        .or_else(|| unix_raw.map(|seconds| i64::from(seconds as i32)));
+    (
+        Attributes {
+            modified: ntfs.or(unix).or_else(dos),
+            mode,
+        },
+        modified_unix_seconds,
+    )
 }
 
 struct Member {
@@ -126,10 +134,12 @@ fn members(
             root_seen = true;
             continue;
         };
+        let (attributes, modified_unix_seconds) = attributes(&item);
         let entry = Entry {
             name: name.into(),
             size: item.size(),
             is_dir,
+            modified_unix_seconds,
         };
         catalog.add(&entry)?;
         if !is_dir && action.wants(&entry.name) && item.encrypted() {
@@ -143,7 +153,7 @@ fn members(
             index,
             encrypted: item.encrypted(),
             entry,
-            attributes: attributes(&item),
+            attributes,
         });
     }
     action.checked_selection(&catalog)?;

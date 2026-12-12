@@ -3,7 +3,9 @@
 mod app;
 mod browse;
 mod forms;
+mod icons;
 mod jobs;
+mod prefs;
 
 use eframe::egui;
 use std::ffi::OsString;
@@ -83,13 +85,20 @@ fn main() -> ExitCode {
         }
         _ => {}
     }
+    let viewport = egui::ViewportBuilder::default()
+        .with_app_id(APP_ID)
+        .with_title("ZipWiz")
+        .with_active(std::env::var_os("EFRAME_SCREENSHOT_TO").is_none())
+        .with_inner_size([1110.0, 710.0])
+        .with_min_inner_size([490.0, 430.0]);
+    let viewport = match eframe::icon_data::from_png_bytes(include_bytes!(
+        "../../../site/assets/zipwiz.png"
+    )) {
+        Ok(icon) => viewport.with_icon(icon),
+        Err(_) => viewport,
+    };
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_app_id(APP_ID)
-            .with_title("ZipWiz")
-            .with_active(std::env::var_os("EFRAME_SCREENSHOT_TO").is_none())
-            .with_inner_size([1110.0, 710.0])
-            .with_min_inner_size([490.0, 430.0]),
+        viewport,
         renderer: eframe::Renderer::Glow,
         ..Default::default()
     };

@@ -1,8 +1,10 @@
 use anyhow::{Context, Result, ensure};
 use std::{
     env, fs,
+    io::{Cursor, Write},
     path::{Path, PathBuf},
     process::Command,
+    time::{Duration, UNIX_EPOCH},
 };
 use zipwiz_formats::{capabilities, create, detect, extract, list, test};
 use zipwiz_model::{Options, Preset, Source};
@@ -32,6 +34,11 @@ fn builtin_archive_formats_have_content_driven_paths_and_selected_restores() -> 
     let contents = "One format, multiple archive readers.\n".repeat(200);
     fs::write(&payload, &contents)?;
     fs::write(&alternate, b"Other member")?;
+    let seconds = 1_704_067_260;
+    fs::set_times(
+        &payload,
+        fs::FileTimes::new().set_modified(UNIX_EPOCH + Duration::from_secs(seconds as u64)),
+    )?;
     let sources = [
         file(&payload, "folder/retained file.txt")?,
         file(&alternate, "skip.txt")?,
@@ -41,7 +48,13 @@ fn builtin_archive_formats_have_content_driven_paths_and_selected_restores() -> 
         let options = settings(format);
         create(&archive, &sources, &options)?;
         assert_eq!(detect(&archive)?, format);
-        assert_eq!(list(&archive, &Options::default())?.len(), 2);
+        let entries = list(&archive, &Options::default())?;
+        assert_eq!(entries.len(), 2);
+        let stored = entries
+            .iter()
+            .find(|entry| entry.name == sources[0].name)
+            .unwrap();
+        assert_eq!(stored.modified_unix_seconds, Some(seconds), "{format}");
         test(&archive, &Options::default())?;
         let restore = tempfile::tempdir()?;
         extract(
@@ -79,12 +92,72 @@ fn plain_streams_restore_regular_bytes() -> Result<()> {
             &settings(format),
         )?;
         assert_eq!(detect(&archive)?, format);
-        assert_eq!(list(&archive, &Options::default())?[0].size, 2048);
+        let entries = list(&archive, &Options::default())?;
+        assert_eq!(entries[0].size, 2048);
+        assert_eq!(entries[0].modified_unix_seconds, None);
         test(&archive, &Options::default())?;
         let restore = tempfile::tempdir()?;
         extract(&archive, restore.path(), &[], &Options::default())?;
         assert_eq!(fs::read(restore.path().join("original.bin"))?, contents);
     }
+    Ok(())
+}
+
+#[test]
+fn zip_lists_only_dates_with_unambiguous_utc_values() -> Result<()> {
+    let scratch = tempfile::tempdir()?;
+    let path = scratch.path().join("utc.zip");
+    let mut writer = zip::ZipWriter::new(fs::File::create(&path)?);
+    let local_date = zip::DateTime::from_date_and_time(2024, 1, 1, 2, 0, 0).unwrap();
+    let local = zip::write::SimpleFileOptions::default().last_modified_time(local_date);
+    writer.start_file("dos-only.txt", local)?;
+    writer.write_all(b"local time")?;
+    writer.start_file(
+        "info-zip.txt",
+        local.with_extended_timestamp(
+            Some(u32::from_ne_bytes((-123_i32).to_ne_bytes())),
+            None,
+            None,
+        )?,
+    )?;
+    writer.write_all(b"UTC time")?;
+    drop(writer.finish()?);
+    let entries = list(&path, &Options::default())?;
+    assert_eq!(entries[0].modified_unix_seconds, None);
+    assert_eq!(entries[1].modified_unix_seconds, Some(-123));
+    Ok(())
+}
+
+#[test]
+fn tar_lists_signed_header_and_fractional_pax_dates() -> Result<()> {
+    let scratch = tempfile::tempdir()?;
+    let path = scratch.path().join("utc.tar");
+    let mut builder = tar::Builder::new(fs::File::create(&path)?);
+    let mut header = tar::Header::new_gnu();
+    header.set_mode(0o644);
+    header.set_size(1);
+    header.as_gnu_mut().unwrap().mtime.fill(0xff);
+    builder.append_data(&mut header, "gnu.txt", &b"a"[..])?;
+    builder.append_pax_extensions([("mtime", &b"-2.125"[..])])?;
+    header.set_mtime(0);
+    builder.append_data(&mut header, "pax.txt", &b"b"[..])?;
+    drop(builder.into_inner()?);
+    let entries = list(&path, &Options::default())?;
+    assert_eq!(entries[0].modified_unix_seconds, Some(-1));
+    assert_eq!(entries[1].modified_unix_seconds, Some(-3));
+    Ok(())
+}
+
+#[test]
+fn seven_zip_omits_date_when_modification_flag_is_absent() -> Result<()> {
+    let scratch = tempfile::tempdir()?;
+    let path = scratch.path().join("undated.7z");
+    let mut writer = sevenz_rust2::ArchiveWriter::new(fs::File::create(&path)?)?;
+    let entry = sevenz_rust2::ArchiveEntry::new_file("undated.txt".into());
+    writer.push_archive_entry(entry, Some(Cursor::new(b"undated")))?;
+    drop(writer.finish()?);
+    let entries = list(&path, &Options::default())?;
+    assert_eq!(entries[0].modified_unix_seconds, None);
     Ok(())
 }
 

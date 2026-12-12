@@ -307,6 +307,33 @@ fn extraction_rejects_link_ancestor() -> Result<()> {
     Ok(())
 }
 
+#[cfg(target_os = "macos")]
+#[test]
+fn darwin_system_aliases_are_supported_and_nested_links_remain_rejected() -> Result<()> {
+    let opts = Options::default();
+    for (physical, alias) in [("/private/tmp", "/tmp"), ("/private/var/tmp", "/var/tmp")] {
+        let temp = tempfile::tempdir_in(physical)?;
+        let root = Path::new(alias).join(temp.path().file_name().unwrap());
+        let source = file(&root.join("input"), b"aliased path contents");
+        let archive = root.join("fixture.zwz");
+        create(&archive, &[source], &opts)?;
+        assert_eq!(list(&archive, &opts)?[0].name, "input");
+
+        let dest = root.join("restored");
+        extract(&archive, &dest, &[], &opts)?;
+        assert_eq!(fs::read(dest.join("input"))?, b"aliased path contents");
+
+        let outside = temp.path().join("outside");
+        fs::create_dir(&outside)?;
+        let nested_link = root.join("user-link");
+        std::os::unix::fs::symlink(&outside, &nested_link)?;
+        let error = extract(&archive, &nested_link.join("sub"), &[], &opts).unwrap_err();
+        assert!(format!("{error:#}").contains("symbolic link"));
+        assert!(!outside.join("sub").exists());
+    }
+    Ok(())
+}
+
 #[test]
 fn estimate_records_actual_bounded_codec_sample() -> Result<()> {
     let temp = tempfile::tempdir()?;

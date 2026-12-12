@@ -10,7 +10,7 @@ Download `SHA256SUMS` from the same release. Compare the hash of each downloaded
 
 Choose x64 or ARM64 under **Settings → System → About → System type**. Use the `zipwiz-windows-x64-setup.exe` or `zipwiz-windows-arm64-setup.exe` download and open it to follow the setup wizard. Setup installs for your account, adds a Start menu entry and updates your user `PATH`. Open a new terminal to run `zipwiz`.
 
-ZipWiz Windows downloads do not have a publisher code signature. Windows may identify their publisher as unknown when you open setup.
+The ZipWiz Windows executables are unsigned. Windows may show an unknown publisher prompt when you open setup.
 
 For a portable desktop app, extract the `-portable.zip` archive into a folder and open `zipwiz-desktop.exe`. Keep its companion files in that folder. The `-cli.zip` archive contains the standalone `zipwiz.exe`. Run it directly from the extracted directory or add that directory to your `PATH`.
 
@@ -39,7 +39,7 @@ ZipWiz supports Intel and Apple Silicon Macs on macOS 12 or later. Open the univ
 
 Open a `.zwz` archive in Finder to start extraction. For Quick Actions after using the DMG, create `~/Library/Services` if needed and copy the two `.workflow` bundles from the disk image’s **Finder Quick Actions** folder into it. They appear in Finder’s Quick Actions or Services menu. macOS also lets you enable Finder Quick Actions in System Settings. [Apple Finder Quick Actions guide](https://support.apple.com/guide/automator/use-quick-action-workflows-aut73234890a/mac)
 
-The bundled CLI is at `/Applications/ZipWiz.app/Contents/MacOS/zipwiz` when installed system-wide. The app uses ad-hoc signing and has no Apple notarization. Gatekeeper may block the first launch. [Apple Gatekeeper guidance](https://support.apple.com/en-us/102445)
+The bundled CLI is at `/Applications/ZipWiz.app/Contents/MacOS/zipwiz` when installed system-wide. The app is ad-hoc signed and unnotarized. Gatekeeper may block the first launch. [Apple Gatekeeper guidance](https://support.apple.com/en-us/102445)
 
 Remove a DMG-installed copy by moving `ZipWiz.app` to Trash. If you copied its Quick Actions into Services, remove those two `.workflow` files there as well.
 

@@ -28,7 +28,40 @@ pub(crate) fn inspect(path: &Path) -> Result<Option<Metadata>> {
     }
 }
 
-/// Walk the spelling supplied by the caller before following any link or `..`.
+#[cfg(target_os = "macos")]
+fn darwin_root_alias(path: &Path) -> Result<Option<PathBuf>> {
+    use std::os::unix::fs::MetadataExt;
+
+    let (relative, target, allow_sticky) = match path.to_str() {
+        Some("/var") => ("private/var", "/private/var", false),
+        Some("/tmp") => ("private/tmp", "/private/tmp", true),
+        _ => return Ok(None),
+    };
+    let link = match fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_symlink() => meta,
+        Ok(_) => return Ok(None),
+        Err(err) if err.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(err) => return Err(err).with_context(|| format!("checking {}", path.display())),
+    };
+    let destination = fs::read_link(path)?;
+    ensure!(
+        link.uid() == 0 && (destination == Path::new(relative) || destination == Path::new(target)),
+        "untrusted macOS system alias: {}",
+        path.display()
+    );
+    for (anchor, allow_sticky) in [("/", false), ("/private", false), (target, allow_sticky)] {
+        let meta = fs::symlink_metadata(anchor).with_context(|| format!("checking {anchor}"))?;
+        ensure!(
+            meta.is_dir()
+                && meta.uid() == 0
+                && (meta.mode() & 0o022 == 0 || (allow_sticky && meta.mode() & 0o1000 != 0)),
+            "untrusted macOS system directory: {anchor}"
+        );
+    }
+    Ok(Some(PathBuf::from(target)))
+}
+
+/// Walk the spelling supplied by the caller before resolving each component.
 pub(crate) fn checked_path(path: &Path) -> Result<PathBuf> {
     ensure!(!path.as_os_str().is_empty(), "path is empty");
     let absolute = std::path::absolute(path)?;
@@ -54,6 +87,10 @@ pub(crate) fn checked_path(path: &Path) -> Result<PathBuf> {
                     resolved.display()
                 );
                 resolved.push(name);
+                #[cfg(target_os = "macos")]
+                if let Some(target) = darwin_root_alias(&resolved)? {
+                    resolved = target;
+                }
                 current = inspect(&resolved)?;
             }
         }

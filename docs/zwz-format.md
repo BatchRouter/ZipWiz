@@ -7,7 +7,7 @@ A native archive is a single binary `.zwz` file. Its first eight bytes are `5a 5
 | 0 | Plain native body |
 | 1 | Binary age v1 passphrase file whose plaintext is the native body |
 
-The age envelope starts immediately after the tag. ZipWiz uses the Rust age library to generate random salts, file keys and nonces. Age authenticates the header and encrypts the payload in ChaCha20-Poly1305 chunks. ZipWiz writes scrypt with `log2(N) = 17` and bounds accepted work factors at 18. The age header and payload nonce must fit in 64 KiB. A valid passphrase envelope can be passed independently to an age reader after removing the nine-byte ZipWiz prefix. Its decrypted result is the native body. [age v1 specification](https://age-encryption.org/v1) · [Rust age library](https://docs.rs/age/0.12.1/age/)
+The age envelope starts immediately after the tag. ZipWiz uses the Rust age library to generate random salts, file keys and nonces. Age authenticates the header and encrypts the payload in ChaCha20-Poly1305 chunks. ZipWiz writes scrypt with `log2(N) = 17` and bounds accepted work factors at 18. The age header and payload nonce must fit in 64 KiB. A valid passphrase envelope can be passed independently to an age reader after removing the nine-byte ZipWiz prefix. Its decrypted result is the native body. [age v1 specification](https://age-encryption.org/v1) · [Rust age library](https://docs.rs/age/0.13.0/age/)
 
 ## Native body
 

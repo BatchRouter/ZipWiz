@@ -28,7 +28,7 @@ def write_cabinet(path, contents):
 
 
 with tempfile.TemporaryDirectory(prefix="zipwiz-package-") as directory:
-    work = Path(directory)
+    work = Path(directory).resolve(strict=True)
     name = "référence files.txt"
     data = b"ZipWiz packaged executable smoke test\n" * 256
     (work / name).write_bytes(data)

@@ -52,7 +52,8 @@ Package: zipwiz
 Architecture: $deb_arch
 Description: Create and extract archives
 CONTROL
-dependencies=$(cd -- "$stage" && dpkg-shlibdeps -O "$deb/usr/bin/zipwiz" "$deb/usr/bin/zipwiz-desktop")
+dependencies=$(cd -- "$stage" && dpkg-shlibdeps -O \
+    "$deb/usr/bin/zipwiz" "$deb/usr/bin/zipwiz-desktop" "$deb/usr/lib/zipwiz/7zip/7zz")
 cat > "$deb/DEBIAN/control" <<CONTROL
 Package: zipwiz
 Version: $version

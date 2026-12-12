@@ -26,18 +26,16 @@ pub(crate) fn ensure_new(path: &Path) -> Result<()> {
 }
 
 fn is_regular(metadata: &Metadata) -> bool {
-    if !metadata.file_type().is_file() {
-        return false;
-    }
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;
         const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
-        if metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
-            return false;
-        }
+        metadata.is_file() && metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0
     }
-    true
+    #[cfg(not(windows))]
+    {
+        metadata.is_file()
+    }
 }
 
 pub(crate) fn open_optional(path: &Path) -> Result<Option<File>> {

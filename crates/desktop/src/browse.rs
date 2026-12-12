@@ -4,20 +4,23 @@ use eframe::egui::{
     self, Color32, FontId, Key, Rect, RichText, Sense, Stroke, StrokeKind, WidgetInfo, WidgetType,
     pos2, vec2,
 };
+use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
+use time::OffsetDateTime;
 use zipwiz_model::Entry;
 
-const ROW_HEIGHT: f32 = 24.0;
-const HEADER_HEIGHT: f32 = 29.0;
+const ROW_HEIGHT: f32 = 22.0;
+const HEADER_HEIGHT: f32 = 24.0;
+const LOCATION_HEIGHT: f32 = 23.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Sort {
     Name,
     Size,
     Kind,
+    Modified,
 }
 
-#[derive(Clone)]
 struct Row {
     name: String,
     label: String,
@@ -25,10 +28,11 @@ struct Row {
     kind: String,
     size: u64,
     directory: bool,
+    modified: Option<i64>,
 }
 
 impl Row {
-    fn new(name: String, label: String, size: u64, directory: bool) -> Self {
+    fn new(name: String, label: String, size: u64, directory: bool, modified: Option<i64>) -> Self {
         let extension = extension(&label);
         let kind = if directory {
             "Folder".into()
@@ -44,6 +48,7 @@ impl Row {
             kind,
             size,
             directory,
+            modified,
         }
     }
 
@@ -204,26 +209,45 @@ impl Browser {
             } else {
                 format!("{}/{label}", self.folder)
             };
-            entries.entry(name.clone()).or_insert_with(|| {
-                Row::new(
-                    name,
-                    label.to_owned(),
-                    if nested { 0 } else { entry.size },
-                    nested || entry.is_dir,
-                )
-            });
+            entries
+                .entry(name.clone())
+                .and_modify(|row: &mut Row| {
+                    if !nested {
+                        row.modified = entry.modified_unix_seconds;
+                    }
+                })
+                .or_insert_with(|| {
+                    Row::new(
+                        name,
+                        label.to_owned(),
+                        if nested { 0 } else { entry.size },
+                        nested || entry.is_dir,
+                        if nested {
+                            None
+                        } else {
+                            entry.modified_unix_seconds
+                        },
+                    )
+                });
         }
         self.rows = entries.into_values().collect();
         let sort = self.sort;
         let ascending = self.ascending;
         self.rows.sort_by(|first, second| {
             let folders_first = second.directory.cmp(&first.directory);
+            let known_first = if sort == Sort::Modified {
+                second.modified.is_some().cmp(&first.modified.is_some())
+            } else {
+                Ordering::Equal
+            };
             let comparison = match sort {
                 Sort::Name => first.sort_name.cmp(&second.sort_name),
                 Sort::Size => first.size.cmp(&second.size),
                 Sort::Kind => first.kind.cmp(&second.kind),
+                Sort::Modified => first.modified.cmp(&second.modified),
             };
             folders_first
+                .then(known_first)
                 .then(if ascending {
                     comparison
                 } else {
@@ -261,11 +285,19 @@ impl Browser {
     fn show_breadcrumbs(&mut self, ui: &mut egui::Ui, width: f32) {
         let mut navigate = None;
         ui.allocate_ui_with_layout(
-            vec2(width, 27.0),
+            vec2(width, LOCATION_HEIGHT),
             egui::Layout::left_to_right(egui::Align::Center),
             |ui| {
                 ui.set_width(width);
                 if self.folder.is_empty() {
+                    let (_, rect) = ui.allocate_space(vec2(17.0, LOCATION_HEIGHT));
+                    paint(
+                        ui.painter(),
+                        Rect::from_center_size(rect.center(), vec2(15.0, 15.0)),
+                        Icon::Archive,
+                        ui.visuals().weak_text_color(),
+                        ui.visuals().selection.stroke.color,
+                    );
                     ui.strong("Archive root");
                     return;
                 }
@@ -273,7 +305,7 @@ impl Browser {
                     .folder
                     .rsplit_once('/')
                     .unwrap_or(("", self.folder.as_str()));
-                let up = ui.add_sized([25.0, 25.0], egui::Button::new(""));
+                let up = ui.add_sized([LOCATION_HEIGHT; 2], egui::Button::new(""));
                 up.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, "Parent folder"));
                 let tone = ui.style().interact(&up).fg_stroke.color;
                 paint(
@@ -333,10 +365,12 @@ impl Browser {
             .size()
             .x;
         let width = (ui.available_width() - count_width - ui.spacing().item_spacing.x).max(0.0);
-        let search = wiz_ui::text_edit(ui, &mut self.query)
+        let search = egui::TextEdit::singleline(&mut self.query)
             .hint_text("Filter by name")
+            .font(egui::TextStyle::Small)
+            .margin(egui::Margin::symmetric(7, 3))
             .desired_width(width);
-        if ui.add_sized([width, 25.0], search).changed() {
+        if ui.add_sized([width, LOCATION_HEIGHT], search).changed() {
             self.reset_scroll = true;
             self.rebuild();
         }
@@ -347,11 +381,14 @@ impl Browser {
         );
     }
 
-    pub(crate) fn show(&mut self, ui: &mut egui::Ui) -> Option<Action> {
+    fn show_location(&mut self, ui: &mut egui::Ui) {
+        ui.spacing_mut().interact_size.y = LOCATION_HEIGHT;
+        ui.spacing_mut().button_padding = vec2(6.0, 2.0);
+        ui.spacing_mut().item_spacing.y = 3.0;
         let width = ui.available_width();
-        if width >= 480.0 {
+        if width >= 405.0 {
             ui.horizontal(|ui| {
-                let filter_width = (width * 0.38).clamp(184.0, 310.0);
+                let filter_width = (width * 0.31).clamp(172.0, 270.0);
                 self.show_breadcrumbs(ui, width - filter_width - ui.spacing().item_spacing.x);
                 self.show_filter(ui);
             });
@@ -359,6 +396,10 @@ impl Browser {
             self.show_breadcrumbs(ui, width);
             ui.horizontal(|ui| self.show_filter(ui));
         }
+    }
+
+    pub(crate) fn show(&mut self, ui: &mut egui::Ui) -> Option<Action> {
+        ui.scope(|ui| self.show_location(ui));
         if !self.query.trim().is_empty() && !self.selected.is_empty() {
             let shown_selected = self
                 .rows
@@ -385,7 +426,7 @@ impl Browser {
             return None;
         }
 
-        ui.add_space(6.0);
+        ui.add_space(2.0);
         ui.scope(|ui| self.show_table(ui)).inner
     }
 
@@ -483,6 +524,7 @@ fn full_row(entry: &Entry) -> Row {
         entry.name.clone(),
         entry.size,
         entry.is_dir,
+        entry.modified_unix_seconds,
     )
 }
 
@@ -498,23 +540,34 @@ fn row_id(ui: &egui::Ui, name: &str) -> egui::Id {
     ui.id().with(("archive-member", name))
 }
 
-fn columns(rect: Rect) -> [Rect; 3] {
+struct Columns {
+    name: Rect,
+    kind: Rect,
+    size: Rect,
+    modified: Option<Rect>,
+}
+
+fn columns(rect: Rect) -> Columns {
     let width = rect.width();
-    let kind_width = (width * 0.18).clamp(54.0, 130.0).min(width * 0.3);
-    let size_width = (width * 0.15).clamp(76.0, 120.0).min(width * 0.4);
-    let size_left = rect.right() - size_width;
+    let modified =
+        (width >= 570.0).then(|| rect.with_min_x(rect.right() - (width * 0.2).clamp(132.0, 176.0)));
+    let size_right = modified.map_or(rect.right(), |cell| cell.left());
+    let size_width = (width * 0.14).clamp(74.0, 108.0).min(width * 0.4);
+    let kind_width = (width * 0.15).clamp(52.0, 120.0).min(width * 0.3);
+    let size_left = size_right - size_width;
     let kind_left = size_left - kind_width;
-    [
-        rect.with_max_x(kind_left),
-        rect.with_min_x(kind_left).with_max_x(size_left),
-        rect.with_min_x(size_left),
-    ]
+    Columns {
+        name: rect.with_max_x(kind_left),
+        kind: rect.with_min_x(kind_left).with_max_x(size_left),
+        size: rect.with_min_x(size_left).with_max_x(size_right),
+        modified,
+    }
 }
 
 fn draw_header(ui: &mut egui::Ui, width: f32, sort: Sort, ascending: bool) -> Option<Sort> {
     let (_, rect) = ui.allocate_space(vec2(width, HEADER_HEIGHT));
     let visuals = ui.visuals();
-    let line = Stroke::new(1.0, visuals.widgets.noninteractive.bg_stroke.color);
+    let line = Stroke::new(1.0_f32, visuals.widgets.noninteractive.bg_stroke.color);
     let emphasis = visuals.text_color();
     let muted = visuals.weak_text_color();
     ui.painter()
@@ -522,12 +575,19 @@ fn draw_header(ui: &mut egui::Ui, width: f32, sort: Sort, ascending: bool) -> Op
     ui.painter().hline(rect.x_range(), rect.bottom(), line);
 
     let mut changed = None;
-    for (column, field, title) in [
-        (0, Sort::Name, "Name"),
-        (1, Sort::Kind, "Type"),
-        (2, Sort::Size, "Size"),
+    let cells = columns(rect);
+    for (cell, field, title, hint) in [
+        (Some(cells.name), Sort::Name, "Name", "Sort by name"),
+        (Some(cells.kind), Sort::Kind, "Type", "Sort by type"),
+        (Some(cells.size), Sort::Size, "Size", "Sort by size"),
+        (
+            cells.modified,
+            Sort::Modified,
+            "Modified",
+            "Sort by modification time (UTC)",
+        ),
     ] {
-        let cell = columns(rect)[column];
+        let Some(cell) = cell else { continue };
         let active = field == sort;
         let right = field == Sort::Size;
         let response = ui.interact(
@@ -543,7 +603,15 @@ fn draw_header(ui: &mut egui::Ui, width: f32, sort: Sort, ascending: bool) -> Op
         } else {
             format!("{title}  {direction}")
         };
-        response.widget_info(|| WidgetInfo::selected(WidgetType::Button, true, active, &caption));
+        response.widget_info(|| {
+            let label = if active {
+                let order = if ascending { "ascending" } else { "descending" };
+                format!("{hint}, {order}")
+            } else {
+                hint.to_owned()
+            };
+            WidgetInfo::selected(WidgetType::Button, true, active, label)
+        });
         if response.hovered() {
             ui.painter()
                 .rect_filled(cell.shrink(1.0), 3.0, visuals.widgets.hovered.weak_bg_fill);
@@ -559,14 +627,14 @@ fn draw_header(ui: &mut egui::Ui, width: f32, sort: Sort, ascending: bool) -> Op
             if active { emphasis } else { muted },
             right,
         );
-        if column > 0 {
+        if field != Sort::Name {
             ui.painter()
                 .vline(cell.left(), cell.top() + 6.0..=cell.bottom() - 6.0, line);
         }
         if response.clicked() {
             changed = Some(field);
         }
-        response.on_hover_text(format!("Sort by {}", title.to_lowercase()));
+        response.on_hover_text(hint);
     }
     changed
 }
@@ -575,7 +643,7 @@ fn focus_outline(ui: &egui::Ui, rect: Rect) {
     ui.painter().rect_stroke(
         rect.shrink(1.0),
         3.0,
-        Stroke::new(1.5, ui.visuals().selection.stroke.color),
+        Stroke::new(1.5_f32, ui.visuals().selection.stroke.color),
         StrokeKind::Inside,
     );
 }
@@ -612,8 +680,21 @@ fn draw_row(
 ) -> egui::Response {
     let (_, rect) = ui.allocate_space(vec2(width, ROW_HEIGHT));
     let response = ui.interact(rect, row_id(ui, &row.name), Sense::click());
+    let modified = row
+        .modified
+        .and_then(|seconds| OffsetDateTime::from_unix_timestamp(seconds).ok());
     response.widget_info(|| {
-        WidgetInfo::selected(WidgetType::SelectableLabel, true, selected, &row.label)
+        WidgetInfo::selected(
+            WidgetType::SelectableLabel,
+            true,
+            selected,
+            format!(
+                "{}. {}. {}",
+                row.label,
+                row.kind,
+                modified_description(modified)
+            ),
+        )
     });
     let visuals = ui.visuals();
     let painter = ui.painter();
@@ -622,7 +703,7 @@ fn draw_row(
         painter.vline(
             rect.left() + 2.0,
             rect.top() + 4.0..=rect.bottom() - 4.0,
-            Stroke::new(2.0, visuals.selection.stroke.color),
+            Stroke::new(2.0_f32, visuals.selection.stroke.color),
         );
     } else if response.hovered() {
         painter.rect_filled(rect, 3.0, visuals.widgets.hovered.weak_bg_fill);
@@ -632,7 +713,12 @@ fn draw_row(
     if response.has_focus() {
         focus_outline(ui, rect);
     }
-    let [name, kind, size] = columns(rect);
+    let Columns {
+        name,
+        kind,
+        size,
+        modified: date_cell,
+    } = columns(rect);
     let icon_color = if visuals.dark_mode {
         Color32::from_rgb(161, 174, 237)
     } else {
@@ -643,10 +729,10 @@ fn draw_row(
     } else {
         Color32::from_rgb(145, 92, 26)
     };
-    if name.width() > 25.0 {
+    if name.width() > 24.0 {
         paint(
             painter,
-            Rect::from_center_size(pos2(name.left() + 17.0, name.center().y), vec2(16.0, 16.0)),
+            Rect::from_center_size(pos2(name.left() + 15.0, name.center().y), vec2(15.0, 15.0)),
             row.icon(),
             if row.directory {
                 folder_color
@@ -658,10 +744,10 @@ fn draw_row(
     }
     paint_cell(
         ui,
-        name.with_min_x(name.left() + 33.0)
+        name.with_min_x(name.left() + 28.0)
             .with_max_x(name.right() - 8.0),
         row.label.clone(),
-        FontId::proportional(13.0),
+        FontId::proportional(12.5),
         visuals.text_color(),
         false,
     );
@@ -685,9 +771,44 @@ fn draw_row(
         visuals.weak_text_color(),
         true,
     );
+    if let Some(date_cell) = date_cell {
+        paint_cell(
+            ui,
+            date_cell.shrink2(vec2(10.0, 0.0)),
+            modified.map_or_else(|| "—".into(), display_timestamp),
+            FontId::monospace(11.5),
+            visuals.weak_text_color(),
+            false,
+        );
+    }
     response.on_hover_ui(|ui| {
         ui.add(egui::Label::new(&row.name).wrap());
+        ui.weak(modified_description(modified));
     })
+}
+
+fn display_timestamp(time: OffsetDateTime) -> String {
+    format!(
+        "{:04}-{:02}-{:02} {:02}:{:02}",
+        time.year(),
+        u8::from(time.month()),
+        time.day(),
+        time.hour(),
+        time.minute(),
+    )
+}
+
+fn modified_description(time: Option<OffsetDateTime>) -> String {
+    time.map_or_else(
+        || "Modification time unavailable".into(),
+        |time| {
+            format!(
+                "Modified {}:{:02} UTC",
+                display_timestamp(time),
+                time.second()
+            )
+        },
+    )
 }
 
 pub(crate) fn display_bytes(bytes: u64) -> String {
@@ -696,4 +817,181 @@ pub(crate) fn display_bytes(bytes: u64) -> String {
         || format!("{bytes} B"),
         |(scale, unit)| format!("{:.1} {unit}", bytes as f64 / *scale as f64),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::jobs::{self, Job, Output};
+    use std::{fs, time::Duration};
+    use zipwiz_model::Options;
+
+    fn label(output: &egui::FullOutput, text: &str) -> egui::Pos2 {
+        output
+            .shapes
+            .iter()
+            .find_map(|shape| match &shape.shape {
+                egui::Shape::Text(shape) if shape.galley.text() == text => {
+                    Some(shape.pos + shape.galley.size() * 0.5)
+                }
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("no visible label {text:?}"))
+    }
+
+    fn key(key: Key, modifiers: egui::Modifiers) -> egui::Event {
+        egui::Event::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers,
+        }
+    }
+
+    fn click(pos: egui::Pos2, modifiers: egui::Modifiers) -> Vec<egui::Event> {
+        [
+            egui::Event::PointerMoved(pos),
+            egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers,
+            },
+            egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers,
+            },
+        ]
+        .into()
+    }
+
+    #[test]
+    fn sorts_and_navigates_the_archive_table_at_both_widths() -> anyhow::Result<()> {
+        let temp = tempfile::tempdir()?;
+        let folder = temp.path().join("assets");
+        fs::create_dir(&folder)?;
+        fs::write(folder.join("détail.txt"), b"file in folder")?;
+        let mut sources = vec![folder];
+        for (name, data, modified) in [
+            ("alpha.csv", b"aaa".as_slice(), 4000),
+            ("notes.json", b"bb".as_slice(), 2000),
+            ("zeta.txt", b"c".as_slice(), 3000),
+        ] {
+            let path = temp.path().join(name);
+            fs::write(&path, data)?;
+            fs::OpenOptions::new()
+                .write(true)
+                .open(&path)?
+                .set_modified(std::time::UNIX_EPOCH + Duration::from_secs(modified))?;
+            sources.push(path);
+        }
+        let archive = temp.path().join("fixture.zwz");
+        let options = Options::default();
+        zipwiz_engine::create(&archive, &sources, &options)?;
+        let ctx = egui::Context::default();
+        let Output::Archive(loaded, _) =
+            jobs::start(Job::Open(archive, options), ctx.clone())?.recv()??
+        else {
+            panic!("expected an opened archive");
+        };
+        let mut browser = Browser::new(loaded);
+        let render = |browser: &mut Browser, width, time, modifiers, events| {
+            ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(width, 420.0))),
+                    time: Some(time),
+                    modifiers,
+                    events,
+                    ..Default::default()
+                },
+                |ui| {
+                    browser.show(ui);
+                },
+            )
+        };
+        let none = egui::Modifiers::NONE;
+        let wide = render(&mut browser, 800.0, 0.0, none, vec![]);
+        let wide = render(
+            &mut browser,
+            800.0,
+            1.0,
+            none,
+            click(label(&wide, "Size"), none),
+        );
+        assert_eq!(browser.rows[1].name, "zeta.txt");
+        render(
+            &mut browser,
+            800.0,
+            2.0,
+            none,
+            click(label(&wide, "Modified"), none),
+        );
+        assert_eq!(browser.rows[1].name, "notes.json");
+
+        let narrow = render(&mut browser, 320.0, 3.0, none, vec![]);
+        let narrow = render(
+            &mut browser,
+            320.0,
+            4.0,
+            none,
+            click(label(&narrow, "Type"), none),
+        );
+        assert_eq!(browser.rows[1].name, "alpha.csv");
+        render(
+            &mut browser,
+            320.0,
+            5.0,
+            none,
+            click(label(&narrow, "alpha.csv"), none),
+        );
+        render(&mut browser, 320.0, 5.5, none, vec![]);
+        render(
+            &mut browser,
+            320.0,
+            6.0,
+            none,
+            vec![key(Key::ArrowDown, none)],
+        );
+        assert_eq!(browser.selection(), ["notes.json"]);
+        let shift = egui::Modifiers::SHIFT;
+        render(
+            &mut browser,
+            320.0,
+            7.0,
+            shift,
+            click(label(&narrow, "zeta.txt"), shift),
+        );
+        assert_eq!(browser.selection(), ["notes.json", "zeta.txt"]);
+
+        let snapshot = render(&mut browser, 320.0, 8.0, none, vec![]);
+        let location = label(&snapshot, "assets");
+        render(&mut browser, 320.0, 9.0, none, click(location, none));
+        render(&mut browser, 320.0, 9.1, none, click(location, none));
+        assert_eq!(browser.folder, "assets");
+        assert!(browser.selection().is_empty());
+        // The folder contents are rebuilt after processing the double click.
+        let nested = render(&mut browser, 320.0, 9.2, none, vec![]);
+        label(&nested, "détail.txt");
+
+        render(
+            &mut browser,
+            320.0,
+            10.0,
+            none,
+            click(label(&nested, "Filter by name"), none),
+        );
+        render(
+            &mut browser,
+            320.0,
+            11.0,
+            none,
+            vec![egui::Event::Text("ZEta".into())],
+        );
+        assert_eq!(browser.rows.len(), 1);
+        assert_eq!(browser.rows[0].name, "zeta.txt");
+        Ok(())
+    }
 }

@@ -6,6 +6,7 @@ use crate::forms::{
 };
 use crate::icons::{self, Icon};
 use crate::jobs::{self, Job, Output};
+use crate::prefs::IconSize;
 use anyhow::Result;
 use eframe::egui::{self, Color32, Frame, Key, Margin, RichText, Stroke, Ui, vec2};
 use std::collections::VecDeque;
@@ -76,9 +77,21 @@ pub(crate) fn icon_button(
     enabled: bool,
     primary: bool,
 ) -> egui::Response {
-    const SLOT: &str = "zipwiz-command-icon";
+    sized_icon_button(ui, icon, label, tint, enabled, primary, IconSize::Small)
+}
+
+fn sized_icon_button(
+    ui: &mut Ui,
+    icon: Icon,
+    label: RichText,
+    tint: Color32,
+    enabled: bool,
+    primary: bool,
+    size: IconSize,
+) -> egui::Response {
+    let points = size.points();
     let content = (
-        egui::Atom::custom(egui::Id::new(SLOT), vec2(16.0, 16.0)),
+        egui::Atom::custom(egui::Id::new("zipwiz-command-icon"), vec2(points, points)),
         label,
     );
     let button = egui::Button::new(content).gap(6.0).truncate();
@@ -92,14 +105,8 @@ pub(crate) fn icon_button(
     ui.add_enabled_ui(enabled, |ui| {
         let layout = button.atom_ui(ui);
         for (_, rect) in layout.custom_rects() {
-            let color = ui.painter().opacity() * if ui.is_enabled() { 1.0 } else { 0.62 };
-            icons::paint(
-                ui.painter(),
-                rect,
-                icon,
-                tint.gamma_multiply(color),
-                tint.gamma_multiply(color),
-            );
+            let foreground = if primary { MINT } else { TEXT };
+            icons::paint(ui.painter(), rect, icon, foreground, tint);
         }
         layout.response
     })
@@ -163,6 +170,7 @@ pub(crate) struct Desktop {
     pending_archive: Option<PathBuf>,
     recent: VecDeque<PathBuf>,
     capabilities: Vec<Capability>,
+    icon_size: IconSize,
 }
 
 impl Desktop {
@@ -177,6 +185,7 @@ impl Desktop {
             pending_archive: None,
             recent: VecDeque::new(),
             capabilities: zipwiz_engine::capabilities(),
+            icon_size: IconSize::load(),
         };
         match launch {
             Launch::Open(path) => desktop.open(path, ctx),
@@ -384,13 +393,12 @@ impl Desktop {
         }
     }
 
-    fn toolbar(&mut self, ui: &mut Ui, narrow: bool) -> Option<Action> {
+    fn toolbar(&self, ui: &mut Ui, narrow: bool) -> Option<Action> {
         let mut selected = None;
         let available = self.dialog.is_none() && self.busy.is_none();
         let browser = self.browser.as_ref();
         let selection = browser.map_or(0, Browser::selection_count);
         let writable = browser.is_some_and(|browser| browser.loaded.edit_blocked.is_none());
-        let can_edit = writable && browser.and_then(Browser::single_file).is_some();
         let can_extract = browser.is_some_and(Browser::can_extract_view);
         let extract_hint = if selection == 0 {
             "Extract all files to a new folder • Ctrl/⌘ E"
@@ -398,7 +406,17 @@ impl Desktop {
             "Extract selected members to a new folder • Ctrl/⌘ E"
         };
         ui.horizontal_wrapped(|ui| {
-            let commands = [
+            ui.spacing_mut().interact_size.y = self.icon_size.points() + 10.0;
+            if narrow {
+                ui.spacing_mut().button_padding.x = 6.0;
+                ui.spacing_mut().item_spacing.x = 5.0;
+            } else {
+                mark(ui, Icon::Archive, 22.0, MINT, VIOLET);
+                ui.label(RichText::new("ZipWiz").size(20.0).strong());
+                ui.add_space(5.0);
+                ui.separator();
+            }
+            for (label, icon, tint, action, enabled, hint) in [
                 (
                     "Create",
                     Icon::Create,
@@ -439,16 +457,16 @@ impl Desktop {
                     browser.is_some(),
                     "Verify archive integrity • Ctrl/⌘ T",
                 ),
-            ];
-            for (label, icon, tint, action, enabled, hint) in commands {
+            ] {
                 let primary = matches!(action, Action::Create);
-                if icon_button(
+                if sized_icon_button(
                     ui,
                     icon,
                     RichText::new(label).strong(),
                     tint,
                     available && enabled,
                     primary,
+                    self.icon_size,
                 )
                 .on_hover_text(hint)
                 .clicked()
@@ -456,130 +474,170 @@ impl Desktop {
                     selected = Some(action);
                 }
             }
-            let menu = icon_button(
-                ui,
-                Icon::ChevronDown,
-                RichText::new("Manage"),
-                VIOLET,
-                available,
-                false,
-            )
-            .on_hover_text("Rename, edit, delete or open with a password");
-            egui::Popup::menu(&menu).show(|ui| {
-                ui.set_min_width(182.0);
-                ui.label(nav_label("Selected members"));
-                let actions = [
-                    (
-                        "Rename…",
-                        Icon::Rename,
-                        VIOLET,
-                        Action::Rename,
-                        writable && selection == 1,
-                    ),
-                    ("Edit…", Icon::Edit, VIOLET, Action::Edit, can_edit),
-                    (
-                        "Delete…",
-                        Icon::Delete,
-                        ERROR,
-                        Action::Delete,
-                        writable && selection != 0,
-                    ),
-                ];
-                for (title, icon, tint, action, enabled) in actions {
-                    if icon_button(ui, icon, RichText::new(title), tint, enabled, false).clicked() {
-                        selected = Some(action);
-                        ui.close();
-                    }
-                }
-                ui.separator();
-                if icon_button(
-                    ui,
-                    Icon::Lock,
-                    RichText::new("Password…"),
-                    OCHRE,
-                    available,
-                    false,
-                )
-                .clicked()
-                {
-                    selected = Some(Action::Password);
-                    ui.close();
-                }
-            });
-            if !narrow
-                && icon_button(
-                    ui,
-                    Icon::Lock,
-                    RichText::new("Password"),
-                    OCHRE,
-                    available,
-                    false,
-                )
-                .on_hover_text("Open a protected archive with a password")
-                .clicked()
-            {
-                selected = Some(Action::Password);
-            }
         });
         selected
     }
 
     fn navigation(&mut self, ui: &mut Ui, ctx: &egui::Context, narrow: bool) {
-        let enabled = self.dialog.is_none() && self.busy.is_none();
+        let available = self.dialog.is_none() && self.busy.is_none();
         let mut open_recent = None;
-        ui.add_enabled_ui(enabled, |ui| {
-            if narrow {
-                ui.horizontal_wrapped(|ui| self.pages(ui));
-            } else {
-                ui.label(nav_label("Workspace"));
-                ui.add_space(3.0);
-                self.pages(ui);
-                if !self.recent.is_empty() {
-                    ui.add_space(15.0);
-                    ui.separator();
-                    ui.add_space(6.0);
-                    ui.label(nav_label("Recent archives"));
-                }
-                for path in &self.recent {
-                    let name = path
-                        .file_name()
-                        .unwrap_or(path.as_os_str())
-                        .to_string_lossy();
-                    if icon_button(
-                        ui,
-                        Icon::Archive,
-                        RichText::new(name.as_ref()).small(),
-                        MUTED,
-                        true,
-                        false,
-                    )
-                    .on_hover_text(path.display().to_string())
-                    .clicked()
-                    {
-                        open_recent = Some(path.clone());
+        let mut action = None;
+        let mut icon_size = self.icon_size;
+        ui.add_enabled_ui(available, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                for (page, icon, title, tint) in [
+                    (Page::Contents, Icon::Archive, "Archive", VIOLET),
+                    (
+                        Page::Recovery,
+                        Icon::Recovery,
+                        if narrow {
+                            "Recovery"
+                        } else {
+                            "Volumes & recovery"
+                        },
+                        OCHRE,
+                    ),
+                ] {
+                    let selected = self.page == page;
+                    let label = if selected {
+                        RichText::new(title).color(tint).strong()
+                    } else {
+                        RichText::new(title)
+                    };
+                    if icon_button(ui, icon, label, tint, true, selected).clicked() {
+                        self.page = page;
                     }
                 }
-            }
+                let recent = icon_button(
+                    ui,
+                    Icon::ChevronDown,
+                    RichText::new("Recent"),
+                    MUTED,
+                    !self.recent.is_empty(),
+                    false,
+                )
+                .on_hover_text("Recently opened archives");
+                egui::Popup::menu(&recent).show(|ui| {
+                    ui.set_min_width(170.0);
+                    for path in &self.recent {
+                        let name = path
+                            .file_name()
+                            .unwrap_or(path.as_os_str())
+                            .to_string_lossy();
+                        if icon_button(
+                            ui,
+                            Icon::Archive,
+                            RichText::new(name.as_ref()),
+                            MUTED,
+                            true,
+                            false,
+                        )
+                        .on_hover_text(path.display().to_string())
+                        .clicked()
+                        {
+                            open_recent = Some(path.clone());
+                            ui.close();
+                        }
+                    }
+                });
+                ui.separator();
+                action = self.manage_menu(ui);
+                let view = icon_button(
+                    ui,
+                    Icon::ChevronDown,
+                    RichText::new("View"),
+                    VIOLET,
+                    true,
+                    false,
+                )
+                .on_hover_text("Change toolbar icon size");
+                egui::Popup::menu(&view).show(|ui| {
+                    ui.set_min_width(145.0);
+                    ui.label(nav_label("Toolbar icon size"));
+                    for size in IconSize::ALL {
+                        if ui.radio_value(&mut icon_size, size, size.label()).clicked() {
+                            ui.close();
+                        }
+                    }
+                });
+            });
         });
+        if icon_size != self.icon_size {
+            self.set_icon_size(icon_size);
+        }
         if let Some(path) = open_recent {
             self.open(path, ctx);
         }
+        if let Some(action) = action {
+            self.handle(action, ctx);
+        }
     }
 
-    fn pages(&mut self, ui: &mut Ui) {
-        for (page, icon, title, tint) in [
-            (Page::Contents, Icon::Archive, "Archive browser", VIOLET),
-            (Page::Recovery, Icon::Recovery, "Volumes & recovery", OCHRE),
-        ] {
-            let label = if self.page == page {
-                RichText::new(title).color(tint).strong()
-            } else {
-                RichText::new(title)
-            };
-            if icon_button(ui, icon, label, tint, true, self.page == page).clicked() {
-                self.page = page;
-            }
+    fn set_icon_size(&mut self, icon_size: IconSize) {
+        self.icon_size = icon_size;
+        if let Err(error) = icon_size.save() {
+            self.notice = Some(Notice::Error(format!(
+                "Could not save toolbar icon size. {error}"
+            )));
         }
+    }
+
+    fn manage_menu(&self, ui: &mut Ui) -> Option<Action> {
+        let browser = self.browser.as_ref();
+        let selection = browser.map_or(0, Browser::selection_count);
+        let writable = browser.is_some_and(|browser| browser.loaded.edit_blocked.is_none());
+        let can_edit = writable && browser.and_then(Browser::single_file).is_some();
+        let mut selected = None;
+        let menu = icon_button(
+            ui,
+            Icon::ChevronDown,
+            RichText::new("Manage"),
+            VIOLET,
+            true,
+            false,
+        )
+        .on_hover_text("Rename, edit, delete or open with a password");
+        egui::Popup::menu(&menu).show(|ui| {
+            ui.set_min_width(182.0);
+            ui.label(nav_label("Selected members"));
+            for (title, icon, tint, action, enabled) in [
+                (
+                    "Rename…",
+                    Icon::Rename,
+                    VIOLET,
+                    Action::Rename,
+                    writable && selection == 1,
+                ),
+                ("Edit…", Icon::Edit, VIOLET, Action::Edit, can_edit),
+                (
+                    "Delete…",
+                    Icon::Delete,
+                    ERROR,
+                    Action::Delete,
+                    writable && selection != 0,
+                ),
+            ] {
+                if icon_button(ui, icon, RichText::new(title), tint, enabled, false).clicked() {
+                    selected = Some(action);
+                    ui.close();
+                }
+            }
+            ui.separator();
+            if icon_button(
+                ui,
+                Icon::Lock,
+                RichText::new("Password…"),
+                OCHRE,
+                true,
+                false,
+            )
+            .clicked()
+            {
+                selected = Some(Action::Password);
+                ui.close();
+            }
+        });
+        selected
     }
 
     fn contents(&mut self, ui: &mut Ui, ctx: &egui::Context) {
@@ -590,16 +648,14 @@ impl Desktop {
                 .file_name()
                 .unwrap_or(browser.loaded.archive.as_os_str())
                 .to_string_lossy();
-            ui.horizontal(|ui| {
-                mark(ui, Icon::Archive, 24.0, VIOLET, MINT);
-                ui.add(
-                    egui::Label::new(RichText::new(name.as_ref()).size(24.0).strong()).truncate(),
-                )
-                .on_hover_text(browser.loaded.archive.display().to_string());
-            });
             let (files, bytes) = browser.totals();
             let selection = browser.selection_count();
             ui.horizontal_wrapped(|ui| {
+                mark(ui, Icon::Archive, 18.0, VIOLET, MINT);
+                ui.add(
+                    egui::Label::new(RichText::new(name.as_ref()).size(17.0).strong()).truncate(),
+                )
+                .on_hover_text(browser.loaded.archive.display().to_string());
                 ui.label(
                     RichText::new(format!(
                         "{files} files  ·  {} unpacked",
@@ -624,7 +680,7 @@ impl Desktop {
                     ui.label(RichText::new("Password supplied").small().color(OCHRE));
                 }
             });
-            ui.add_space(5.0);
+            ui.add_space(2.0);
             let result = ui
                 .add_enabled_ui(self.dialog.is_none() && self.busy.is_none(), |ui| {
                     browser.show(ui)
@@ -777,7 +833,7 @@ impl Desktop {
         let mut cancelled = false;
         let mut action = FormAction::None;
         let width = (ctx.content_rect().width() - 38.0).min(540.0);
-        let height = (ctx.content_rect().height() - 67.0).clamp(220.0, 615.0);
+        let height = (ctx.content_rect().height() - 104.0).clamp(220.0, 615.0);
         egui::Window::new(dialog.title())
             .id(egui::Id::new("zipwiz-dialog"))
             .anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0))
@@ -792,26 +848,30 @@ impl Desktop {
                     .show(ui, |ui| {
                         ui.add_enabled_ui(enabled, |ui| {
                             action = dialog.show(ui, &self.capabilities, enabled);
-                            ui.add_space(5.0);
-                            if ui.button("Cancel").clicked() {
-                                cancelled = true;
-                            }
                         });
-                        if !enabled && let Some(busy) = &self.busy {
-                            ui.add_space(8.0);
-                            ui.horizontal(|ui| {
-                                ui.spinner();
-                                ui.label(busy.label);
-                            });
-                        }
                     });
+                ui.separator();
+                ui.horizontal_wrapped(|ui| {
+                    ui.add_enabled_ui(enabled, |ui| {
+                        if let Dialog::Create(form) = &mut dialog {
+                            let submission = form.show_actions(ui, enabled);
+                            if !matches!(submission, FormAction::None) {
+                                action = submission;
+                            }
+                        }
+                        cancelled = ui.button("Cancel").clicked();
+                    });
+                    if let Some(busy) = &self.busy {
+                        ui.spinner();
+                        ui.label(busy.label);
+                    }
+                });
             });
-        if cancelled || (enabled && ctx.input(|input| input.key_pressed(Key::Escape))) {
-            open = false;
+        if enabled && (!open || cancelled || ctx.input(|input| input.key_pressed(Key::Escape))) {
+            return;
         }
         match action {
-            FormAction::None if open || !enabled => self.dialog = Some(dialog),
-            FormAction::None => {}
+            FormAction::None => self.dialog = Some(dialog),
             FormAction::Replace(next) => self.dialog = Some(next),
             FormAction::KeepAndRun(job) => {
                 self.dialog = Some(dialog);
@@ -927,31 +987,26 @@ impl eframe::App for Desktop {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
         }
 
-        let narrow = ui.available_width() < 735.0;
+        let narrow = ui.available_width() < 660.0;
         egui::Panel::top("zipwiz_toolbar")
             .frame(
                 Frame::new()
                     .fill(PANEL)
                     .stroke(Stroke::new(1.0_f32, LINE))
-                    .inner_margin(Margin::symmetric(11, 6)),
+                    .inner_margin(Margin::symmetric(10, 6)),
             )
             .show_inside(ui, |ui| {
-                if narrow {
-                    if let Some(action) = self.toolbar(ui, true) {
-                        self.handle(action, &ctx);
-                    }
-                } else {
-                    ui.horizontal(|ui| {
-                        mark(ui, Icon::Archive, 21.0, MINT, VIOLET);
-                        ui.label(RichText::new("ZipWiz").size(20.0).strong());
-                        ui.add_space(4.0);
-                        ui.separator();
-                        if let Some(action) = self.toolbar(ui, false) {
-                            self.handle(action, &ctx);
-                        }
-                    });
+                if let Some(action) = self.toolbar(ui, narrow) {
+                    self.handle(action, &ctx);
                 }
             });
+        egui::Panel::top("zipwiz_workspace")
+            .frame(
+                Frame::new()
+                    .fill(PANEL)
+                    .inner_margin(Margin::symmetric(10, 4)),
+            )
+            .show_inside(ui, |ui| self.navigation(ui, &ctx, narrow));
         egui::Panel::bottom("zipwiz_status")
             .frame(
                 Frame::new()
@@ -960,33 +1015,15 @@ impl eframe::App for Desktop {
                     .inner_margin(Margin::symmetric(12, 4)),
             )
             .show_inside(ui, |ui| self.footer(ui));
-        if !narrow {
-            egui::Panel::left("zipwiz_navigation")
-                .resizable(false)
-                .default_size(166.0)
-                .frame(
-                    Frame::new()
-                        .fill(PANEL)
-                        .stroke(Stroke::new(1.0_f32, LINE))
-                        .inner_margin(Margin::symmetric(9, 10)),
-                )
-                .show_inside(ui, |ui| self.navigation(ui, &ctx, false));
-        }
         egui::CentralPanel::default()
             .frame(
                 Frame::new()
                     .fill(INK)
-                    .inner_margin(Margin::symmetric(11, 9)),
+                    .inner_margin(Margin::symmetric(10, 6)),
             )
-            .show_inside(ui, |ui| {
-                if narrow {
-                    self.navigation(ui, &ctx, true);
-                    ui.separator();
-                }
-                match self.page {
-                    Page::Contents => self.contents(ui, &ctx),
-                    Page::Recovery => self.recovery(ui),
-                }
+            .show_inside(ui, |ui| match self.page {
+                Page::Contents => self.contents(ui, &ctx),
+                Page::Recovery => self.recovery(ui),
             });
         self.show_dialog(&ctx);
         if self.busy.is_some() {

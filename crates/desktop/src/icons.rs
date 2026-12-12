@@ -17,13 +17,9 @@ pub(crate) enum Icon {
     Up,
     Folder,
     Archive,
-    Search,
-    Close,
     Lock,
     Check,
-    Chevron,
     ChevronDown,
-    Help,
     File,
     Text,
     Image,
@@ -33,8 +29,8 @@ pub(crate) enum Icon {
     Table,
 }
 
-/// Center a vector symbol in a 16–20 point icon slot. The widget supplies
-/// its own accessible label, foreground and accent, including disabled colors.
+/// Fit a vector symbol to the icon slot, from a 14-point row to a 32-point toolbar.
+/// The widget supplies its accessible label and foreground and accent colors.
 pub(crate) fn paint(
     painter: &Painter,
     rect: Rect,
@@ -45,15 +41,16 @@ pub(crate) fn paint(
     if !rect.is_finite() || !rect.is_positive() {
         return;
     }
-    let side = rect.width().min(rect.height()).min(20.0);
+    let side = rect.width().min(rect.height());
     let unit = side / 20.0;
+    let stroke_width = (1.55 * unit).min(2.2);
     let canvas = Canvas {
         painter,
         origin: (rect.center() - vec2(side, side) * 0.5)
             .round_to_pixels(painter.pixels_per_point()),
         unit,
-        ink: Stroke::new(1.55 * unit, foreground),
-        accent: Stroke::new(1.55 * unit, accent),
+        ink: Stroke::new(stroke_width, foreground),
+        accent: Stroke::new(stroke_width, accent),
         tint: accent.gamma_multiply(0.20),
     };
 
@@ -194,16 +191,6 @@ pub(crate) fn paint(
                 canvas.accent,
             );
         }
-        Icon::Search => {
-            canvas
-                .painter
-                .circle_stroke(canvas.point((8.4, 8.5)), 4.5 * canvas.unit, canvas.ink);
-            canvas.detail(&[(11.8, 12.0), (16.3, 16.5)]);
-        }
-        Icon::Close => {
-            canvas.outline(&[(5.5, 5.5), (14.5, 14.5)]);
-            canvas.detail(&[(14.5, 5.5), (5.5, 14.5)]);
-        }
         Icon::Lock => {
             canvas.outline(&[
                 (6.5, 9.0),
@@ -231,25 +218,7 @@ pub(crate) fn paint(
                 .circle_stroke(canvas.point((10.0, 10.0)), 6.3 * canvas.unit, canvas.ink);
             canvas.check();
         }
-        Icon::Chevron => canvas.outline(&[(7.6, 5.7), (12.1, 10.0), (7.6, 14.3)]),
         Icon::ChevronDown => canvas.outline(&[(5.7, 7.6), (10.0, 12.1), (14.3, 7.6)]),
-        Icon::Help => {
-            canvas
-                .painter
-                .circle_stroke(canvas.point((10.0, 10.0)), 6.7 * canvas.unit, canvas.ink);
-            canvas.detail(&[
-                (7.6, 7.4),
-                (8.2, 6.2),
-                (9.9, 5.8),
-                (11.5, 6.1),
-                (12.3, 7.2),
-                (12.2, 8.3),
-                (11.3, 9.2),
-                (10.1, 10.1),
-                (10.1, 11.1),
-            ]);
-            canvas.dot((10.1, 13.5), 0.85);
-        }
         Icon::File => canvas.document(),
         Icon::Text => {
             canvas.document();

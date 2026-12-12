@@ -108,8 +108,10 @@ fn choose_inputs(ui: &mut egui::Ui, inputs: &mut Vec<PathBuf>) -> bool {
     let mut remove = None;
     egui::ScrollArea::vertical()
         .id_salt("zipwiz-dialog-inputs")
-        .max_height(74.0)
+        .max_height(67.0)
         .show(ui, |ui| {
+            ui.spacing_mut().interact_size.y = 18.0;
+            ui.spacing_mut().item_spacing.y = 3.0;
             for (index, path) in inputs.iter().enumerate() {
                 ui.horizontal(|ui| {
                     if ui
@@ -243,37 +245,46 @@ impl CreateForm {
         ui.separator();
         self.effort_control(ui);
         self.estimate_summary(ui);
-        ui.separator();
-        ui.horizontal_wrapped(|ui| {
-            if icon_button(
-                ui,
-                Icon::Folder,
-                RichText::new("Choose output…"),
-                VIOLET,
-                true,
-                false,
-            )
-            .clicked()
-            {
-                let name = self
-                    .inputs
-                    .first()
-                    .map_or_else(|| "archive".into(), |path| archive_name(path));
-                self.output = rfd::FileDialog::new()
-                    .set_title("Create archive")
-                    .set_file_name(format!("{name}.{}", self.format))
-                    .save_file()
-                    .map(|path| add_suffix(path, &self.format))
-                    .or(self.output.take());
-            }
-            if let Some(output) = self.output.as_deref() {
-                ui.add(
-                    egui::Label::new(RichText::new(file_name(output)).small().color(MUTED))
-                        .truncate(),
+        if let Some(output) = self.output.as_deref() {
+            ui.add(
+                egui::Label::new(
+                    RichText::new(format!("Output: {}", file_name(output)))
+                        .small()
+                        .color(MUTED),
                 )
-                .on_hover_text(output.display().to_string());
-            }
-        });
+                .truncate(),
+            )
+            .on_hover_text(output.display().to_string());
+        }
+        if can_start && self.format == "zwz" && !self.inputs.is_empty() && self.needs_estimate {
+            self.needs_estimate = false;
+            return FormAction::KeepAndRun(Job::Estimate(self.inputs.clone(), self.options()));
+        }
+        FormAction::None
+    }
+
+    pub(crate) fn show_actions(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        if icon_button(
+            ui,
+            Icon::Folder,
+            RichText::new("Choose output…"),
+            VIOLET,
+            can_start,
+            false,
+        )
+        .clicked()
+        {
+            let name = self
+                .inputs
+                .first()
+                .map_or_else(|| "archive".into(), |path| archive_name(path));
+            self.output = rfd::FileDialog::new()
+                .set_title("Create archive")
+                .set_file_name(format!("{name}.{}", self.format))
+                .save_file()
+                .map(|path| add_suffix(path, &self.format))
+                .or(self.output.take());
+        }
         if icon_button(
             ui,
             Icon::Create,
@@ -290,10 +301,6 @@ impl CreateForm {
                 self.inputs.clone(),
                 self.options(),
             ));
-        }
-        if can_start && self.format == "zwz" && !self.inputs.is_empty() && self.needs_estimate {
-            self.needs_estimate = false;
-            return FormAction::KeepAndRun(Job::Estimate(self.inputs.clone(), self.options()));
         }
         FormAction::None
     }

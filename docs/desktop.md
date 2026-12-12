@@ -1,6 +1,6 @@
 # ZipWiz desktop
 
-ZipWiz opens archives in a native desktop window on Windows, macOS and Linux. The toolbar puts Create, Open, Extract, Add and Test next to the file list. Manage contains Rename, Edit, Delete and Password. The workspace navigation switches between the archive browser and Volumes & recovery. On narrow windows, these links move above the file list.
+ZipWiz opens archives in a native desktop window on Windows, macOS and Linux. The toolbar puts Create, Open, Extract, Add and Test next to the file list. Manage contains Rename, Edit, Delete and Password. The workspace strip switches between the archive browser and Volumes & recovery. Choose **View → Toolbar icon size** for Small, Medium or Large. Medium is the default, and ZipWiz remembers your choice between launches.
 
 ## Open, browse and verify
 

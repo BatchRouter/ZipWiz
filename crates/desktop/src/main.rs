@@ -5,6 +5,7 @@ mod browse;
 mod forms;
 mod icons;
 mod jobs;
+mod prefs;
 
 use eframe::egui;
 use std::ffi::OsString;

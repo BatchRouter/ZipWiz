@@ -211,6 +211,35 @@ fn real_age_passphrase_authenticates_the_payload_and_rejects_wrong_password() {
 }
 
 #[test]
+fn excessive_scrypt_work_reports_the_zipwiz_limit() {
+    let root = tempdir().unwrap();
+    let archive = root.path().join("over-limit.zwz");
+    let declared_factor = SCRYPT_MAX_LOG_N + 1;
+    // The limit is checked before authentication. Zero-filled fields make a complete header.
+    let header = format!(
+        "age-encryption.org/v1\n-> scrypt {} {declared_factor}\n{}\n--- {}\n",
+        "A".repeat(22),
+        "A".repeat(43),
+        "A".repeat(43),
+    );
+    let mut bytes = MAGIC.to_vec();
+    bytes.push(AGE_PASSPHRASE);
+    bytes.extend_from_slice(header.as_bytes());
+    bytes.extend_from_slice(&[0; 16]);
+    fs::write(&archive, bytes).unwrap();
+    let options = Options {
+        password: Some("example test passphrase".into()),
+        ..Options::default()
+    };
+    assert_eq!(
+        test(&archive, &options).unwrap_err().to_string(),
+        format!(
+            "archive requires scrypt work factor {declared_factor}, above the ZipWiz limit of {SCRYPT_MAX_LOG_N}"
+        ),
+    );
+}
+
+#[test]
 fn path_traversal_and_conflicts_are_rejected_on_write_and_read() {
     let root = tempdir().unwrap();
     let options = Options::default();

@@ -4,7 +4,7 @@ mod attributes;
 mod numeric;
 mod tree;
 
-use age::{Decryptor, Encryptor, Identity, Recipient, scrypt, secrecy::SecretString};
+use age::{DecryptError, Decryptor, Encryptor, Identity, Recipient, scrypt, secrecy::SecretString};
 use anyhow::{Context, Result, bail, ensure};
 use liblzma::stream::{Check, Filters, LzmaOptions, PRESET_EXTREME, Stream};
 use std::cell::Cell;
@@ -354,9 +354,14 @@ fn read_archive(archive: &Path, options: &Options) -> Result<tree::Tree> {
     remaining.set(None);
     let mut identity = scrypt::Identity::new(SecretString::from(password.to_owned()));
     identity.set_max_work_factor(SCRYPT_MAX_LOG_N);
-    let plaintext = decryptor
-        .decrypt(std::iter::once(&identity as &dyn Identity))
-        .context("could not open encrypted archive with the supplied password")?;
+    let plaintext = match decryptor.decrypt(std::iter::once(&identity as &dyn Identity)) {
+        Err(DecryptError::ExcessiveWork { required, .. }) => {
+            bail!(
+                "archive requires scrypt work factor {required}, above the ZipWiz limit of {SCRYPT_MAX_LOG_N}"
+            );
+        }
+        result => result.context("could not open encrypted archive with the supplied password")?,
+    };
     read_body(plaintext).context("validating encrypted archive")
 }
 

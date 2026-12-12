@@ -4,15 +4,124 @@ use crate::forms::{
     self, ChangeForm, CreateForm, Dialog, DropForm, EditForm, ExtractForm, FormAction, OpenForm,
     RecoveryForm, RecoveryMode, RenameForm,
 };
+use crate::icons::{self, Icon};
 use crate::jobs::{self, Job, Output};
 use anyhow::Result;
-use eframe::egui::{self, Frame, Key, Margin, RichText, Stroke, Ui, vec2};
+use eframe::egui::{self, Color32, Frame, Key, Margin, RichText, Stroke, Ui, vec2};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
-use wiz_ui::{ACCENT, BG, LINE, MUTED, PANEL, SURFACE};
 use zipwiz_model::{Capability, Options};
+
+pub(crate) const INK: Color32 = Color32::from_rgb(15, 20, 33);
+pub(crate) const PANEL: Color32 = Color32::from_rgb(21, 28, 46);
+pub(crate) const SURFACE: Color32 = Color32::from_rgb(28, 37, 58);
+pub(crate) const LINE: Color32 = Color32::from_rgb(46, 60, 85);
+pub(crate) const TEXT: Color32 = Color32::from_rgb(238, 242, 255);
+pub(crate) const MUTED: Color32 = Color32::from_rgb(166, 181, 208);
+pub(crate) const MINT: Color32 = Color32::from_rgb(125, 232, 199);
+pub(crate) const VIOLET: Color32 = Color32::from_rgb(197, 182, 255);
+pub(crate) const OCHRE: Color32 = Color32::from_rgb(240, 197, 125);
+pub(crate) const ERROR: Color32 = Color32::from_rgb(255, 164, 169);
+
+fn configure(ctx: &egui::Context) {
+    wiz_ui::configure(ctx);
+    ctx.global_style_mut(|style| {
+        let visuals = &mut style.visuals;
+        visuals.panel_fill = INK;
+        visuals.window_fill = PANEL;
+        visuals.window_stroke = Stroke::new(1.0_f32, LINE);
+        visuals.extreme_bg_color = INK;
+        visuals.faint_bg_color = SURFACE;
+        visuals.override_text_color = None;
+        visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, TEXT);
+        visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, LINE);
+        visuals.selection.bg_fill = Color32::from_rgb(31, 63, 72);
+        visuals.selection.stroke = Stroke::new(1.0_f32, MINT);
+        visuals.hyperlink_color = VIOLET;
+        visuals.warn_fg_color = OCHRE;
+        visuals.error_fg_color = ERROR;
+        for (widget, fill, border) in [
+            (&mut visuals.widgets.inactive, SURFACE, LINE),
+            (
+                &mut visuals.widgets.hovered,
+                Color32::from_rgb(39, 51, 79),
+                VIOLET,
+            ),
+            (
+                &mut visuals.widgets.active,
+                Color32::from_rgb(35, 64, 76),
+                MINT,
+            ),
+            (&mut visuals.widgets.open, SURFACE, VIOLET),
+        ] {
+            widget.bg_fill = fill;
+            widget.weak_bg_fill = fill;
+            widget.bg_stroke = Stroke::new(1.0_f32, border);
+            widget.fg_stroke = Stroke::new(1.0_f32, TEXT);
+            widget.corner_radius = egui::CornerRadius::same(6);
+        }
+        style.spacing.item_spacing = vec2(7.0, 5.0);
+        style.spacing.button_padding = vec2(9.0, 4.0);
+        style.spacing.interact_size.y = 28.0;
+    });
+}
+
+pub(crate) fn icon_button(
+    ui: &mut Ui,
+    icon: Icon,
+    label: RichText,
+    tint: Color32,
+    enabled: bool,
+    primary: bool,
+) -> egui::Response {
+    const SLOT: &str = "zipwiz-command-icon";
+    let content = (
+        egui::Atom::custom(egui::Id::new(SLOT), vec2(16.0, 16.0)),
+        label,
+    );
+    let button = egui::Button::new(content).gap(6.0).truncate();
+    let button = if primary && enabled {
+        button
+            .fill(Color32::from_rgb(32, 63, 66))
+            .stroke(Stroke::new(1.0_f32, MINT.gamma_multiply(0.65)))
+    } else {
+        button
+    };
+    ui.add_enabled_ui(enabled, |ui| {
+        let layout = button.atom_ui(ui);
+        for (_, rect) in layout.custom_rects() {
+            let color = ui.painter().opacity() * if ui.is_enabled() { 1.0 } else { 0.62 };
+            icons::paint(
+                ui.painter(),
+                rect,
+                icon,
+                tint.gamma_multiply(color),
+                tint.gamma_multiply(color),
+            );
+        }
+        layout.response
+    })
+    .inner
+}
+
+fn mark(ui: &mut Ui, icon: Icon, size: f32, foreground: Color32, accent: Color32) {
+    let (rect, _) = ui.allocate_exact_size(vec2(size, size), egui::Sense::hover());
+    icons::paint(ui.painter(), rect, icon, foreground, accent);
+}
+
+fn nav_label(text: &'static str) -> RichText {
+    RichText::new(text).small().color(MUTED).strong()
+}
+
+fn section_card(fill: Color32) -> Frame {
+    Frame::new()
+        .fill(fill)
+        .stroke(Stroke::new(1.0_f32, LINE))
+        .corner_radius(8)
+        .inner_margin(Margin::same(12))
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Page {
@@ -58,7 +167,7 @@ pub(crate) struct Desktop {
 
 impl Desktop {
     pub(crate) fn new(ctx: &egui::Context, launch: Launch) -> Self {
-        wiz_ui::configure(ctx);
+        configure(ctx);
         let mut desktop = Self {
             browser: None,
             page: Page::Contents,
@@ -275,89 +384,144 @@ impl Desktop {
         }
     }
 
-    fn toolbar(&mut self, ui: &mut Ui) -> Option<Action> {
-        let mut result = None;
-        let editing = self.dialog.is_some() || self.busy.is_some();
-        let has_archive = self.browser.is_some();
-        let selection = self.browser.as_ref().map_or(0, Browser::selection_count);
-        let writable = self
-            .browser
-            .as_ref()
-            .is_some_and(|browser| browser.loaded.edit_blocked.is_none());
-        let can_edit = writable
-            && self
-                .browser
-                .as_ref()
-                .and_then(Browser::single_file)
-                .is_some();
-        let can_extract = self.browser.as_ref().is_some_and(Browser::can_extract_view);
+    fn toolbar(&mut self, ui: &mut Ui, narrow: bool) -> Option<Action> {
+        let mut selected = None;
+        let available = self.dialog.is_none() && self.busy.is_none();
+        let browser = self.browser.as_ref();
+        let selection = browser.map_or(0, Browser::selection_count);
+        let writable = browser.is_some_and(|browser| browser.loaded.edit_blocked.is_none());
+        let can_edit = writable && browser.and_then(Browser::single_file).is_some();
+        let can_extract = browser.is_some_and(Browser::can_extract_view);
+        let extract_hint = if selection == 0 {
+            "Extract all files to a new folder • Ctrl/⌘ E"
+        } else {
+            "Extract selected members to a new folder • Ctrl/⌘ E"
+        };
         ui.horizontal_wrapped(|ui| {
-            let tools = [
-                ("Open…", Action::Open, true, "Choose an archive • Ctrl/⌘ O"),
+            let commands = [
                 (
-                    "Create…",
+                    "Create",
+                    Icon::Create,
+                    MINT,
                     Action::Create,
                     true,
-                    "Create a new archive • Ctrl/⌘ N",
+                    "New archive • Ctrl/⌘ N",
                 ),
                 (
-                    if selection == 0 {
-                        "Extract all…"
-                    } else {
-                        "Extract selected…"
-                    },
+                    "Open",
+                    Icon::Open,
+                    VIOLET,
+                    Action::Open,
+                    true,
+                    "Open an archive • Ctrl/⌘ O",
+                ),
+                (
+                    "Extract",
+                    Icon::Extract,
+                    MINT,
                     Action::Extract,
                     can_extract,
-                    "Restore files to a new folder",
+                    extract_hint,
+                ),
+                (
+                    "Add",
+                    Icon::Add,
+                    VIOLET,
+                    Action::Add,
+                    writable,
+                    "Add files to the open archive",
                 ),
                 (
                     "Test",
+                    Icon::Test,
+                    OCHRE,
                     Action::Test,
-                    has_archive,
-                    "Run the format-specific archive test",
-                ),
-                ("Add…", Action::Add, writable, "Add to the open archive"),
-                (
-                    "Delete…",
-                    Action::Delete,
-                    writable && selection != 0,
-                    "Review removal of selected archive members",
-                ),
-                (
-                    "Rename…",
-                    Action::Rename,
-                    writable && selection == 1,
-                    "Rename a selected member or folder",
-                ),
-                (
-                    "Edit…",
-                    Action::Edit,
-                    can_edit,
-                    "Prepare a working copy or choose a replacement file",
-                ),
-                (
-                    "Password…",
-                    Action::Password,
-                    true,
-                    "Choose an archive and supply a password",
+                    browser.is_some(),
+                    "Verify archive integrity • Ctrl/⌘ T",
                 ),
             ];
-            for (title, action, enabled, hint) in tools {
-                let button = if matches!(action, Action::Create) {
-                    egui::Button::new(RichText::new(title).color(ACCENT).strong())
-                } else {
-                    egui::Button::new(title)
-                };
-                if ui
-                    .add_enabled(!editing && enabled, button)
-                    .on_hover_text(hint)
-                    .clicked()
+            for (label, icon, tint, action, enabled, hint) in commands {
+                let primary = matches!(action, Action::Create);
+                if icon_button(
+                    ui,
+                    icon,
+                    RichText::new(label).strong(),
+                    tint,
+                    available && enabled,
+                    primary,
+                )
+                .on_hover_text(hint)
+                .clicked()
                 {
-                    result = Some(action);
+                    selected = Some(action);
                 }
             }
+            let menu = icon_button(
+                ui,
+                Icon::ChevronDown,
+                RichText::new("Manage"),
+                VIOLET,
+                available,
+                false,
+            )
+            .on_hover_text("Rename, edit, delete or open with a password");
+            egui::Popup::menu(&menu).show(|ui| {
+                ui.set_min_width(182.0);
+                ui.label(nav_label("Selected members"));
+                let actions = [
+                    (
+                        "Rename…",
+                        Icon::Rename,
+                        VIOLET,
+                        Action::Rename,
+                        writable && selection == 1,
+                    ),
+                    ("Edit…", Icon::Edit, VIOLET, Action::Edit, can_edit),
+                    (
+                        "Delete…",
+                        Icon::Delete,
+                        ERROR,
+                        Action::Delete,
+                        writable && selection != 0,
+                    ),
+                ];
+                for (title, icon, tint, action, enabled) in actions {
+                    if icon_button(ui, icon, RichText::new(title), tint, enabled, false).clicked() {
+                        selected = Some(action);
+                        ui.close();
+                    }
+                }
+                ui.separator();
+                if icon_button(
+                    ui,
+                    Icon::Lock,
+                    RichText::new("Password…"),
+                    OCHRE,
+                    available,
+                    false,
+                )
+                .clicked()
+                {
+                    selected = Some(Action::Password);
+                    ui.close();
+                }
+            });
+            if !narrow
+                && icon_button(
+                    ui,
+                    Icon::Lock,
+                    RichText::new("Password"),
+                    OCHRE,
+                    available,
+                    false,
+                )
+                .on_hover_text("Open a protected archive with a password")
+                .clicked()
+            {
+                selected = Some(Action::Password);
+            }
         });
-        result
+        selected
     }
 
     fn navigation(&mut self, ui: &mut Ui, ctx: &egui::Context, narrow: bool) {
@@ -367,23 +531,30 @@ impl Desktop {
             if narrow {
                 ui.horizontal_wrapped(|ui| self.pages(ui));
             } else {
-                ui.label(RichText::new("Workspace").small().color(MUTED));
-                ui.add_space(4.0);
+                ui.label(nav_label("Workspace"));
+                ui.add_space(3.0);
                 self.pages(ui);
-                ui.add_space(22.0);
-                ui.label(RichText::new("Recent archives").small().color(MUTED));
-                if self.recent.is_empty() {
-                    ui.label(RichText::new("No archives opened").small().color(MUTED));
+                if !self.recent.is_empty() {
+                    ui.add_space(15.0);
+                    ui.separator();
+                    ui.add_space(6.0);
+                    ui.label(nav_label("Recent archives"));
                 }
                 for path in &self.recent {
                     let name = path
                         .file_name()
                         .unwrap_or(path.as_os_str())
                         .to_string_lossy();
-                    if ui
-                        .add(egui::Button::new(name.as_ref()).truncate())
-                        .on_hover_text(path.display().to_string())
-                        .clicked()
+                    if icon_button(
+                        ui,
+                        Icon::Archive,
+                        RichText::new(name.as_ref()).small(),
+                        MUTED,
+                        true,
+                        false,
+                    )
+                    .on_hover_text(path.display().to_string())
+                    .clicked()
                     {
                         open_recent = Some(path.clone());
                     }
@@ -396,8 +567,19 @@ impl Desktop {
     }
 
     fn pages(&mut self, ui: &mut Ui) {
-        ui.selectable_value(&mut self.page, Page::Contents, "Archive browser");
-        ui.selectable_value(&mut self.page, Page::Recovery, "Volumes & recovery");
+        for (page, icon, title, tint) in [
+            (Page::Contents, Icon::Archive, "Archive browser", VIOLET),
+            (Page::Recovery, Icon::Recovery, "Volumes & recovery", OCHRE),
+        ] {
+            let label = if self.page == page {
+                RichText::new(title).color(tint).strong()
+            } else {
+                RichText::new(title)
+            };
+            if icon_button(ui, icon, label, tint, true, self.page == page).clicked() {
+                self.page = page;
+            }
+        }
     }
 
     fn contents(&mut self, ui: &mut Ui, ctx: &egui::Context) {
@@ -408,29 +590,41 @@ impl Desktop {
                 .file_name()
                 .unwrap_or(browser.loaded.archive.as_os_str())
                 .to_string_lossy();
-            ui.heading(RichText::new(name.as_ref()).size(30.0).strong())
+            ui.horizontal(|ui| {
+                mark(ui, Icon::Archive, 24.0, VIOLET, MINT);
+                ui.add(
+                    egui::Label::new(RichText::new(name.as_ref()).size(24.0).strong()).truncate(),
+                )
                 .on_hover_text(browser.loaded.archive.display().to_string());
-            if let Some(parent) = browser
-                .loaded
-                .archive
-                .parent()
-                .filter(|path| !path.as_os_str().is_empty())
-            {
-                ui.label(RichText::new(parent.display().to_string()).color(MUTED));
-            }
+            });
             let (files, bytes) = browser.totals();
             let selection = browser.selection_count();
-            ui.label(
-                RichText::new(format!(
-                    "{files} files  ·  {} unpacked  ·  {selection} selected",
-                    display_bytes(bytes)
-                ))
-                .color(ACCENT),
-            );
-            if let Some(reason) = browser.loaded.edit_blocked.as_deref() {
-                ui.label(RichText::new(reason).small().color(MUTED));
-            }
-            ui.add_space(9.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(
+                    RichText::new(format!(
+                        "{files} files  ·  {} unpacked",
+                        display_bytes(bytes)
+                    ))
+                    .small()
+                    .color(MUTED),
+                );
+                if selection > 0 {
+                    ui.label(
+                        RichText::new(format!("{selection} selected"))
+                            .small()
+                            .color(MINT),
+                    );
+                }
+                if let Some(reason) = browser.loaded.edit_blocked.as_deref() {
+                    ui.label(RichText::new("Read only").small().color(OCHRE))
+                        .on_hover_text(reason);
+                }
+                if browser.loaded.options.password.is_some() {
+                    mark(ui, Icon::Lock, 13.0, OCHRE, OCHRE);
+                    ui.label(RichText::new("Password supplied").small().color(OCHRE));
+                }
+            });
+            ui.add_space(5.0);
             let result = ui
                 .add_enabled_ui(self.dialog.is_none() && self.busy.is_none(), |ui| {
                     browser.show(ui)
@@ -442,76 +636,99 @@ impl Desktop {
             return;
         }
 
-        ui.heading(RichText::new("Archive browser").size(31.0).strong());
-        ui.label(
-            RichText::new("Open a supported archive to inspect, test, or restore its files.")
-                .color(MUTED),
-        );
-        ui.add_space(18.0);
-        Frame::new().fill(SURFACE).stroke(Stroke::new(1.0_f32, LINE)).corner_radius(10)
-            .inner_margin(Margin::same(24)).show(ui, |ui| {
-                ui.set_min_width((ui.available_width() - 3.0).max(0.0));
-                ui.heading("Drop files or folders here");
-                ui.label(RichText::new("Drop a single archive to open it. Drop other files or folders to create an archive.").color(MUTED));
-                ui.add_space(5.0);
-                ui.horizontal_wrapped(|ui| {
-                    let available = self.busy.is_none() && self.dialog.is_none();
-                    if ui.add_enabled(available, egui::Button::new("Open archive…")).clicked() {
-                        self.handle(Action::Open, ctx);
-                    }
-                    if ui.add_enabled(available, egui::Button::new(RichText::new("Create archive…").color(ACCENT))).clicked() {
-                        self.handle(Action::Create, ctx);
-                    }
+        let hovered = self.busy.is_none() && ctx.input(|input| !input.raw.hovered_files.is_empty());
+        let enabled = self.busy.is_none() && self.dialog.is_none();
+        ui.add_space(5.0);
+        let frame = section_card(SURFACE);
+        let frame = if hovered {
+            frame.stroke(Stroke::new(1.0_f32, MINT))
+        } else {
+            frame
+        };
+        frame.show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.horizontal(|ui| {
+                mark(ui, Icon::Archive, 31.0, VIOLET, MINT);
+                ui.vertical(|ui| {
+                    ui.heading(RichText::new("Drop files or folders here").size(21.0).strong());
+                    ui.label(RichText::new("Drop one archive to open it. Drop source files or folders to create an archive.").color(MUTED));
                 });
             });
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                if icon_button(ui, Icon::Open, RichText::new("Open archive…"), VIOLET, enabled, false).clicked() {
+                    self.handle(Action::Open, ctx);
+                }
+                if icon_button(ui, Icon::Create, RichText::new("Create archive…").strong(), MINT, enabled, true).clicked() {
+                    self.handle(Action::Create, ctx);
+                }
+            });
+        });
     }
 
     fn recovery(&mut self, ui: &mut Ui) {
-        ui.heading(RichText::new("Volumes & recovery").size(30.0).strong());
-        ui.label(
-            RichText::new("Split an archive for transfer, or add repair data ahead of time.")
-                .color(MUTED),
-        );
-        ui.add_space(13.0);
+        ui.horizontal(|ui| {
+            mark(ui, Icon::Recovery, 24.0, OCHRE, VIOLET);
+            ui.heading(RichText::new("Volumes & recovery").size(23.0).strong());
+        });
+        ui.add_space(5.0);
         let mut action = None;
         let enabled = self.dialog.is_none() && self.busy.is_none();
         let tools = [
             (
                 RecoveryMode::Split,
+                Icon::Archive,
                 "Split into volumes",
                 "Write sized parts with optional parity.",
             ),
             (
                 RecoveryMode::Join,
+                Icon::Add,
                 "Join volumes",
                 "Verify and reassemble a volume set.",
             ),
             (
                 RecoveryMode::Protect,
+                Icon::Lock,
                 "Make recovery data",
-                "Add a repair sidecar for one archive.",
+                "Save a repair sidecar for one archive.",
             ),
             (
                 RecoveryMode::Repair,
+                Icon::Recovery,
                 "Repair archive",
-                "Use a sidecar to save a repaired copy.",
+                "Use a sidecar to write a repaired copy.",
             ),
         ];
-        ui.add_enabled_ui(enabled, |ui| {
-            for (mode, title, note) in tools {
-                Frame::new()
-                    .fill(SURFACE)
-                    .stroke(Stroke::new(1.0_f32, LINE))
-                    .corner_radius(8)
-                    .inner_margin(Margin::same(12))
-                    .show(ui, |ui| {
-                        ui.horizontal_wrapped(|ui| {
-                            if ui.button(title).clicked() {
-                                action = Some(mode);
-                            }
-                            ui.label(RichText::new(note).color(MUTED));
-                        });
-                    });
+        let mut group = |ui: &mut Ui, offset| {
+            for &(mode, icon, title, description) in &tools[offset..offset + 2] {
+                section_card(SURFACE).show(ui, |ui| {
+                    ui.set_min_width(ui.available_width());
+                    if icon_button(
+                        ui,
+                        icon,
+                        RichText::new(title).strong(),
+                        OCHRE,
+                        enabled,
+                        false,
+                    )
+                    .clicked()
+                    {
+                        action = Some(mode);
+                    }
+                    ui.label(RichText::new(description).small().color(MUTED));
+                });
+            }
+        };
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            if ui.available_width() >= 520.0 {
+                ui.columns(2, |columns| {
+                    group(&mut columns[0], 0);
+                    group(&mut columns[1], 2);
+                });
+            } else {
+                group(ui, 0);
+                group(ui, 2);
             }
         });
         if let Some(mode) = action {
@@ -527,25 +744,28 @@ impl Desktop {
     }
 
     fn footer(&self, ui: &mut Ui) {
-        if let Some(busy) = &self.busy {
-            ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
+            if let Some(busy) = &self.busy {
                 ui.spinner();
-                ui.label(RichText::new(busy.label).color(ACCENT).strong());
-            });
-            wiz_ui::activity_bar(ui);
-        } else {
+                ui.label(RichText::new(busy.label).small().color(MINT).strong());
+                return;
+            }
             match &self.notice {
                 Some(Notice::Info(message)) => {
-                    ui.label(RichText::new(message).color(ACCENT));
+                    mark(ui, Icon::Check, 13.0, MINT, MINT);
+                    ui.label(RichText::new(message).small().color(MINT));
                 }
                 Some(Notice::Error(message)) => {
-                    ui.label(RichText::new(message).color(egui::Color32::LIGHT_RED));
+                    ui.add(
+                        egui::Label::new(RichText::new(message).small().color(ERROR)).truncate(),
+                    )
+                    .on_hover_text(message);
                 }
                 None => {
-                    ui.label(RichText::new("Ready").color(MUTED));
+                    ui.label(RichText::new("Ready").small().color(MUTED));
                 }
             }
-        }
+        });
     }
 
     fn show_dialog(&mut self, ctx: &egui::Context) {
@@ -556,8 +776,8 @@ impl Desktop {
         let mut open = true;
         let mut cancelled = false;
         let mut action = FormAction::None;
-        let width = (ctx.content_rect().width() - 34.0).min(510.0);
-        let height = (ctx.content_rect().height() - 75.0).clamp(220.0, 615.0);
+        let width = (ctx.content_rect().width() - 38.0).min(540.0);
+        let height = (ctx.content_rect().height() - 67.0).clamp(220.0, 615.0);
         egui::Window::new(dialog.title())
             .id(egui::Id::new("zipwiz-dialog"))
             .anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0))
@@ -707,21 +927,29 @@ impl eframe::App for Desktop {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
         }
 
-        let narrow = ui.available_width() < 740.0;
+        let narrow = ui.available_width() < 735.0;
         egui::Panel::top("zipwiz_toolbar")
             .frame(
                 Frame::new()
                     .fill(PANEL)
-                    .inner_margin(Margin::symmetric(16, 11)),
+                    .stroke(Stroke::new(1.0_f32, LINE))
+                    .inner_margin(Margin::symmetric(11, 6)),
             )
             .show_inside(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new("ZipWiz").color(ACCENT).size(24.0).strong());
-                    ui.label(RichText::new("Archive manager").size(13.0).color(MUTED));
-                });
-                ui.add_space(4.0);
-                if let Some(action) = self.toolbar(ui) {
-                    self.handle(action, &ctx);
+                if narrow {
+                    if let Some(action) = self.toolbar(ui, true) {
+                        self.handle(action, &ctx);
+                    }
+                } else {
+                    ui.horizontal(|ui| {
+                        mark(ui, Icon::Archive, 21.0, MINT, VIOLET);
+                        ui.label(RichText::new("ZipWiz").size(20.0).strong());
+                        ui.add_space(4.0);
+                        ui.separator();
+                        if let Some(action) = self.toolbar(ui, false) {
+                            self.handle(action, &ctx);
+                        }
+                    });
                 }
             });
         egui::Panel::bottom("zipwiz_status")
@@ -729,25 +957,26 @@ impl eframe::App for Desktop {
                 Frame::new()
                     .fill(PANEL)
                     .stroke(Stroke::new(1.0_f32, LINE))
-                    .inner_margin(Margin::symmetric(13, 8)),
+                    .inner_margin(Margin::symmetric(12, 4)),
             )
             .show_inside(ui, |ui| self.footer(ui));
         if !narrow {
             egui::Panel::left("zipwiz_navigation")
                 .resizable(false)
-                .default_size(180.0)
+                .default_size(166.0)
                 .frame(
                     Frame::new()
                         .fill(PANEL)
-                        .inner_margin(Margin::symmetric(12, 17)),
+                        .stroke(Stroke::new(1.0_f32, LINE))
+                        .inner_margin(Margin::symmetric(9, 10)),
                 )
                 .show_inside(ui, |ui| self.navigation(ui, &ctx, false));
         }
         egui::CentralPanel::default()
             .frame(
                 Frame::new()
-                    .fill(BG)
-                    .inner_margin(Margin::symmetric(16, 14)),
+                    .fill(INK)
+                    .inner_margin(Margin::symmetric(11, 9)),
             )
             .show_inside(ui, |ui| {
                 if narrow {

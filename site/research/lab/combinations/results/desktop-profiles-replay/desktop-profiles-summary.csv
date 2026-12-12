@@ -1,0 +1,2 @@
+case,method,program,format,n,files,input_bytes,archive_bytes,archive_pct,pack_ms,restore_ms,pack_min_ms,pack_max_ms,restore_min_ms,restore_max_ms,distinct_archive_digests,verified
+ripgrep,powershell-archive-optimal,PowerShell Archive,zip,2,212,3025946,657154,21.717308,9933.070150,12592.481350,4643.096600,15223.043700,5579.771900,19605.190800,3,1

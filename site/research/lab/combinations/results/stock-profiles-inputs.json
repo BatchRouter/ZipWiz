@@ -1,0 +1,123 @@
+{
+  "cases": {
+    "high-entropy": {
+      "format": "pax-tar",
+      "file_count": 6,
+      "input_bytes": 5904191,
+      "input_sha256": "9d7293cc49ee4478e3f79d6d943f7ce6940637ddd3151346b099b290d26c191f",
+      "stream_bytes": 5918720,
+      "stream_sha256": "918900c2e01a3ca404297d9f056aa9f44f5008f97f6d257580384ddfd149db2b",
+      "manifest_name": "fixtures.json",
+      "manifest_sha256": "f79de16dc5df14c8f13b479d2cead701d09e81ef7d1f26cd3e8961367e72c510"
+    },
+    "numeric": {
+      "format": "raw",
+      "file_count": 1,
+      "input_bytes": 16777216,
+      "input_sha256": "87c1f31bd569c1f079d3c39f45a6543dbff82346467c3b9e69c6f6f77d598900",
+      "stream_bytes": 16777216,
+      "stream_sha256": "7d88a33f8fc6f084159e9d57c64c0ddf3d656aa8e147502e1265300b83f570c2",
+      "manifest_name": "fixtures.json",
+      "manifest_sha256": "f79de16dc5df14c8f13b479d2cead701d09e81ef7d1f26cd3e8961367e72c510"
+    },
+    "ripgrep": {
+      "format": "pax-tar",
+      "file_count": 212,
+      "input_bytes": 3025946,
+      "input_sha256": "a4774eb2b25cf8c57dcbfdde2afd5a249fcdaa0146d47f12fbd024455f3968dd",
+      "stream_bytes": 3205120,
+      "stream_sha256": "c9ee242131c48d172aa17fbfbc81023c01dfc0daa2ddd5d67d045338981b728f",
+      "manifest_name": "fixtures.json",
+      "manifest_sha256": "f79de16dc5df14c8f13b479d2cead701d09e81ef7d1f26cd3e8961367e72c510"
+    },
+    "silesia-dickens": {
+      "format": "raw",
+      "file_count": 1,
+      "input_bytes": 10192446,
+      "input_sha256": "c789507353c709ae8a97f1d099944d2f7b0b47f66edd5b4d085a51f4fe2568a6",
+      "stream_bytes": 10192446,
+      "stream_sha256": "b24c37886142e11d0ee687db6ab06f936207aa7f2ea1fd1d9a36763c7a507e6a",
+      "manifest_name": "fixtures.json",
+      "manifest_sha256": "f79de16dc5df14c8f13b479d2cead701d09e81ef7d1f26cd3e8961367e72c510"
+    },
+    "silesia-samba": {
+      "format": "raw",
+      "file_count": 1,
+      "input_bytes": 21606400,
+      "input_sha256": "17b015bbf6977f9a53db21be79f17adf544725be4e4ad403b5588a6f8649fb7d",
+      "stream_bytes": 21606400,
+      "stream_sha256": "93ba07bc44d8267789c1d911992f40b089ffa2140b4a160fac11ccae9a40e7b2",
+      "manifest_name": "fixtures.json",
+      "manifest_sha256": "f79de16dc5df14c8f13b479d2cead701d09e81ef7d1f26cd3e8961367e72c510"
+    },
+    "silesia-sao": {
+      "format": "raw",
+      "file_count": 1,
+      "input_bytes": 7251944,
+      "input_sha256": "6129eb2032063860a9d3d53262c4e27acae95992b9f4b4ea8e4c4a87b812dcfc",
+      "stream_bytes": 7251944,
+      "stream_sha256": "c2d0ea2cc59d4c21b7fe43a71499342a00cbe530a1d5548770e91ecd6214adcc",
+      "manifest_name": "fixtures.json",
+      "manifest_sha256": "f79de16dc5df14c8f13b479d2cead701d09e81ef7d1f26cd3e8961367e72c510"
+    },
+    "tiny-structured": {
+      "format": "pax-tar",
+      "file_count": 864,
+      "input_bytes": 190686,
+      "input_sha256": "e71c6da7683d0f9472414cb7f1d75ec244aad2e0bfa258077bb6216cc2332638",
+      "stream_bytes": 890880,
+      "stream_sha256": "bb73f32ada431bad331737345d86709c017718544eda73a2d6edd9b9c7213e7b",
+      "manifest_name": "fixtures.json",
+      "manifest_sha256": "f79de16dc5df14c8f13b479d2cead701d09e81ef7d1f26cd3e8961367e72c510"
+    },
+    "versions": {
+      "format": "pax-tar",
+      "file_count": 36,
+      "input_bytes": 15896464,
+      "input_sha256": "eed5fa2a5ede0209eb0efc6966a0f2f631cdeff69de4bb266947f744356d7038",
+      "stream_bytes": 15933440,
+      "stream_sha256": "11793087f6d1939ffb1d6b04a9cc797642a4c8fc95a363c120d902e9603696dd",
+      "manifest_name": "fixtures.json",
+      "manifest_sha256": "f79de16dc5df14c8f13b479d2cead701d09e81ef7d1f26cd3e8961367e72c510"
+    },
+    "dwd-hamburg": {
+      "format": "raw",
+      "file_count": 1,
+      "input_bytes": 8414208,
+      "input_sha256": "baba2f90f29d4be6df53580d3d0c548e2bedc1e7337b685d881fb1a2c0878f16",
+      "stream_bytes": 8414208,
+      "stream_sha256": "ce43c003b634e4d1d11a52631735d8f3ab2680001434d7de43f88c98079b7f5d",
+      "manifest_name": "transfer-fixtures.json",
+      "manifest_sha256": "3e474124123a20bd2a1d0187dda69b9448095160b8f4fe1a1de62b7d2fc1f7c3"
+    },
+    "zstd-releases": {
+      "format": "pax-tar",
+      "file_count": 1885,
+      "input_bytes": 24557218,
+      "input_sha256": "f50ac649c397becc5ea839d8d22ee31f072c97bd34567dd4cbeca0e6d05c22d4",
+      "stream_bytes": 26050560,
+      "stream_sha256": "fe4494647f2553e3abcd720721111a9224e445ce1316711a738e1ea6888691f3",
+      "manifest_name": "transfer-fixtures.json",
+      "manifest_sha256": "3e474124123a20bd2a1d0187dda69b9448095160b8f4fe1a1de62b7d2fc1f7c3"
+    },
+    "enwik8": {
+      "format": "raw",
+      "file_count": 1,
+      "input_bytes": 100000000,
+      "input_sha256": "b3d7f4c189832158b07bc2e7459881397cc0f1017b42c23d2f29658dcaf562fe",
+      "stream_bytes": 100000000,
+      "stream_sha256": "2b49720ec4d78c3c9fabaee6e4179a5e997302b3a70029f30f2d582218c024a8",
+      "manifest_name": "scale-fixtures.json",
+      "manifest_sha256": "2f2e2eb8a4348023763b3c6f10747f7b3541725f63704ed998dd41df89fa5270"
+    }
+  },
+  "tar": {
+    "format": "pax",
+    "encoding": "utf-8",
+    "mtime": 1577836800,
+    "uid": 0,
+    "gid": 0,
+    "mode_octal": "0644",
+    "directory_headers": false
+  }
+}

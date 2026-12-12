@@ -1,0 +1,11 @@
+path-solid-zstd3
+path-solid-zstd8
+file-zstd3
+path-256k-zstd3
+path-256k-zstd3-shuffle4
+path-256k-zstd3-delta4-lag16-shuffle4
+path-64k-zstd3-raw
+path-64k-zstd3-raw-dedup
+path-cdc64k-zstd3-raw
+path-cdc64k-zstd3-raw-dedup
+auto-sampled-v1

@@ -1,0 +1,76 @@
+{
+  "case": "silesia-dickens",
+  "purpose": "untimed 7z member inspection; each archive SHA-256 matches the timed trial",
+  "list_command": [
+    "7za",
+    "l",
+    "-slt",
+    "-ba",
+    "{archive}"
+  ],
+  "profiles": {
+    "7z-ppmd-text-mem128m-order12": {
+      "archive_bytes": 2328322,
+      "archive_sha256": "211b86424840d92ff671dbdc34ed0093145790201c02e98995a3a78815f42ac1",
+      "members": [
+        {
+          "member": "dickens",
+          "raw_bytes": 10192446,
+          "packed_bytes": 2328216,
+          "method": "PPMD:o12:mem27"
+        }
+      ],
+      "container_bytes": 106
+    },
+    "text-case-ppmd-mem128m-order12": {
+      "archive_bytes": 2431694,
+      "archive_sha256": "bf9b65e0c34221feee1a9f9616ff63f47df7dcbe991af368336bd1f8f9b49a87",
+      "members": [
+        {
+          "member": "body.bin",
+          "raw_bytes": 10192446,
+          "packed_bytes": 2303520,
+          "method": "PPMD:o12:mem27"
+        },
+        {
+          "member": "cases.bin",
+          "raw_bytes": 454945,
+          "packed_bytes": 127960,
+          "method": "PPMD:o12:mem27"
+        },
+        {
+          "member": "layout.bin",
+          "raw_bytes": 34,
+          "packed_bytes": 30,
+          "method": "PPMD:o12:mem27"
+        }
+      ],
+      "container_bytes": 184
+    },
+    "text-words2048-ppmd-mem128m-order12": {
+      "archive_bytes": 2377353,
+      "archive_sha256": "3801b7a4a66f14146132ce118229bfe9cc8e2f50eb1231275bf3ef1ba0f6c513",
+      "members": [
+        {
+          "member": "body.bin",
+          "raw_bytes": 5724341,
+          "packed_bytes": 2242082,
+          "method": "PPMD:o12:mem27"
+        },
+        {
+          "member": "cases.bin",
+          "raw_bytes": 454945,
+          "packed_bytes": 127960,
+          "method": "PPMD:o12:mem27"
+        },
+        {
+          "member": "layout.bin",
+          "raw_bytes": 16802,
+          "packed_bytes": 7122,
+          "method": "PPMD:o12:mem27"
+        }
+      ],
+      "container_bytes": 189
+    }
+  }
+}

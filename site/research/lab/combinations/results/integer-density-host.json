@@ -1,0 +1,73 @@
+{
+  "cases": {
+    "dwd-hamburg": {
+      "filename": "hamburg-01975-2010-2019.i32le",
+      "input_bytes": 8414208,
+      "input_sha256": "ce43c003b634e4d1d11a52631735d8f3ab2680001434d7de43f88c98079b7f5d"
+    },
+    "numeric": {
+      "filename": "telemetry.u32le",
+      "input_bytes": 16777216,
+      "input_sha256": "7d88a33f8fc6f084159e9d57c64c0ddf3d656aa8e147502e1265300b83f570c2"
+    }
+  },
+  "platform": "Windows-11-10.0.26200-SP0",
+  "architecture": "AMD64",
+  "processor": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "python": "3.12.10",
+  "psutil": "7.2.2",
+  "affinity_logical_cpu": 2,
+  "warmups": 1,
+  "rounds": 3,
+  "methods": [
+    "plain-zstd16",
+    "delta-varint-zstd16",
+    "delta-bitpack128-zstd16",
+    "delta-patched128-zstd16",
+    "delta2-patched128-zstd16",
+    "blosc2-bytedelta-split-clevel8"
+  ],
+  "rust_seed": 15007667293383589906,
+  "blosc_seed": 12345,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-pc-windows-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+  "crate_binary_sha256": "7500108b194125eb7f29d08331028a71920848d537b7ab6e6f3eba9f7fca86c8",
+  "zstd_version": "1.6.0",
+  "rust_zstd_level": 16,
+  "rust_packed_block_records": 128,
+  "python_blosc2": "4.17.0",
+  "c_blosc2": "3.8.1.dev ($Date:: 2026-11-23 #$)",
+  "blosc_zstd_version": "1.6.0",
+  "blosc_settings": {
+    "codec": "ZSTD",
+    "clevel": 8,
+    "typesize": 16,
+    "nthreads": 1,
+    "use_dict": false,
+    "blocksize": 262144,
+    "splitmode": "ALWAYS_SPLIT",
+    "filters": [
+      "NOFILTER",
+      "NOFILTER",
+      "NOFILTER",
+      "NOFILTER",
+      "SHUFFLE",
+      "BYTEDELTA"
+    ],
+    "filters_meta": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      16
+    ]
+  },
+  "envelope": {
+    "magic_hex": "5a57494e54000100",
+    "header_bytes": 19,
+    "wire_sha256_bytes": 32,
+    "decoded_sha256_bytes": 32,
+    "filename_encoding": "UTF-8",
+    "blosc_tag": 128
+  }
+}

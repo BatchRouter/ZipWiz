@@ -1,0 +1,9 @@
+[package]
+name = "zipwiz-numeric"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow = "1"
+zstd = { version = "0.14", default-features = false }

@@ -1,0 +1,610 @@
+use crate::common::{self, Action, Catalog};
+use anyhow::{Context, Result, bail, ensure};
+use std::{
+    collections::HashMap,
+    env,
+    fs::{self, File},
+    io::{self, Read, Write},
+    path::{Path, PathBuf},
+    process::{Child, Command, Stdio},
+};
+use zipwiz_model::{Capability, Entry, Options, Source};
+
+const MAX_INVENTORY_BYTES: u64 = 64 * 1024 * 1024;
+
+#[derive(Clone, Copy)]
+pub(crate) enum Format {
+    Rar,
+    Rar5,
+    Cab,
+    Iso,
+    Arj,
+    Lzh,
+    Wim,
+    Xar,
+    Cpio,
+    Ar,
+    Deb,
+    Rpm,
+    Dmg,
+}
+
+impl Format {
+    const READ_VARIANTS: [Self; 13] = [
+        Self::Rar,
+        Self::Rar5,
+        Self::Cab,
+        Self::Iso,
+        Self::Arj,
+        Self::Lzh,
+        Self::Wim,
+        Self::Xar,
+        Self::Cpio,
+        Self::Ar,
+        Self::Deb,
+        Self::Rpm,
+        Self::Dmg,
+    ];
+
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Rar | Self::Rar5 => "rar",
+            Self::Cab => "cab",
+            Self::Iso => "iso",
+            Self::Arj => "arj",
+            Self::Lzh => "lha",
+            Self::Wim => "wim",
+            Self::Xar => "xar",
+            Self::Cpio => "cpio",
+            Self::Ar => "ar",
+            Self::Deb => "deb",
+            Self::Rpm => "rpm",
+            Self::Dmg => "dmg",
+        }
+    }
+
+    fn handler(self) -> &'static str {
+        match self {
+            Self::Rar => "Rar",
+            Self::Rar5 => "Rar5",
+            Self::Cab => "Cab",
+            Self::Iso => "Iso",
+            Self::Arj => "Arj",
+            Self::Lzh => "Lzh",
+            Self::Wim => "Wim",
+            Self::Xar => "Xar",
+            Self::Cpio => "Cpio",
+            Self::Ar | Self::Deb => "Ar",
+            Self::Rpm => "Rpm",
+            Self::Dmg => "Dmg",
+        }
+    }
+
+    pub(crate) fn signature(bytes: &[u8]) -> Option<Self> {
+        for (prefix, format) in [
+            (&b"Rar!\x1a\x07\x01\x00"[..], Self::Rar5),
+            (&b"Rar!\x1a\x07\x00"[..], Self::Rar),
+            (&b"MSCF"[..], Self::Cab),
+            (&b"\x60\xea"[..], Self::Arj),
+            (&b"MSWIM\x00\x00\x00"[..], Self::Wim),
+            (&b"xar!"[..], Self::Xar),
+            (&b"070701"[..], Self::Cpio),
+            (&b"070702"[..], Self::Cpio),
+            (&b"070707"[..], Self::Cpio),
+            (&b"\xed\xab\xee\xdb"[..], Self::Rpm),
+        ] {
+            if bytes.starts_with(prefix) {
+                return Some(format);
+            }
+        }
+        if bytes.starts_with(b"!<arch>\n") {
+            return Some(if bytes[8..].starts_with(b"debian-binary") {
+                Self::Deb
+            } else {
+                Self::Ar
+            });
+        }
+        if let Some(method) = bytes.get(2..7)
+            && (&method[..3] == b"-lh" || &method[..3] == b"-lz")
+            && method[4] == b'-'
+        {
+            return Some(Self::Lzh);
+        }
+        None
+    }
+}
+
+fn executable(path: &Path) -> bool {
+    let Ok(meta) = path.metadata() else {
+        return false;
+    };
+    #[cfg(unix)]
+    let can_execute = {
+        use std::os::unix::fs::PermissionsExt;
+        meta.permissions().mode() & 0o111 != 0
+    };
+    #[cfg(not(unix))]
+    let can_execute = true;
+    path.is_absolute() && meta.is_file() && can_execute
+}
+
+fn explicit(variable: &str) -> Option<PathBuf> {
+    env::var_os(variable).map(PathBuf::from)
+}
+
+fn path_tools(names: &[&str]) -> Vec<PathBuf> {
+    let cwd = env::current_dir()
+        .ok()
+        .and_then(|path| path.canonicalize().ok());
+    env::var_os("PATH")
+        .map(|path| {
+            env::split_paths(&path)
+                .filter(|dir| {
+                    dir.is_absolute()
+                        && dir
+                            .canonicalize()
+                            .ok()
+                            .is_some_and(|path| Some(path) != cwd)
+                })
+                .flat_map(|dir| names.iter().map(move |name| dir.join(name)))
+                .filter(|file| executable(file))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn command(exe: &Path) -> Command {
+    let mut command = Command::new(exe);
+    command.stdin(Stdio::null()).stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    command
+}
+
+fn inventory(exe: &Path, args: &[&str]) -> Result<String> {
+    let mut child = command(exe).args(args).stdout(Stdio::piped()).spawn()?;
+    let mut bytes = Vec::new();
+    let collected = child
+        .stdout
+        .take()
+        .context("missing archive tool output")?
+        .take(MAX_INVENTORY_BYTES + 1)
+        .read_to_end(&mut bytes);
+    if collected.is_err() || bytes.len() as u64 > MAX_INVENTORY_BYTES {
+        stop(&mut child);
+        collected?;
+        bail!("archive tool listing exceeds the supported size");
+    }
+    ensure!(
+        child.wait()?.success(),
+        "archive tool could not read this archive or its metadata"
+    );
+    String::from_utf8(bytes).context("archive tool returned a non-UTF-8 listing")
+}
+
+fn stop(child: &mut Child) {
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+struct Tool {
+    path: PathBuf,
+    handlers: Vec<String>,
+}
+
+impl Tool {
+    fn supports(&self, format: Format) -> bool {
+        self.handlers
+            .iter()
+            .any(|handler| handler.eq_ignore_ascii_case(format.handler()))
+    }
+}
+
+fn probe_seven(path: PathBuf) -> Option<Tool> {
+    if !executable(&path) {
+        return None;
+    }
+    let output = inventory(&path, &["i", "-sccUTF-8"]).ok()?;
+    if !output.lines().any(|line| line.starts_with("7-Zip ")) {
+        return None;
+    }
+    let mut lines = output.lines().skip_while(|line| line.trim() != "Formats:");
+    let handlers = lines
+        .by_ref()
+        .skip(1)
+        .take_while(|line| !line.trim().is_empty())
+        .filter_map(|line| {
+            let bits: Vec<&str> = line.split_whitespace().collect();
+            // Installed 7z.dll can prefix a decimal plugin index. Flags precede the format name.
+            let first = usize::from(
+                bits.first()
+                    .is_some_and(|value| value.parse::<u32>().is_ok()),
+            );
+            let mut effective = first;
+            if bits.get(first) == Some(&"CK") {
+                effective += 1;
+            }
+            // Match format names only in the first few columns. Extension names appear later.
+            [effective + 1, effective + 2]
+                .into_iter()
+                .filter_map(|i| bits.get(i))
+                .find(|name| {
+                    Format::READ_VARIANTS
+                        .iter()
+                        .any(|f| f.handler().eq_ignore_ascii_case(name))
+                })
+                .map(|name| (*name).to_owned())
+        })
+        .collect();
+    Some(Tool { path, handlers })
+}
+
+fn seven_tool() -> Option<Tool> {
+    if let Some(path) = explicit("ZIPWIZ_7Z") {
+        return probe_seven(path);
+    }
+    let exe = if cfg!(windows) { "7z.exe" } else { "7zz" };
+    let mut candidates = Vec::new();
+    if let Ok(current) = env::current_exe()
+        && let Some(bin) = current.parent()
+    {
+        candidates.push(bin.join("backends/7zip").join(exe));
+        #[cfg(target_os = "macos")]
+        if let Some(contents) = bin.parent() {
+            let resources = contents.join("Resources/7zip");
+            let arch = if cfg!(target_arch = "aarch64") {
+                "apple-silicon"
+            } else {
+                "intel"
+            };
+            candidates.push(resources.join(arch).join(exe));
+            candidates.push(resources.join(exe));
+        }
+    }
+    #[cfg(target_os = "linux")]
+    candidates.push(PathBuf::from("/usr/lib/zipwiz/7zip").join(exe));
+    #[cfg(windows)]
+    candidates.extend(
+        ["ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"]
+            .into_iter()
+            .filter_map(env::var_os)
+            .map(|origin| PathBuf::from(origin).join("7-Zip/7z.exe")),
+    );
+    candidates.extend(path_tools(if cfg!(windows) {
+        &["7z.exe", "7zz.exe"]
+    } else {
+        &["7zz", "7z"]
+    }));
+    candidates
+        .into_iter()
+        .filter_map(probe_seven)
+        .find(|tool| !tool.handlers.is_empty())
+}
+
+fn probe_rar(path: PathBuf) -> Option<PathBuf> {
+    if !executable(&path) {
+        return None;
+    }
+    let output = command(&path).arg("-?").output().ok()?;
+    let stdout = std::str::from_utf8(&output.stdout).ok()?;
+    stdout
+        .lines()
+        .any(|line| line.trim_start().starts_with("RAR ") && line.contains("Copyright"))
+        .then_some(path)
+}
+
+fn rar_tool() -> Option<PathBuf> {
+    if let Some(path) = explicit("ZIPWIZ_RAR") {
+        return probe_rar(path);
+    }
+    #[cfg(windows)]
+    if let Some(path) = ["ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"]
+        .into_iter()
+        .filter_map(env::var_os)
+        .map(|origin| PathBuf::from(origin).join("WinRAR/Rar.exe"))
+        .find_map(probe_rar)
+    {
+        return Some(path);
+    }
+    path_tools(if cfg!(windows) {
+        &["rar.exe"]
+    } else {
+        &["rar"]
+    })
+    .into_iter()
+    .find_map(probe_rar)
+}
+
+pub(crate) fn capabilities() -> Vec<Capability> {
+    let reader = seven_tool();
+    let writer = rar_tool();
+    let mut formats = Vec::new();
+    for format in Format::READ_VARIANTS {
+        if matches!(format, Format::Rar5) {
+            continue;
+        }
+        let rar = matches!(format, Format::Rar);
+        let read = reader
+            .as_ref()
+            .is_some_and(|tool| tool.supports(format) || (rar && tool.supports(Format::Rar5)));
+        let create = rar
+            && writer.is_some()
+            && reader
+                .as_ref()
+                .is_some_and(|tool| tool.supports(Format::Rar5));
+        let backend = if create {
+            "7-Zip verifier + user-installed RAR writer"
+        } else if read {
+            "7-Zip reader"
+        } else {
+            "requires full 7-Zip reader"
+        };
+        formats.push(crate::capability(
+            format.name(),
+            read,
+            create,
+            false,
+            backend,
+        ));
+    }
+    formats
+}
+
+fn property_set(record: &str) -> Result<HashMap<&str, &str>> {
+    let mut result = HashMap::new();
+    for line in record.lines() {
+        let (key, value) = line
+            .split_once(" = ")
+            .context("unsupported archive member listing line")?;
+        ensure!(
+            !value.chars().any(|c| c.is_control()),
+            "archive member listing contains a control character"
+        );
+        ensure!(
+            !result.contains_key(key),
+            "duplicate field in archive member listing: {key}"
+        );
+        if matches!(key, "Link" | "Symbolic Link" | "Hard Link" | "Copy Link")
+            && !matches!(value, "" | "-")
+        {
+            bail!("unsupported linked or special archive member");
+        }
+        result.insert(key, value);
+    }
+    Ok(result)
+}
+
+struct Listed {
+    argument: String,
+    entry: Entry,
+}
+
+fn parse_listing(text: &str, action: Action<'_>) -> Result<Vec<Listed>> {
+    let mut catalog = Catalog::default();
+    let mut result = Vec::new();
+    let mut root_seen = false;
+    let text = text.replace("\r\n", "\n");
+    for record in text.split("\n\n").filter(|part| !part.trim().is_empty()) {
+        ensure!(
+            record.starts_with("Path = "),
+            "unexpected archive tool listing record"
+        );
+        let fields = property_set(record)?;
+        let raw = *fields
+            .get("Path")
+            .context("archive tool omitted member name")?;
+        let size = fields
+            .get("Size")
+            .context("archive tool omitted member size")?
+            .parse::<u64>()?;
+        ensure!(
+            fields.get("Encrypted").is_none_or(|value| *value == "-"),
+            "encrypted members require a different reader"
+        );
+        for flag in [
+            "Split Before",
+            "Split After",
+            "Anti",
+            "Alternate Stream",
+            "Reparse Point",
+        ] {
+            ensure!(
+                fields
+                    .get(flag)
+                    .is_none_or(|value| matches!(*value, "-" | "")),
+                "unsupported archive member flag: {flag}"
+            );
+        }
+        ensure!(
+            fields
+                .get("Alternate Streams")
+                .is_none_or(|value| matches!(*value, "" | "-" | "0")),
+            "unsupported alternate streams"
+        );
+        let attributes = fields.get("Attributes").copied().unwrap_or("");
+        let ntfs = attributes.split_whitespace().next().unwrap_or("");
+        ensure!(!ntfs.contains('L'), "unsupported reparse member");
+        let mode = fields.get("Mode").copied().or_else(|| {
+            attributes.split_whitespace().find(|word| {
+                word.len() >= 10 && word.as_bytes()[1..].iter().all(|b| b"rwx-stST".contains(b))
+            })
+        });
+        if let Some(mode) = mode {
+            ensure!(
+                mode.is_empty() || mode.starts_with(['d', '-']),
+                "unsupported special archive member"
+            );
+        }
+        let is_dir = match fields.get("Folder").copied() {
+            Some("+") => true,
+            Some("-") | None => ntfs.contains('D') || mode.is_some_and(|s| s.starts_with('d')),
+            _ => bail!("unsupported archive folder marker"),
+        };
+        if !is_dir
+            && let Some(links) = fields.get("Links")
+            && !links.is_empty()
+        {
+            ensure!(
+                links.parse::<u64>()? <= 1,
+                "unsupported multiply linked archive file"
+            );
+        }
+        let logical = raw.replace('\\', "/");
+        let Some(name) = common::entry_name(&logical, is_dir) else {
+            ensure!(
+                !root_seen && size == 0,
+                "duplicate or invalid archive root directory"
+            );
+            root_seen = true;
+            continue;
+        };
+        let entry = Entry {
+            name: name.into(),
+            size,
+            is_dir,
+            modified_unix_seconds: None,
+        };
+        catalog.add(&entry)?;
+        result.push(Listed {
+            entry,
+            argument: raw.to_owned(),
+        });
+    }
+    action.checked_selection(&catalog)?;
+    Ok(result)
+}
+
+pub(crate) fn visit(
+    path: &Path,
+    options: &Options,
+    action: Action<'_>,
+    format: Format,
+) -> Result<Vec<Entry>> {
+    common::no_password(options)?;
+    let reader = seven_tool()
+        .filter(|tool| tool.supports(format))
+        .with_context(|| {
+            format!(
+                "install the full 7-Zip CLI to open {} archives",
+                format.name()
+            )
+        })?;
+    let archive_path = path.canonicalize()?;
+    let archive_arg = archive_path
+        .to_str()
+        .context("non-UTF-8 archive filename is unsupported by this backend")?;
+    let kind = format!("-t{}", format.handler());
+    let listing = inventory(
+        &reader.path,
+        &[
+            "l",
+            "-slt",
+            "-ba",
+            "-sccUTF-8",
+            "-bd",
+            &kind,
+            "--",
+            archive_arg,
+        ],
+    )?;
+    let entries = parse_listing(&listing, action)?;
+    if matches!(action, Action::Test) {
+        let status = command(&reader.path)
+            .args(["t", "-bso0", "-bsp0", "-bd", &kind, "--", archive_arg])
+            .stdout(Stdio::null())
+            .status()?;
+        ensure!(
+            status.success(),
+            "7-Zip reported archive data or checksum failure"
+        );
+    }
+    if matches!(action, Action::Extract { .. }) {
+        for item in &entries {
+            if item.entry.is_dir {
+                action.directory(&item.entry)?;
+            } else if action.wants(&item.entry.name) {
+                // The external command writes only stdout. All filesystem output is ours.
+                let include = format!("-i!{}", item.argument);
+                let mut child = command(&reader.path)
+                    .args([
+                        "x",
+                        "-so",
+                        "-spd",
+                        "-r-",
+                        "-bso0",
+                        "-bsp0",
+                        "-bd",
+                        &kind,
+                        &include,
+                        "--",
+                        archive_arg,
+                    ])
+                    .stdout(Stdio::piped())
+                    .spawn()?;
+                let stdout = child.stdout.take().context("missing member stream")?;
+                if let Err(error) = action.content(&item.entry, stdout) {
+                    stop(&mut child);
+                    return Err(error);
+                }
+                ensure!(
+                    child.wait()?.success(),
+                    "7-Zip could not extract member {:?}",
+                    item.entry.name
+                );
+            }
+        }
+    }
+    Ok(entries.into_iter().map(|item| item.entry).collect())
+}
+
+pub(crate) fn create_rar(path: &Path, sources: &[Source], options: &Options) -> Result<()> {
+    common::no_password(options)?;
+    let writer =
+        rar_tool().context("RAR creation requires a user-installed RAR command-line executable")?;
+    ensure!(
+        seven_tool().is_some_and(|tool| tool.supports(Format::Rar5)),
+        "RAR creation requires full 7-Zip to verify the result"
+    );
+    let level = common::level(options, [1, 3, 5], 0, 5)?;
+    ensure!(!sources.is_empty(), "RAR creation requires an input member");
+    let scratch = tempfile::tempdir()?;
+    let staged = scratch.path().join("files");
+    fs::create_dir(&staged)?;
+    for source in sources {
+        if source.is_dir {
+            fs::create_dir_all(staged.join(zipwiz_model::member_path(&source.name)?))?;
+        } else {
+            let mut dest = common::new_output(&staged, &source.name)?;
+            common::copy_exact(File::open(&source.path)?, &mut dest, source.size)?;
+            dest.flush()?;
+        }
+    }
+    let rar = scratch.path().join("payload.rar");
+    let status = command(&writer)
+        .current_dir(&staged)
+        .args([
+            "a",
+            "-ma5",
+            "-cfg-",
+            "-idq",
+            "-mt1",
+            "-r",
+            &format!("-m{level}"),
+            "--",
+        ])
+        .arg(&rar)
+        .arg(".")
+        .stdout(Stdio::null())
+        .status()?;
+    ensure!(
+        status.success(),
+        "RAR executable could not create the archive"
+    );
+    let mut output = File::create(path)?;
+    io::copy(&mut File::open(rar)?, &mut output)?;
+    output.flush()?;
+    Ok(())
+}

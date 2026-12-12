@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1a20">
+  <meta name="description" content="ZipWiz compression research, interactive benchmarks, software coverage, and reproducible measurement receipts.">
+  <link rel="canonical" href="https://batchrouter.github.io/ZipWiz/research/">
+  <link rel="icon" href="../assets/zipwiz.png" type="image/png">
+  <link rel="stylesheet" href="../assets/site.css">
+  <title>Compression research · ZipWiz</title>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <nav class="shell masthead-inner" aria-label="Main navigation">
+      <a class="brand" href="../"><img src="../assets/zipwiz.png" width="32" height="32" alt="">ZipWiz</a>
+      <div class="nav-links">
+        <a href="../#formats">Formats</a>
+        <a aria-current="page" href="./">Research</a>
+        <a href="https://github.com/BatchRouter/ZipWiz">Source</a>
+        <a class="nav-action" href="../#download">Download</a>
+      </div>
+    </nav>
+  </header>
+  <main class="shell" id="main" tabindex="-1">
+    <header class="research-header">
+      <h1>Compression, measured</h1>
+      <p class="intro">Compare archive sizes and creation and extraction times on the same input. Explore the experimental layouts that informed ZipWiz.</p>
+    </header>
+    <div class="research-grid">
+      <section class="research-panel" aria-labelledby="archive-lab-title">
+        <h2 id="archive-lab-title">CoreWiz research lab</h2>
+        <p>These results cover the experimental lab binary and stock tools. Each row describes the workload and method that produced it.</p>
+        <ul class="links">
+          <li><a href="lab/combinations/benchmarks.html">Benchmark explorer</a></li>
+          <li><a href="lab/combinations/top5.html">Top 5 programs and measurement winners</a></li>
+          <li><a href="lab/combinations/combinations.html">Metadata and compression combinations</a></li>
+          <li><a href="lab/combinations/software.html">Software coverage</a></li>
+          <li><a href="lab/combinations/scores.html">Scores across workloads</a></li>
+        </ul>
+      </section>
+      <section class="research-panel" aria-labelledby="zipwiz-release-title">
+        <h2 id="zipwiz-release-title">ZipWiz v0.1.0</h2>
+        <p>The v0.1.0 CLI measurements record the tested executable, datasets, settings and restore checks.</p>
+        <ul class="links">
+          <li><a href="release/">v0.1.0 results and profile rankings</a></li>
+          <li><a href="https://github.com/BatchRouter/ZipWiz/blob/v0.1.0/docs/performance.md">Release performance and methodology</a></li>
+          <li><a href="https://github.com/BatchRouter/ZipWiz/tree/v0.1.0/evidence">Release evidence files</a></li>
+          <li><a href="../#formats">Features and format support</a></li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="provenance" aria-labelledby="receipts-title">
+      <h2 id="receipts-title">Reproduce the research</h2>
+      <p class="intro">
+        The archived dashboards work offline and link to their measured input identities, commands and raw results.
+        The public research snapshot preserves the tested CoreWiz revision and hashes of the files served here.
+      </p>
+      <ul class="links">
+        <li><a href="lab/combinations/README.md">Study and findings</a></li>
+        <li><a href="lab/combinations/protocol.md">Research protocol</a></li>
+        <li><a href="lab/SNAPSHOT.json">Source revision and SHA-256 manifest</a></li>
+        <li><a href="https://github.com/BatchRouter/CoreWiz/tree/43f0ecd1dc7f4f589213ad23d0bfe585875acf11/research/zipwiz">Research source in CoreWiz</a></li>
+      </ul>
+    </section>
+  </main>
+  <footer class="footer">
+    <div class="shell footer-inner">
+      <a class="brand" href="../"><img src="../assets/zipwiz.png" width="30" height="30" alt="">ZipWiz</a>
+      <div class="links footer-links">
+        <a href="https://batchrouter.com">BatchRouter</a>
+        <a href="https://batchrouter.github.io/StartWiz/">StartWiz</a>
+        <a href="https://github.com/BatchRouter/ZipWiz">Source</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

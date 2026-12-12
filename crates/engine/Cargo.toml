@@ -1,0 +1,15 @@
+[package]
+name = "zipwiz-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow = "1"
+same-file = "1"
+serde = { version = "1", features = ["derive"] }
+tempfile = "3"
+unicode-normalization = "0.1"
+zipwiz-formats = { path = "../formats" }
+zipwiz-model = { path = "../model" }
+zipwiz-native = { path = "../native" }

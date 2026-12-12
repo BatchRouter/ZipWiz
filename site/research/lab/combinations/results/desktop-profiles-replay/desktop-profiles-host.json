@@ -1,0 +1,123 @@
+{
+  "started_utc": "2026-12-12T21:07:02.656990+00:00",
+  "finished_utc": "2026-12-12T21:08:56.030742+00:00",
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "python": "3.12.10",
+  "psutil": "7.2.2",
+  "affinity_logical_cpu": 10,
+  "scratch_volume": "C:",
+  "seed": 70261882,
+  "timed_rounds": 2,
+  "unscored_warmups": 1,
+  "expected_rows": 6,
+  "verified_rows": 4,
+  "timeout_seconds": 40,
+  "runner_sha256": "f140ed4ecc3e8152e3ea2213a2aae9cfa9dd92f054a6cc7d9985aa53a4b25889",
+  "fixture_manifests": {
+    "fixtures.json": "f79de16dc5df14c8f13b479d2cead701d09e81ef7d1f26cd3e8961367e72c510",
+    "transfer-fixtures.json": "3e474124123a20bd2a1d0187dda69b9448095160b8f4fe1a1de62b7d2fc1f7c3"
+  },
+  "planned_cells": [
+    [
+      "ripgrep",
+      "powershell-archive-optimal"
+    ],
+    [
+      "silesia-dickens",
+      "explorer-shell-zip"
+    ]
+  ],
+  "cases": {
+    "ripgrep": {
+      "file_count": 212,
+      "raw_bytes": 3025946,
+      "path_order_tree_sha256": "a4774eb2b25cf8c57dcbfdde2afd5a249fcdaa0146d47f12fbd024455f3968dd"
+    },
+    "silesia-dickens": {
+      "file_count": 1,
+      "raw_bytes": 10192446,
+      "path_order_tree_sha256": "c789507353c709ae8a97f1d099944d2f7b0b47f66edd5b4d085a51f4fe2568a6"
+    },
+    "dwd-hamburg": {
+      "file_count": 1,
+      "raw_bytes": 8414208,
+      "path_order_tree_sha256": "baba2f90f29d4be6df53580d3d0c548e2bedc1e7337b685d881fb1a2c0878f16"
+    }
+  },
+  "tools": {
+    "explorer": {
+      "program": "Windows File Explorer",
+      "version": "Windows ZIP folder handler 10.0.26100.8117",
+      "executable": "powershell.exe",
+      "executable_sha256": "60c9b29843624dd8af6b6a7b26147753be6aeef65098b9a503cc50850afe410f",
+      "authenticode_observed": null,
+      "package": null,
+      "package_url": null,
+      "package_sha256": null,
+      "archive_handler_sha256": "4dc02af295f774c60777040e06b8c5cf6b0df8ef4d8bad7c8650b10b244c133b"
+    },
+    "powershell": {
+      "program": "PowerShell Archive",
+      "version": "Windows PowerShell 5.1.26100.9711, Archive 1.0.1.0",
+      "executable": "powershell.exe",
+      "executable_sha256": "60c9b29843624dd8af6b6a7b26147753be6aeef65098b9a503cc50850afe410f",
+      "authenticode_observed": {
+        "status": "Valid",
+        "signer": "Microsoft Windows",
+        "thumbprint": "667BBA1E1F478221AA65DE4F75187A751B03A453"
+      },
+      "package": null,
+      "package_url": null,
+      "package_sha256": null,
+      "module_sha256": "1653f6a8e17c5f30d962bbb9d64f9f293b5c488be48651491545fbe03ee04e73"
+    }
+  },
+  "profiles": {
+    "powershell-archive-optimal": {
+      "tool": "powershell",
+      "extension": "zip",
+      "create": [
+        "-NoLogo",
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "$ErrorActionPreference='Stop'; $items=@(Get-ChildItem -LiteralPath . -Force | ForEach-Object {$_.FullName}); Compress-Archive -LiteralPath $items -DestinationPath $env:ZIPWIZ_DESKTOP_ARCHIVE -CompressionLevel Optimal"
+      ],
+      "extract": [
+        "-NoLogo",
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "$ErrorActionPreference='Stop'; Expand-Archive -LiteralPath $env:ZIPWIZ_DESKTOP_ARCHIVE -DestinationPath $env:ZIPWIZ_DESKTOP_RESTORE"
+      ],
+      "extract_cwd": "source"
+    },
+    "explorer-shell-zip": {
+      "tool": "explorer",
+      "extension": "zip",
+      "create": [
+        "-NoLogo",
+        "-NoProfile",
+        "-NonInteractive",
+        "-STA",
+        "-Command",
+        "$ErrorActionPreference='Stop'; $shell=New-Object -ComObject Shell.Application; \n    $folder=$shell.NameSpace($env:ZIPWIZ_DESKTOP_ARCHIVE); if ($null -eq $folder) { throw 'ZIP namespace unavailable' }\n    $folder.CopyHere($shell.NameSpace((Get-Location).Path).Items(), 1044)\n    Add-Type -AssemblyName System.IO.Compression.FileSystem\n    $stop=[DateTime]::UtcNow.AddSeconds(25)\n    do {\n        $ready=$false\n        try {\n            $zip=[System.IO.Compression.ZipFile]::OpenRead($env:ZIPWIZ_DESKTOP_ARCHIVE)\n            try {\n                $files=@($zip.Entries | Where-Object Name)\n                $ready=$files.Count -eq [int]$env:ZIPWIZ_DESKTOP_FILE_COUNT -and\n                    ($files | Measure-Object -Property Length -Sum).Sum -eq [long]$env:ZIPWIZ_DESKTOP_BYTES\n            } finally { $zip.Dispose() }\n        } catch { }\n        if (!$ready) { Start-Sleep -Milliseconds 25 }\n    } until ($ready -or [DateTime]::UtcNow -gt $stop)\n    if (!$ready) { throw 'ZIP write did not finish' }\n    if (!(Get-Process -Id $PID).Modules.Where({$_.ModuleName -eq 'zipfldr.dll'})) { throw 'zipfldr.dll not loaded in host' }\n"
+      ],
+      "extract": [
+        "-NoLogo",
+        "-NoProfile",
+        "-NonInteractive",
+        "-STA",
+        "-Command",
+        "$ErrorActionPreference='Stop'; $shell=New-Object -ComObject Shell.Application; \n    $folder=$shell.NameSpace($env:ZIPWIZ_DESKTOP_ARCHIVE); if ($null -eq $folder) { throw 'ZIP namespace unavailable' }\n    $shell.NameSpace($env:ZIPWIZ_DESKTOP_RESTORE).CopyHere($folder.Items(), 1044)\n    $stop=[DateTime]::UtcNow.AddSeconds(25)\n    do {\n        $files=@(Get-ChildItem -LiteralPath $env:ZIPWIZ_DESKTOP_RESTORE -Force -Recurse -File)\n        $ready=$files.Count -eq [int]$env:ZIPWIZ_DESKTOP_FILE_COUNT -and\n             ($files | Measure-Object -Property Length -Sum).Sum -eq [long]$env:ZIPWIZ_DESKTOP_BYTES\n        if ($ready) {\n            foreach ($file in $files) {\n                try {\n                    $read=[System.IO.File]::Open($file.FullName, 'Open', 'Read', 'Read')\n                    $read.Dispose()\n                } catch { $ready=$false; break }\n            }\n        }\n        if (!$ready) { Start-Sleep -Milliseconds 25 }\n    } until ($ready -or [DateTime]::UtcNow -gt $stop)\n    if (!$ready) { throw 'ZIP restore did not finish' }\n"
+      ],
+      "extract_cwd": "source"
+    }
+  },
+  "method": "fresh scratch per cell, native subprocess wall time, cached inputs, randomized each round, exact regular-file tree verification",
+  "concurrent_work": "Other matrix lanes could share the disk, memory subsystem and OS cache.",
+  "unmeasured": {
+    "WinZip": "The command-line add-on requires WinZip 17 or newer. No official portable distribution of the product plus add-on was established. No installation or registration performed."
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "dwd-hamburg": ["auto-sampled-v1", "path-256k-zstd3-shuffle4", "path-256k-zstd3-delta4-lag16-shuffle4"],
+  "zstd-releases": ["auto-sampled-v1", "path-cdc64k-zstd3-raw-dedup"]
+}

@@ -1,0 +1,495 @@
+{
+  "cases": {
+    "ripgrep": {
+      "file_count": 212,
+      "input_receipt": "fixtures.json",
+      "origin": [
+        "ripgrep.tar.gz"
+      ],
+      "path_order_tree_sha256": "a4774eb2b25cf8c57dcbfdde2afd5a249fcdaa0146d47f12fbd024455f3968dd",
+      "raw_bytes": 3025946,
+      "verification_tree_sha256": "505d15d7eb82cf559cb36b26151e910312826e997637d23eeb8c33bc732f4da8"
+    },
+    "zstd-releases": {
+      "file_count": 1885,
+      "input_receipt": "transfer-fixtures.json",
+      "origin": [
+        "zstd-v1.5.5.tar.gz",
+        "zstd-v1.5.6.tar.gz",
+        "zstd-v1.5.7.tar.gz"
+      ],
+      "path_order_tree_sha256": "f50ac649c397becc5ea839d8d22ee31f072c97bd34567dd4cbeca0e6d05c22d4",
+      "raw_bytes": 24557218,
+      "verification_tree_sha256": "9abb0cce2fbc191f07969c1c10f987574fa99640476a6b44041717d8f9501c03"
+    }
+  },
+  "cpu_affinity": [
+    8
+  ],
+  "distribution": "Ubuntu 24.04.5 LTS",
+  "expected_case_methods": {
+    "ripgrep": [
+      "7zz-lzma2-5",
+      "7zz-lzma2-9",
+      "7zz-lzma2-9-type",
+      "7zz-lzma2-9-text-type",
+      "7zz-ppmd-6-16m",
+      "7zz-ppmd-6-64m",
+      "gnu-tar-xz6",
+      "lab-solid-zstd8",
+      "lab-auto",
+      "lab-cdc-dedup",
+      "density-path-xz9-plain",
+      "density-type-xz9-plain",
+      "density-type-xz9-dedup",
+      "density-history-xz9-dedup",
+      "density-type-xz9e-dedup",
+      "density-type-xz9e-pb0-dedup",
+      "density-path-zstd16-plain",
+      "density-path-zstd22-dedup",
+      "density-type-zstd22-dedup",
+      "density-history-zstd22-dedup"
+    ],
+    "zstd-releases": [
+      "7zz-lzma2-5",
+      "7zz-lzma2-9",
+      "7zz-lzma2-9-type",
+      "7zz-lzma2-9-text-type",
+      "7zz-ppmd-6-16m",
+      "7zz-ppmd-6-64m",
+      "gnu-tar-xz6",
+      "lab-solid-zstd8",
+      "lab-auto",
+      "lab-cdc-dedup",
+      "density-path-xz9-plain",
+      "density-type-xz9-plain",
+      "density-type-xz9-dedup",
+      "density-history-xz9-dedup",
+      "density-type-xz9e-dedup",
+      "density-type-xz9e-pb0-dedup",
+      "density-path-zstd16-plain",
+      "density-path-zstd22-dedup",
+      "density-type-zstd22-dedup",
+      "density-history-zstd22-dedup"
+    ]
+  },
+  "filesystem": "ext2/ext3",
+  "frozen_lab_revision": "0c55cec977cf1b00195dbff352820a07352926f3",
+  "measured_rounds": 2,
+  "methods": [
+    {
+      "arguments": [
+        "-m0=LZMA2",
+        "-mx=5"
+      ],
+      "category": "archive",
+      "experimental": false,
+      "format": "solid 7z LZMA2 level 5",
+      "id": "7zz-lzma2-5",
+      "program": "7-Zip",
+      "tools": [
+        {
+          "binary_sha256": "a1860fdf0d6ec395e0e277e5222e9aa488747db4aa5c87d1ec879a0916ba0b2f",
+          "executable": "7zz",
+          "version": "7-Zip (z) 25.01 (x64) : Copyright (c) 1999-2025 Igor Pavlov : 2025-08-03"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "-m0=LZMA2",
+        "-mx=9",
+        "-mqs=off"
+      ],
+      "category": "archive",
+      "experimental": false,
+      "format": "solid 7z LZMA2 level 9",
+      "id": "7zz-lzma2-9",
+      "program": "7-Zip",
+      "tools": [
+        {
+          "binary_sha256": "a1860fdf0d6ec395e0e277e5222e9aa488747db4aa5c87d1ec879a0916ba0b2f",
+          "executable": "7zz",
+          "version": "7-Zip (z) 25.01 (x64) : Copyright (c) 1999-2025 Igor Pavlov : 2025-08-03"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "-m0=LZMA2",
+        "-mx=9",
+        "-mqs=on"
+      ],
+      "category": "archive",
+      "experimental": false,
+      "format": "solid 7z LZMA2 level 9 / type sort",
+      "id": "7zz-lzma2-9-type",
+      "program": "7-Zip",
+      "tools": [
+        {
+          "binary_sha256": "a1860fdf0d6ec395e0e277e5222e9aa488747db4aa5c87d1ec879a0916ba0b2f",
+          "executable": "7zz",
+          "version": "7-Zip (z) 25.01 (x64) : Copyright (c) 1999-2025 Igor Pavlov : 2025-08-03"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "-m0=LZMA2:d=32m:fb=273:lc=3:lp=0:pb=0",
+        "-mx=9",
+        "-mqs=on"
+      ],
+      "category": "archive",
+      "experimental": false,
+      "format": "solid 7z LZMA2 level 9 / type sort / pb=0",
+      "id": "7zz-lzma2-9-text-type",
+      "program": "7-Zip",
+      "tools": [
+        {
+          "binary_sha256": "a1860fdf0d6ec395e0e277e5222e9aa488747db4aa5c87d1ec879a0916ba0b2f",
+          "executable": "7zz",
+          "version": "7-Zip (z) 25.01 (x64) : Copyright (c) 1999-2025 Igor Pavlov : 2025-08-03"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "-m0=PPMd:o=6:mem=16m",
+        "-mx=9"
+      ],
+      "category": "archive",
+      "experimental": false,
+      "format": "solid 7z PPMd order 6 / 16 MiB",
+      "id": "7zz-ppmd-6-16m",
+      "program": "7-Zip",
+      "tools": [
+        {
+          "binary_sha256": "a1860fdf0d6ec395e0e277e5222e9aa488747db4aa5c87d1ec879a0916ba0b2f",
+          "executable": "7zz",
+          "version": "7-Zip (z) 25.01 (x64) : Copyright (c) 1999-2025 Igor Pavlov : 2025-08-03"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "-m0=PPMd:o=6:mem=64m",
+        "-mx=9"
+      ],
+      "category": "archive",
+      "experimental": false,
+      "format": "solid 7z PPMd order 6 / 64 MiB",
+      "id": "7zz-ppmd-6-64m",
+      "program": "7-Zip",
+      "tools": [
+        {
+          "binary_sha256": "a1860fdf0d6ec395e0e277e5222e9aa488747db4aa5c87d1ec879a0916ba0b2f",
+          "executable": "7zz",
+          "version": "7-Zip (z) 25.01 (x64) : Copyright (c) 1999-2025 Igor Pavlov : 2025-08-03"
+        }
+      ]
+    },
+    {
+      "arguments": [],
+      "category": "archive",
+      "experimental": false,
+      "format": "tar+XZ level 6",
+      "id": "gnu-tar-xz6",
+      "program": "GNU tar",
+      "tools": [
+        {
+          "binary_sha256": "c5040264a2663f3e0fe0963c4518d54e6292f1a84a7279144ac00ed1079d9df5",
+          "executable": "tar",
+          "version": "tar (GNU tar) 1.35"
+        },
+        {
+          "binary_sha256": "9e38d1c49a0817d6c73e49b912a99baf88b8880da472289b43d3e2adfb2b522e",
+          "executable": "xz",
+          "version": "xz (XZ Utils) 5.4.5"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "path-solid-zstd8"
+      ],
+      "category": "archive",
+      "experimental": false,
+      "format": "ZWL path-solid-zstd8",
+      "id": "lab-solid-zstd8",
+      "program": "ZipWiz Lab",
+      "tools": [
+        {
+          "binary_sha256": "94ae12b2ce134b2fe71532799f872b19d975c8846a381f754ffb9ce5c6820da9",
+          "executable": "zipwiz-lab",
+          "version": "Frozen source 0c55cec977cf1b00195dbff352820a07352926f3"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "auto-sampled-v1"
+      ],
+      "category": "archive",
+      "experimental": false,
+      "format": "ZWL auto-sampled-v1",
+      "id": "lab-auto",
+      "program": "ZipWiz Lab",
+      "tools": [
+        {
+          "binary_sha256": "94ae12b2ce134b2fe71532799f872b19d975c8846a381f754ffb9ce5c6820da9",
+          "executable": "zipwiz-lab",
+          "version": "Frozen source 0c55cec977cf1b00195dbff352820a07352926f3"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "path-cdc64k-zstd3-raw-dedup"
+      ],
+      "category": "archive",
+      "experimental": false,
+      "format": "ZWL path-cdc64k-zstd3-raw-dedup",
+      "id": "lab-cdc-dedup",
+      "program": "ZipWiz Lab",
+      "tools": [
+        {
+          "binary_sha256": "94ae12b2ce134b2fe71532799f872b19d975c8846a381f754ffb9ce5c6820da9",
+          "executable": "zipwiz-lab",
+          "version": "Frozen source 0c55cec977cf1b00195dbff352820a07352926f3"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "xz9",
+        "path",
+        "plain"
+      ],
+      "category": "archive",
+      "experimental": true,
+      "format": "ZWD XZ9 / path / plain",
+      "id": "density-path-xz9-plain",
+      "program": "ZipWiz density prototype",
+      "tools": [
+        {
+          "binary_sha256": "0822462274f9f80f13388767610f825b50be6dd9521ceebc3624dc3f8c7c22d3",
+          "executable": "zipwiz-density",
+          "version": "zipwiz-density 0.1.0"
+        },
+        {
+          "binary_sha256": "9e38d1c49a0817d6c73e49b912a99baf88b8880da472289b43d3e2adfb2b522e",
+          "executable": "xz",
+          "version": "xz (XZ Utils) 5.4.5"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "xz9",
+        "type",
+        "plain"
+      ],
+      "category": "archive",
+      "experimental": true,
+      "format": "ZWD XZ9 / type / plain",
+      "id": "density-type-xz9-plain",
+      "program": "ZipWiz density prototype",
+      "tools": [
+        {
+          "binary_sha256": "0822462274f9f80f13388767610f825b50be6dd9521ceebc3624dc3f8c7c22d3",
+          "executable": "zipwiz-density",
+          "version": "zipwiz-density 0.1.0"
+        },
+        {
+          "binary_sha256": "9e38d1c49a0817d6c73e49b912a99baf88b8880da472289b43d3e2adfb2b522e",
+          "executable": "xz",
+          "version": "xz (XZ Utils) 5.4.5"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "xz9",
+        "type",
+        "dedup"
+      ],
+      "category": "archive",
+      "experimental": true,
+      "format": "ZWD XZ9 / type / dedup",
+      "id": "density-type-xz9-dedup",
+      "program": "ZipWiz density prototype",
+      "tools": [
+        {
+          "binary_sha256": "0822462274f9f80f13388767610f825b50be6dd9521ceebc3624dc3f8c7c22d3",
+          "executable": "zipwiz-density",
+          "version": "zipwiz-density 0.1.0"
+        },
+        {
+          "binary_sha256": "9e38d1c49a0817d6c73e49b912a99baf88b8880da472289b43d3e2adfb2b522e",
+          "executable": "xz",
+          "version": "xz (XZ Utils) 5.4.5"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "xz9",
+        "history",
+        "dedup"
+      ],
+      "category": "archive",
+      "experimental": true,
+      "format": "ZWD XZ9 / history / dedup",
+      "id": "density-history-xz9-dedup",
+      "program": "ZipWiz density prototype",
+      "tools": [
+        {
+          "binary_sha256": "0822462274f9f80f13388767610f825b50be6dd9521ceebc3624dc3f8c7c22d3",
+          "executable": "zipwiz-density",
+          "version": "zipwiz-density 0.1.0"
+        },
+        {
+          "binary_sha256": "9e38d1c49a0817d6c73e49b912a99baf88b8880da472289b43d3e2adfb2b522e",
+          "executable": "xz",
+          "version": "xz (XZ Utils) 5.4.5"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "xz9e",
+        "type",
+        "dedup"
+      ],
+      "category": "archive",
+      "experimental": true,
+      "format": "ZWD XZ9E / type / dedup",
+      "id": "density-type-xz9e-dedup",
+      "program": "ZipWiz density prototype",
+      "tools": [
+        {
+          "binary_sha256": "0822462274f9f80f13388767610f825b50be6dd9521ceebc3624dc3f8c7c22d3",
+          "executable": "zipwiz-density",
+          "version": "zipwiz-density 0.1.0"
+        },
+        {
+          "binary_sha256": "9e38d1c49a0817d6c73e49b912a99baf88b8880da472289b43d3e2adfb2b522e",
+          "executable": "xz",
+          "version": "xz (XZ Utils) 5.4.5"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "xz9e-pb0",
+        "type",
+        "dedup"
+      ],
+      "category": "archive",
+      "experimental": true,
+      "format": "ZWD XZ9E-PB0 / type / dedup",
+      "id": "density-type-xz9e-pb0-dedup",
+      "program": "ZipWiz density prototype",
+      "tools": [
+        {
+          "binary_sha256": "0822462274f9f80f13388767610f825b50be6dd9521ceebc3624dc3f8c7c22d3",
+          "executable": "zipwiz-density",
+          "version": "zipwiz-density 0.1.0"
+        },
+        {
+          "binary_sha256": "9e38d1c49a0817d6c73e49b912a99baf88b8880da472289b43d3e2adfb2b522e",
+          "executable": "xz",
+          "version": "xz (XZ Utils) 5.4.5"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "zstd16",
+        "path",
+        "plain"
+      ],
+      "category": "archive",
+      "experimental": true,
+      "format": "ZWD ZSTD16 / path / plain",
+      "id": "density-path-zstd16-plain",
+      "program": "ZipWiz density prototype",
+      "tools": [
+        {
+          "binary_sha256": "0822462274f9f80f13388767610f825b50be6dd9521ceebc3624dc3f8c7c22d3",
+          "executable": "zipwiz-density",
+          "version": "zipwiz-density 0.1.0"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "zstd22",
+        "path",
+        "dedup"
+      ],
+      "category": "archive",
+      "experimental": true,
+      "format": "ZWD ZSTD22 / path / dedup",
+      "id": "density-path-zstd22-dedup",
+      "program": "ZipWiz density prototype",
+      "tools": [
+        {
+          "binary_sha256": "0822462274f9f80f13388767610f825b50be6dd9521ceebc3624dc3f8c7c22d3",
+          "executable": "zipwiz-density",
+          "version": "zipwiz-density 0.1.0"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "zstd22",
+        "type",
+        "dedup"
+      ],
+      "category": "archive",
+      "experimental": true,
+      "format": "ZWD ZSTD22 / type / dedup",
+      "id": "density-type-zstd22-dedup",
+      "program": "ZipWiz density prototype",
+      "tools": [
+        {
+          "binary_sha256": "0822462274f9f80f13388767610f825b50be6dd9521ceebc3624dc3f8c7c22d3",
+          "executable": "zipwiz-density",
+          "version": "zipwiz-density 0.1.0"
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "zstd22",
+        "history",
+        "dedup"
+      ],
+      "category": "archive",
+      "experimental": true,
+      "format": "ZWD ZSTD22 / history / dedup",
+      "id": "density-history-zstd22-dedup",
+      "program": "ZipWiz density prototype",
+      "tools": [
+        {
+          "binary_sha256": "0822462274f9f80f13388767610f825b50be6dd9521ceebc3624dc3f8c7c22d3",
+          "executable": "zipwiz-density",
+          "version": "zipwiz-density 0.1.0"
+        }
+      ]
+    }
+  ],
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "processor": "AMD Ryzen 5 3600 6-Core Processor",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5\n",
+  "scope": "regular-file names, sizes and bytes. Single-file archive size. Linux wall-clock timing.",
+  "seed": 24301,
+  "source_sha256": {
+    "Cargo.lock": "521654a239be425161e478ce249b826b02f0bd7e3a07d3ab75be6bc8948af193",
+    "Cargo.toml": "9ab17f5c524a3df27990ae5d60b9ec0452c9b5c626bbb83cefe4fb6cd0738074",
+    "src/main.rs": "da9970e4edc4b4046657dc0732f8ab74e88d7ed5486374ca5f38122aa4685119"
+  },
+  "timeout_seconds_per_command": 240,
+  "warmups": 1
+}

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+X-KDE-ServiceTypes=KonqPopupMenu/Plugin
+MimeType=all/all;
+Actions=ZipWizCompress;
+
+[Desktop Action ZipWizCompress]
+Name=Compress with ZipWiz
+Icon=package-x-generic
+Exec=zipwiz-desktop --compress -- %F

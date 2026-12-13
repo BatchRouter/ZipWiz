@@ -27,6 +27,8 @@ jobs:
       - name: Render the public installation command
         id: site
         shell: bash
+        env:
+          ZIPWIZ_RELEASE_API_TOKEN: ${{ github.token }}
         run: |
           mkdir _site
           cp -a site/. _site/
@@ -42,6 +44,8 @@ jobs:
           fi
       - name: Install, restore and uninstall with the published command
         if: steps.site.outputs.published == 'true'
+        env:
+          ZIPWIZ_RELEASE_API_TOKEN: ${{ github.token }}
         run: |
           test "$GITHUB_ACTIONS" = true
           test "$RUNNER_ENVIRONMENT" = github-hosted

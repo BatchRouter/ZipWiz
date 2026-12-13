@@ -7,6 +7,7 @@ from hashlib import sha256
 from html import escape
 from html.parser import HTMLParser
 import json
+from os import environ
 from pathlib import Path
 import re
 from shlex import quote
@@ -90,7 +91,10 @@ def asset_names(home: Page) -> set[str]:
 
 
 def release_metadata():
-    with urlopen(Request(API, headers=HEADERS), timeout=30) as response:
+    request = Request(API, headers=HEADERS)
+    if token := environ.get("ZIPWIZ_RELEASE_API_TOKEN"):
+        request.add_unredirected_header("Authorization", f"Bearer {token}")
+    with urlopen(request, timeout=30) as response:
         release = json.load(response)
     if release["tag_name"] != TAG:
         raise ValueError(f"GitHub returned an unexpected release tag: {release['tag_name']}")

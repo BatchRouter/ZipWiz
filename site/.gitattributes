@@ -1,2 +1,6 @@
 # Match the published checksum manifest on both Windows and Unix checkouts.
 research/lab/** text=auto eol=lf
+
+# Preserve the measured Windows CSV bytes used in the release evidence digests.
+research/release/performance*.csv -text whitespace=cr-at-eol
+research/release/performance-*-identity.json text eol=lf

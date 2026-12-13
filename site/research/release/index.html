@@ -58,7 +58,14 @@
     <div class="research-panel">
       <h2>How to read these numbers</h2>
       <p>Each profile ran 1 warmup and 5 measured rounds per input, with a 60-second limit for each command. The verified rounds restored the original names and file bytes. Timing covers each CLI operation, including process startup. Sizes include the complete archive and its own format overhead. All settings use unencrypted archives.</p>
-      <p><a href="https://github.com/BatchRouter/ZipWiz/blob/v0.1.0/docs/performance.md">Full methodology and reproduction instructions</a></p>
+      <p>The public Windows x64 <code>zwz.exe</code> reproduced all 12 native archive
+        outputs byte for byte and verified the restored paths, file bytes and modification times. Executable
+        SHA-256 <code>a65f685b751ac3d6b67ed2488746e2a074756f0ab34c3fc24fe4969e32c1a0fe</code>. The timings on this page refer to the earlier measured build above.</p>
+      <p>The CSV downloads preserve the original Windows CRLF bytes used in the verification hashes. The release tag
+        stores the same recorded data with LF line endings.</p>
+      <p><a href="performance-final-identity.json">Published Windows CLI identity receipt</a> ·
+        <a href="https://github.com/BatchRouter/ZipWiz/blob/main/evidence/performance-final-identity.json">Receipt in the repository</a></p>
+      <p><a href="https://github.com/BatchRouter/ZipWiz/blob/main/docs/performance.md">Full methodology and reproduction instructions</a></p>
       <ul class="links"><li><a href="performance.csv">Raw trials</a></li><li><a href="performance-summary.csv">Summary CSV</a></li><li><a href="performance-host.json">Host, tool hashes and command profiles</a></li><li><a href="performance-fixtures.json">Fixture identities</a></li></ul>
     </div>
     <section class="section" id="ripgrep" aria-labelledby="ripgrep-heading">

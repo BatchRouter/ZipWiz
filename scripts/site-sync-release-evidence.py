@@ -5,6 +5,7 @@ import argparse
 from collections import defaultdict
 import csv
 from fractions import Fraction
+from hashlib import sha256
 from html import escape
 import json
 from pathlib import Path
@@ -18,6 +19,8 @@ FILES = (
     "performance-host.json",
     "performance-fixtures.json",
 )
+FINAL_IDENTITY = "performance-final-identity.json"
+RELEASE = "https://github.com/BatchRouter/ZipWiz"
 CASES = {
     "ripgrep": "ripgrep 14.1.1 source tree",
     "dwd-hamburg": "Hamburg weather projection",
@@ -108,6 +111,50 @@ def read_evidence(evidence: Path, expected_digest: str | None):
             labels = {FAILED_STAGE.get(trial["status"], "Trial failed") for trial in observed if trial not in valid}
             row["failure_detail"] = ", ".join(sorted(labels))
     return host, rows
+
+
+def read_final_identity(evidence: Path, host):
+    path = evidence / FINAL_IDENTITY
+    if not path.is_file():
+        return None
+    content = path.read_text(encoding="utf-8-sig")
+    if PRIVATE_MARKERS.search(content):
+        raise ValueError(f"{FINAL_IDENTITY} contains a local path")
+    identity = json.loads(content)
+    package = identity["package_provenance"]
+    cli_url = f"{RELEASE}/releases/download/v0.1.0/zipwiz-windows-x64-cli.zip"
+    if (
+        identity["measured_zipwiz_sha256"] != host["tools"]["zipwiz"]["binary_sha256"]
+        or identity["measured_receipt_sha256"] != sha256((evidence / "performance.csv").read_bytes()).hexdigest()
+        or identity["measured_receipt_representation"] != "original-windows-crlf"
+        or package["tag"] != "v0.1.0"
+        or package["cli_package_url"] != cli_url
+        or identity["final_zipwiz_version"] != "zwz 0.1.0"
+        or identity["final_executable"] != "zwz.exe"
+        or package["cli_executable_name"] != "zwz.exe"
+        or identity["final_zipwiz_sha256"] != package["cli_executable_sha256"]
+        or any(not re.fullmatch(r"[a-f0-9]{64}", package[key])
+               for key in ("cli_package_sha256", "cli_executable_sha256"))
+    ):
+        raise ValueError("Final package provenance differs from the measured release evidence")
+
+    profiles = {profile["id"] for profile in host["profiles"] if profile["tool"] == "zipwiz"}
+    expected_cells = {(case, profile) for case in CASES for profile in profiles}
+    checks = identity["cases"]
+    if len(checks) != len(expected_cells) or {(check["case"], check["method"]) for check in checks} != expected_cells:
+        raise ValueError("Final binary identity receipt does not cover every native profile and fixture")
+    measured = defaultdict(set)
+    for row in csv_rows(evidence / "performance.csv"):
+        if row["phase"] == "measured" and row["verified"] == "1" and row["method"] in profiles:
+            measured[row["case"], row["method"]].add((int(row["archive_bytes"]), row["archive_sha256"]))
+    for check in checks:
+        key = check["case"], check["method"]
+        actual = (check["archive_bytes"], check["archive_sha256"])
+        expected = (check["expected_archive_bytes"], check["expected_archive_sha256"])
+        flags = ("identical", "verified", "archive_bytes_identical", "all_timestamps_identical")
+        if actual != expected or actual not in measured[key] or not all(check[field] for field in flags):
+            raise ValueError(f"The published binary did not reproduce the measured archive for {key}")
+    return identity
 
 
 def cell(value) -> str:
@@ -242,7 +289,7 @@ def sections(rows):
 </section>"""
 
 
-def render(host, rows):
+def render(host, rows, identity=None):
     tool = host["tools"]["zipwiz"]
     nav = "".join(f'<a href="#{key}">{escape(label)}</a>' for key, label in CASES.items())
     links = (
@@ -252,6 +299,18 @@ def render(host, rows):
         ("performance-fixtures.json", "Fixture identities"),
     )
     receipts = "".join(f'<li><a href="{file}">{label}</a></li>' for file, label in links)
+    report_ref = "main" if identity else "v0.1.0"
+    identity_note = ""
+    if identity:
+        matches = len(identity["cases"])
+        digest = escape(identity["final_zipwiz_sha256"])
+        identity_note = f"""<p>The public Windows x64 <code>zwz.exe</code> reproduced all {matches} native archive
+        outputs byte for byte and verified the restored paths, file bytes and modification times. Executable
+        SHA-256 <code>{digest}</code>. The timings on this page refer to the earlier measured build above.</p>
+      <p>The CSV downloads preserve the original Windows CRLF bytes used in the verification hashes. The release tag
+        stores the same recorded data with LF line endings.</p>
+      <p><a href="{FINAL_IDENTITY}">Published Windows CLI identity receipt</a> ·
+        <a href="{RELEASE}/blob/main/evidence/{FINAL_IDENTITY}">Receipt in the repository</a></p>"""
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -283,7 +342,8 @@ def render(host, rows):
     <div class="research-panel">
       <h2>How to read these numbers</h2>
       <p>Each profile ran {host["warmups"]} warmup and {host["rounds"]} measured rounds per input, with a {host["timeout_seconds_per_command"]}-second limit for each command. The verified rounds restored the original names and file bytes. Timing covers each CLI operation, including process startup. Sizes include the complete archive and its own format overhead. All settings use unencrypted archives.</p>
-      <p><a href="https://github.com/BatchRouter/ZipWiz/blob/v0.1.0/docs/performance.md">Full methodology and reproduction instructions</a></p>
+      {identity_note}
+      <p><a href="{RELEASE}/blob/{report_ref}/docs/performance.md">Full methodology and reproduction instructions</a></p>
       <ul class="links">{receipts}</ul>
     </div>
     {''.join(sections(rows))}
@@ -303,9 +363,11 @@ def main():
     args = parser.parse_args()
     digest = args.expect_cli_sha256.lower() if args.expect_cli_sha256 else None
     host, rows = read_evidence(args.evidence, digest)
-    document = render(host, rows)
+    identity = read_final_identity(args.evidence, host)
+    document = render(host, rows, identity)
     args.out.mkdir(parents=True, exist_ok=True)
-    for name in FILES:
+    files = (*FILES, FINAL_IDENTITY) if identity else FILES
+    for name in files:
         copyfile(args.evidence / name, args.out / name)
     (args.out / "index.html").write_text(document, encoding="utf-8", newline="\n")
     print(f"Published {len(rows)} profile summaries from the verified release receipts")

@@ -1,2 +1,7 @@
 fixtures/sample/** text eol=lf
 *.zwz binary
+
+# These receipts retain the exact bytes produced by the timing harness.
+evidence/performance.csv -text whitespace=cr-at-eol
+evidence/performance-summary.csv -text whitespace=cr-at-eol
+evidence/performance-*-identity.json text eol=lf

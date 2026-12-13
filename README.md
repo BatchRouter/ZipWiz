@@ -4,15 +4,33 @@ ZipWiz is a Rust archive manager from [BatchRouter](https://batchrouter.com). Br
 
 [Website](https://batchrouter.github.io/ZipWiz/) · [Downloads](https://github.com/BatchRouter/ZipWiz/releases) · [Benchmark results](https://batchrouter.github.io/ZipWiz/research/release/)
 
+<a id="installation"></a>
+
 ## Install
 
-Choose the full desktop package for file-manager actions and the bundled 7-Zip reader, or the smaller standalone `zwz` package for scripts. The installation guide covers Windows x64 and ARM64, Intel and Apple Silicon Macs, and x64 and ARM64 Linux. [Installation, checksums and removal](docs/install.md)
+The desktop packages include the app, the `zwz` command and a bundled 7-Zip reader. Choose your platform for a one-command install. The download page also has standalone CLI archives and native installers. [Downloads](https://batchrouter.github.io/ZipWiz/#download) · [Installation, checksums and removal](docs/install.md)
 
-With stable Rust and a native C/C++ toolchain installed, this command builds and installs the standalone CLI on all three systems. Cargo reads the exact dependency versions in the lockfile.
+**Windows with Scoop** installs the portable app and CLI. For Explorer context-menu integration, use the native setup wizard from Downloads.
+
+```powershell
+scoop install https://raw.githubusercontent.com/BatchRouter/StartWiz/main/bucket/zipwiz.json
+```
+
+**Linux and macOS** can use the same command in a POSIX-compatible shell with curl. It downloads the official installer, then runs it for your account. The installer checks the package checksum before installation. The download page also provides commands that verify the installer's own SHA-256 digest first. [Verify the installer](https://batchrouter.github.io/ZipWiz/#install-commands)
 
 ```sh
-cargo install --locked --git https://github.com/BatchRouter/ZipWiz.git --rev 1e02b0714e8d450ca97a6040712682d359471355 zipwiz-cli
+installer=$(curl -q -fsSL --proto '=https' --proto-redir '=https' https://batchrouter.github.io/ZipWiz/install.sh) && [ -n "$installer" ] && sh -c "$installer" sh --version v0.1.0
 ```
+
+Run `zwz --version` to check the installation. The Linux and macOS installer links the CLI under `~/.local/bin`. If that directory is outside your shell's PATH, use `~/.local/bin/zwz --version`.
+
+With stable Rust and the native build tools installed, you can build the standalone CLI on all three systems in one command.
+
+```sh
+cargo install --locked --git https://github.com/BatchRouter/ZipWiz.git --tag v0.1.0 zipwiz-cli
+```
+
+<a id="create-your-first-archive"></a>
 
 ## Quick start
 
@@ -25,7 +43,7 @@ zwz extract photos.zwz Restored
 
 For a conventional ZIP, run `zwz create photos.zip Photos`. For a password-protected native archive, run `zwz create private.zwz Documents --password` and enter the passphrase at the prompt. [CLI reference](docs/cli.md)
 
-<a id="create-your-first-archive"></a>
+<a id="updating-and-recovering-archives"></a>
 
 ## Features
 
@@ -34,8 +52,6 @@ For a conventional ZIP, run `zwz create photos.zip Photos`. For a password-prote
 - Create and read native ZWZ, ZIP, 7z, TAR and supported compressed streams. Full packages include a backend for more formats, including ordinary RAR archives. Writing RAR requires a separate RAR CLI. Run `zwz formats --json` for the installed reader and writer capabilities. [Format support](docs/formats.md)
 - Add, replace, rename or remove members in supported writable archives. Split an archive into volumes or prepare recovery data in advance. Recovery reconstructs one damaged unit per group of eight and verifies the recovered output. [Editing](docs/operations.md) · [Volumes and recovery](docs/recovery.md)
 
-<a id="installation"></a>
-<a id="updating-and-recovering-archives"></a>
 <a id="evidence-and-compatibility"></a>
 
 ## Research and benchmarks

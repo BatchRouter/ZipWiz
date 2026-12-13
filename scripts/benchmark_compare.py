@@ -14,6 +14,22 @@ from benchmark import CASES, file_hash, json_output, profiles, sample, smoke_zip
 from benchmark_fixtures import EXPECTED_TREES
 
 
+MEASURED_BINARY_SHA256 = "61b9cf4c418f5da71ab9ccfbec1d68434f0e955be503a3c598f64f75f739e8dc"
+ORIGINAL_RECEIPT_SHA256 = "dc2dbd26d278992ed066bec93213c15ac54b767489fa26f3353ff909d5a2f406"
+TAGGED_RECEIPT_SHA256 = "9a73a4ec7dd7712522970527a38b9223b589230503289c0f3f2aa55c27fd5233"
+RECEIPT_REPRESENTATIONS = {
+    ORIGINAL_RECEIPT_SHA256: "original-windows-crlf",
+    TAGGED_RECEIPT_SHA256: "v0.1.0-tagged-lf",
+}
+
+
+def receipt_identity(receipt):
+    digest = file_hash(receipt)
+    if digest not in RECEIPT_REPRESENTATIONS:
+        raise ValueError("the timed receipt must match the pinned original or v0.1.0-tagged bytes")
+    return digest, RECEIPT_REPRESENTATIONS[digest]
+
+
 def load_expected(receipt):
     with receipt.open(encoding="utf-8-sig", newline="") as stream:
         native = [row for row in csv.DictReader(stream) if row["tool"] == "zipwiz"]
@@ -53,6 +69,9 @@ def compare(args):
         raise ValueError("final ZipWiz executable differs from the requested SHA-256")
     host = json.loads(args.measured_host.read_text(encoding="utf-8"))
     candidate = host["tools"]["zipwiz"]
+    if candidate["binary_sha256"] != MEASURED_BINARY_SHA256:
+        raise ValueError("timed executable differs from the original measured build")
+    measured_sha256, representation = receipt_identity(args.measured_receipt)
     expected = load_expected(args.measured_receipt)
     input_root = args.fixtures.resolve(strict=True)
     inputs = json.loads(args.manifest.read_text(encoding="utf-8"))["fixtures"]
@@ -104,8 +123,12 @@ def compare(args):
             "identity_build_label": args.build_label,
             "affinity_logical_cpu": args.core,
             "timeout_seconds_per_command": args.timeout,
-            "measured_receipt_sha256": file_hash(args.measured_receipt),
+            "measured_receipt_sha256": measured_sha256,
+            "measured_receipt_canonical_sha256": ORIGINAL_RECEIPT_SHA256,
+            "measured_receipt_representation": representation,
             "fixture_manifest_sha256": file_hash(args.manifest), "cases": records,
+            **({"package_provenance": json.loads(args.provenance.read_text(encoding="utf-8-sig"))}
+               if args.provenance else {}),
         })
         if not all(row["identical"] for row in records):
             raise SystemExit("one or more final native archives differed; see the identity receipt")
@@ -121,6 +144,7 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--expect-final-sha256", required=True)
     parser.add_argument("--build-label", required=True)
+    parser.add_argument("--provenance", type=Path, help="verified CI or release package provenance JSON")
     parser.add_argument("--core", type=int, default=2)
     parser.add_argument("--timeout", type=int, default=180)
     args = parser.parse_args()

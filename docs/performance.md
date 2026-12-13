@@ -1,6 +1,6 @@
 # ZipWiz CLI performance
 
-This product benchmark measures complete archive creation and extraction with the Windows x64 ZipWiz 0.1.0 release candidate. The measured executable was named `zipwiz.exe` and has SHA-256 `61b9cf4c418f5da71ab9ccfbec1d68434f0e955be503a3c598f64f75f739e8dc`. Timings throughout apply to that exact binary and host. The published CLI command is `zwz`. Historic receipt identifiers such as `zipwiz-maximum` retain the measured names. The CoreWiz compression-kernel and research-archive experiments used their own binaries and timing boundaries. [Raw trials](../evidence/performance.csv) · [Complete comparison medians](../evidence/performance-summary.csv) · [Host and executable hashes](../evidence/performance-host.json)
+This product benchmark measures complete archive creation and extraction with the Windows x64 ZipWiz 0.1.0 release candidate. The measured executable was named `zipwiz.exe` and has SHA-256 `61b9cf4c418f5da71ab9ccfbec1d68434f0e955be503a3c598f64f75f739e8dc`. Timings throughout apply to that exact binary and host. The published CLI command is `zwz`. Historic receipt identifiers such as `zipwiz-maximum` retain the measured names. [Raw trials](../evidence/performance.csv) · [Complete comparison medians](../evidence/performance-summary.csv) · [Host and executable hashes](../evidence/performance-host.json)
 
 ## Frozen workloads
 
@@ -44,7 +44,13 @@ On the Hamburg projection, **Standard** wrote **1,123,645 B** in **62 ms** and r
 
 On the three source snapshots, **Maximum** produced archives **1.2–1.9% smaller** than 7-Zip LZMA2-9. **7-Zip PPMd-7** produced the smallest source archive on all three. Every complete ZipWiz source-tree restore median was slower than the corresponding tar.zst and 7-Zip restore medians on this host. For example, on Nushell, ZipWiz Maximum created its 2,646,702 B archive in **4.52 s** and restored it in **11.50 s**. The 7-Zip LZMA2-9 times were **3.38 s** and **1.85 s**, and PPMd-7 took **1.49 s** and **3.17 s**. [Trial receipts](../evidence/performance.csv) · [All measured medians](../evidence/performance-summary.csv) · [Fixture pins](../evidence/performance-fixtures.json)
 
-A later Windows GNU x64 release candidate at SHA-256 `97012b2822c5976bda4db24e167cacf24246dae9c18a615e2d242a135b9268ed` reproduced all twelve native archive lengths and SHA-256 digests and restored matching paths, bytes, and modification times. This identity check covers that candidate; the performance medians come from the earlier timed executable. [GNU candidate archive identity](../evidence/performance-rc-identity.json)
+A later Windows GNU x64 release candidate at SHA-256 `97012b2822c5976bda4db24e167cacf24246dae9c18a615e2d242a135b9268ed` reproduced all twelve native archive lengths and SHA-256 digests and restored matching paths, bytes, and modification times. The performance medians come from the earlier timed executable. [GNU candidate archive identity](../evidence/performance-rc-identity.json)
+
+The Windows MSVC x64 CI package for PR run 49039912937 also reproduced all twelve archives and restores with the renamed `zwz.exe`. The identity check matched the downloaded CI package to its protected Defender scan receipt before extracting the executable. [MSVC CI archive identity](../evidence/performance-ci-identity.json) · [Windows packaging and scan job](https://github.com/BatchRouter/ZipWiz/actions/runs/49039912937/job/150844265178)
+
+The public `v0.1.0` Windows MSVC x64 CLI also reproduced all twelve archive sizes and SHA-256 digests and restored matching paths, file bytes, and modification times. The downloaded ZIP matched the published `SHA256SUMS` and the package scanned by Defender in the tagged build. Its `zwz.exe` has SHA-256 `a65f685b751ac3d6b67ed2488746e2a074756f0ab34c3fc24fe4969e32c1a0fe`. The timing medians above come from the earlier timed executable. [Public release archive identity](../evidence/performance-final-identity.json) · [ZipWiz v0.1.0 release](https://github.com/BatchRouter/ZipWiz/releases/tag/v0.1.0) · [Tagged packaging and scan job](https://github.com/BatchRouter/ZipWiz/actions/runs/49043101023/job/150853958448)
+
+The trial receipt was produced on Windows with CRLF line endings and SHA-256 `dc2dbd26d278992ed066bec93213c15ac54b767489fa26f3353ff909d5a2f406`. The `v0.1.0` source tag contains the identical CSV records with LF line endings and SHA-256 `9a73a4ec7dd7712522970527a38b9223b589230503289c0f3f2aa55c27fd5233`. The archive-identity harness accepts those two representations and records the exact input digest. The original Windows digest remains the canonical receipt anchor. [Tagged trial CSV](https://github.com/BatchRouter/ZipWiz/blob/v0.1.0/evidence/performance.csv)
 
 ## Reproduce
 
@@ -66,7 +72,7 @@ To check a final Windows package's executable against the measured candidate, co
 python -B scripts/benchmark_compare.py `
   --final-zwz "$finalExe" --expect-final-sha256 "$finalSha256" `
   --build-label "$finalBuildLabel" `
-  --measured-receipt "$work/performance.csv" --measured-host "$work/performance-host.json" `
+  --measured-receipt "evidence/performance.csv" --measured-host "evidence/performance-host.json" `
   --fixtures "$work/data" --manifest "$work/manifest.json" `
   --out "$work/performance-final-identity.json" --core 2
 ```

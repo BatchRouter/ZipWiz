@@ -281,9 +281,22 @@ pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Option
     );
     let scratch = extraction_stage(&root)?;
     let backend = Backend::read(&path)?;
-    let entries = backend.list(&path, options)?;
-    check_members(&entries, members)?;
-    backend.extract(&path, scratch.path(), members, options)?;
+    let entries = match backend {
+        // One decode: the same checks as `list` + `check_members` run on the verified listing
+        // before any file is written.
+        Backend::Native => {
+            zipwiz_native::extract_checked(&path, scratch.path(), members, options, |entries| {
+                validate_entries(entries)?;
+                check_members(entries, members)
+            })?
+        }
+        Backend::Foreign => {
+            let entries = backend.list(&path, options)?;
+            check_members(&entries, members)?;
+            backend.extract(&path, scratch.path(), members, options)?;
+            entries
+        }
+    };
     let (sources, directories) = collect_for_restore(scratch.path())?;
     validate_restore(&entries, members, &sources)?;
     if publish_new_destination(&root, scratch.path(), &directories)? {
@@ -297,7 +310,11 @@ pub fn test(archive: &Path, options: &Options) -> Result<()> {
     let path = archive_file(archive)?;
     let backend = Backend::read(&path)?;
     backend.list(&path, options)?;
-    backend.test(&path, options)
+    match backend {
+        // A native listing already decodes the whole payload and checks its BLAKE3 digest.
+        Backend::Native => Ok(()),
+        Backend::Foreign => backend.test(&path, options),
+    }
 }
 
 pub fn capabilities() -> Vec<Capability> {

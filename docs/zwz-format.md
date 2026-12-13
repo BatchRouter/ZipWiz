@@ -26,6 +26,9 @@ Integers in the fixed-size header are unsigned little-endian. The body ends at t
 | 1 | A Zstandard frame containing the complete unfiltered table and file data |
 | 2 | An XZ stream containing the complete unfiltered table and file data |
 | 3 | A Zstandard frame containing a four-byte table size, that many bytes of the unfiltered table, and the numeric block representation of one nonempty file |
+| 4 | One byte of PPMd model order (2–64), the model memory in MiB as a four-byte little-endian integer (1–1024), then a PPMd variant H stream with an end marker containing the complete unfiltered table and file data |
+
+Readers released before codec 4 report it as an unknown codec. Decoding codec 4 needs as much memory as the stated model size; the reader refuses archives that state more than 1,024 MiB.
 
 The reader checks the stated sizes, frame end, body end and BLAKE3. With the password envelope enabled, these fields are also authenticated by age. For a plain archive, BLAKE3 detects corruption. It carries no signer identity.
 
@@ -48,7 +51,12 @@ Codec 3 applies when one nonempty file comprises complete 16-byte records, with 
 
 - **Quick** uses Zstandard level 1 on path-ordered entries.
 - **Standard** uses Zstandard level 3 on path-ordered entries.
-- **Maximum** groups entries by case-insensitive ASCII filename extension, then path. It uses exact whole-file references and a linked liblzma LZMA2 encoder at extreme level 9 with positional context bits set to zero. The dictionary is sized to the payload, from 4 KiB to 32 MiB. [liblzma compression options](https://docs.rs/liblzma/0.4.9/liblzma/stream/struct.LzmaOptions.html)
+- **Maximum** groups entries by case-insensitive ASCII filename extension, then path, and uses exact whole-file references. It then picks the codec from eight evenly spaced 128 KiB samples of the deduplicated data:
+  - when at least 95% of the sampled bytes look like text, PPMd variant H (codec 4) at order 48, with a model of 64 bytes per payload byte, between 16 MiB and 1 GiB;
+  - when fewer than 60% do, LZMA2 (codec 2);
+  - otherwise, whichever codec makes the samples smaller.
+  
+  LZMA2 is a linked liblzma encoder at extreme level 9 with positional context bits set to zero; its dictionary is sized to the payload, from 4 KiB to 32 MiB. An explicit level always selects LZMA2 at that level. [liblzma compression options](https://docs.rs/liblzma/0.4.9/liblzma/stream/struct.LzmaOptions.html) · [ppmd-rust](https://crates.io/crates/ppmd-rust)
 
 An explicit codec level overrides the ordinary level. Zstandard levels range from −7 through 22 and Maximum LZMA2 levels from 0 through 9. Standard and Maximum sample up to 64 KiB from each of the beginning, middle and end of an eligible numeric file. The numeric representation must pass its own filter threshold and produce a sample at least 10% smaller than the preset's ordinary codec at every sampled location. The numeric frame uses the Standard Zstandard level or level 16 for Maximum. The choice is stored in the codec tag for future decoding.
 
@@ -56,7 +64,7 @@ An explicit codec level overrides the ordinary level. Zstandard levels range fro
 
 - An archive may contain up to 1,000,000 entries. The encoded file table and the combined bytes of expanded member names each have a 64 MiB limit. A member name may use at most 32,768 bytes.
 - The unfiltered table and file bytes may total up to 64 GiB. Extracted file bytes, including referenced copies, have their own 64 GiB limit. The complete archive has a 65 GiB limit.
-- Decompression bounds the Zstandard window and the XZ decoder working memory at 128 MiB. Numeric filtering uses one bounded block at a time.
+- Decompression bounds the Zstandard window and the XZ decoder working memory at 128 MiB, and PPMd model memory at 1,024 MiB. Numeric filtering uses one bounded block at a time.
 - Encoding writes through a compressed spool. Maximum also uses a temporary data spool to compare candidate duplicates byte for byte. Reading verifies the entire decoded body using temporary disk space. Listing and testing use that same verification path. Extraction starts writing only after the payload and table have passed verification.
 - Creation publishes to a new path from an adjacent temporary file. The public engine determines overwrite behavior. Extraction targets an empty private engine staging directory. This keeps incomplete output out of an existing destination when I/O fails.
 

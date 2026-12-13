@@ -136,6 +136,29 @@ impl<'a> Plan<'a> {
         &self.table
     }
 
+    /// Evenly spaced pieces of the payload that will be compressed (deduplicated spool only),
+    /// for choosing a codec. Empty when the plan streams straight from the sources.
+    pub(crate) fn sample(&mut self, pieces: u64, piece: usize) -> Result<Vec<u8>> {
+        let Some(spool) = &mut self.spool else {
+            return Ok(Vec::new());
+        };
+        let data_size = self.raw_size - self.table.len() as u64;
+        let mut out = Vec::new();
+        let step = (data_size / pieces.max(1)).max(1);
+        let mut buffer = vec![0; piece];
+        for index in 0..pieces {
+            let start = index * step;
+            if start >= data_size {
+                break;
+            }
+            let length = (data_size - start).min(piece as u64) as usize;
+            spool.seek(SeekFrom::Start(start))?;
+            spool.read_exact(&mut buffer[..length])?;
+            out.extend_from_slice(&buffer[..length]);
+        }
+        Ok(out)
+    }
+
     pub(crate) fn write_to(&mut self, writer: &mut impl Write) -> Result<()> {
         writer.write_all(&self.table)?;
         if let Some(spool) = &mut self.spool {
@@ -477,6 +500,17 @@ impl Tree {
             "archive sizes do not match its decoded payload"
         );
         Ok(Self { raw, entries })
+    }
+
+    /// The listing in path order, keeping the tree for extraction.
+    pub(crate) fn entries(&self) -> Vec<Entry> {
+        let mut entries = self
+            .entries
+            .iter()
+            .map(|entry| entry.metadata.clone())
+            .collect::<Vec<_>>();
+        entries.sort_unstable_by(|a, b| a.name.cmp(&b.name));
+        entries
     }
 
     pub(crate) fn list(self) -> Vec<Entry> {

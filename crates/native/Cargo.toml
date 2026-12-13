@@ -9,6 +9,7 @@ age = { version = "0.13.0", default-features = false }
 anyhow = "1"
 blake3 = "1.8"
 liblzma = { version = "0.4.9", default-features = false, features = ["static"] }
+ppmd-rust = "1.6"
 tempfile = "3"
 unicode-normalization = "0.1"
 zipwiz-model = { path = "../model" }

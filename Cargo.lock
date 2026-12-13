@@ -5521,6 +5521,7 @@ dependencies = [
  "blake3",
  "libc",
  "liblzma",
+ "ppmd-rust",
  "tempfile",
  "unicode-normalization",
  "zipwiz-model",

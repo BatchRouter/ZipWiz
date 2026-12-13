@@ -139,7 +139,7 @@ impl Candidate<'_> {
 
 pub(crate) fn decode(
     mut input: impl Read,
-    output: &mut HashWriter<std::fs::File>,
+    output: &mut HashWriter<crate::tree::Spool>,
     raw_size: u64,
 ) -> Result<u64> {
     let mut header = [0; 4];

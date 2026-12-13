@@ -475,3 +475,45 @@ fn classic_table_archives_still_list_and_restore() {
     extract(&archive, &dest, &[], &options).unwrap();
     assert_eq!(fs::read(dest.join("hello.txt")).unwrap(), b"test");
 }
+
+#[test]
+fn memory_and_disk_spools_copy_the_same_ranges() {
+    let data: Vec<u8> = (0..600_000u32).map(|i| (i % 251) as u8).collect();
+    let mut disk = tree::Spool::Disk(tempfile::tempfile().unwrap());
+    let mut memory = tree::Spool::Memory(Cursor::new(Vec::new()));
+    disk.write_all(&data).unwrap();
+    memory.write_all(&data).unwrap();
+    let dir = tempdir().unwrap();
+    for (offset, size) in [
+        (0u64, 0u64),
+        (0, 1),
+        (17, 300_000),
+        (262_143, 262_146),
+        (599_999, 1),
+    ] {
+        for (name, spool) in [("disk", &disk), ("memory", &memory)] {
+            let path = dir.path().join(format!("{name}-{offset}-{size}"));
+            let mut out = File::create(&path).unwrap();
+            spool
+                .copy_range(offset, size, &mut out, &mut vec![0; 4096])
+                .unwrap();
+            drop(out);
+            let start = offset as usize;
+            assert_eq!(
+                fs::read(&path).unwrap(),
+                &data[start..start + size as usize],
+                "{name} {offset}+{size}"
+            );
+        }
+    }
+    let mut out = File::create(dir.path().join("past-end")).unwrap();
+    assert!(
+        memory
+            .copy_range(599_000, 2_000, &mut out, &mut vec![0; 4096])
+            .is_err()
+    );
+    assert!(
+        disk.copy_range(599_000, 2_000, &mut out, &mut vec![0; 4096])
+            .is_err()
+    );
+}

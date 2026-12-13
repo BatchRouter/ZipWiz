@@ -309,6 +309,68 @@ pub(crate) fn publish_restore(
     Ok(())
 }
 
+/// Fast path for a destination that does not exist yet: create it, then move the verified
+/// stage's top-level entries into it (usually a single rename) instead of publishing file by
+/// file. Per-file publishing costs about 1 ms a file on Windows (4,050 files: ~3.7 s).
+/// Returns `false` with nothing left behind when the fast path does not apply or a move fails,
+/// so the caller can fall back to `publish_restore`.
+pub(crate) fn publish_new_destination(
+    root: &Path,
+    stage: &Path,
+    directories: &[DirectoryAttrs],
+) -> Result<bool> {
+    if inspect(root)?.is_some() {
+        return Ok(false);
+    }
+    let parent = root.parent().context("missing extraction parent")?;
+    if !inspect(parent)?.is_some_and(|meta| meta.is_dir()) {
+        return Ok(false);
+    }
+    checked_path(root)?;
+    match fs::create_dir(root) {
+        Ok(()) => {}
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => return Ok(false),
+        Err(error) => return Err(error).with_context(|| format!("creating {}", root.display())),
+    }
+    let mut moved: Vec<(PathBuf, PathBuf)> = Vec::new();
+    for item in fs::read_dir(stage)? {
+        let from = item?.path();
+        let to = root.join(from.file_name().context("staged entry has no name")?);
+        if rename_with_retry(&from, &to).is_err() {
+            for (from, to) in moved.iter().rev() {
+                let _ = fs::rename(to, from);
+            }
+            let _ = fs::remove_dir(root);
+            return Ok(false);
+        }
+        moved.push((from, to));
+    }
+    // Directory times and modes go last, children before parents, as in `publish_restore`.
+    for attrs in directories.iter().rev() {
+        let directory = root.join(&attrs.name);
+        set_mtime(&directory, attrs.modified)?;
+        #[cfg(unix)]
+        fs::set_permissions(&directory, attrs.permissions.clone())?;
+    }
+    Ok(true)
+}
+
+/// A folder holding just-written files can be briefly locked on Windows while an antivirus
+/// scanner still has one of them open.
+fn rename_with_retry(from: &Path, to: &Path) -> io::Result<()> {
+    let mut wait = std::time::Duration::from_millis(20);
+    for _ in 0..5 {
+        match fs::rename(from, to) {
+            Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
+                std::thread::sleep(wait);
+                wait *= 2;
+            }
+            result => return result,
+        }
+    }
+    fs::rename(from, to)
+}
+
 pub(crate) fn publish_new_archive(staged: &Path, target: &Path) -> Result<()> {
     let mut restore = Restore::default();
     restore.make_missing_dirs(target.parent().context("missing archive parent")?)?;

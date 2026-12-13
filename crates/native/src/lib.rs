@@ -381,8 +381,7 @@ fn read_body(mut input: impl Read) -> Result<tree::Tree> {
         "invalid compressed archive size"
     );
 
-    let mut spool =
-        HashWriter::new(tempfile::tempfile().context("creating decoded archive spool")?);
+    let mut spool = HashWriter::new(tree::Spool::new(raw_size)?);
     let mut compressed = BufReader::with_capacity(64 << 10, (&mut input).take(compressed_size));
     let mut filtered_table_size = None;
     let written = match header[0] {

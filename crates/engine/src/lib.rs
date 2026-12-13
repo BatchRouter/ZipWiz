@@ -19,7 +19,7 @@ use paths::{
     existing_path, finish_sources, inspect, is_within, nearest_directory, validate_entries,
     validate_restore,
 };
-use publish::{Original, publish_new_archive, publish_restore};
+use publish::{Original, publish_new_archive, publish_new_destination, publish_restore};
 
 const NATIVE_MAGIC: [u8; 8] = *b"ZWZ\x1aBR\x01\n";
 
@@ -286,6 +286,9 @@ pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Option
     backend.extract(&path, scratch.path(), members, options)?;
     let (sources, directories) = collect_for_restore(scratch.path())?;
     validate_restore(&entries, members, &sources)?;
+    if publish_new_destination(&root, scratch.path(), &directories)? {
+        return Ok(());
+    }
     publish_restore(&root, &sources, &directories)
 }
 

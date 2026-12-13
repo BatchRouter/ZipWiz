@@ -1,5 +1,51 @@
 # ZipWiz CLI performance
 
+## ZipWiz 0.2.0
+
+**Setup.** Windows 11, Ryzen 5 3600, NVMe SSD, Defender on.
+- **Data:** the same four fixtures as the 0.1.0 study below.
+- **Method:** each trial creates a fresh archive and restores it into a fresh folder. Every restored path and byte is checked by SHA-256 against the source.
+- **Threading:** each tool uses its default, which is what a user gets, unlike the one-CPU 0.1.0 study.
+- **Figures:** medians of 3 shuffled rounds.
+
+ZipWiz Maximum made the smallest archive on every fixture.
+
+| Fixture | ZipWiz Maximum | 7-Zip PPMd o=32, 1 GB | 7-Zip PPMd mx9 | 7-Zip LZMA2 mx9 | tar + zstd -19 --long | WinRAR 5 -m5 -s | ZipWiz Standard |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| curl, 4,050 files | **1,952,092 B** | 1,998,106 B | 2,038,962 B | 2,266,298 B | 2,361,576 B | 2,691,358 B | 3,154,745 B |
+| Nushell, 1,925 files | **2,500,655 B** | 2,544,135 B | 2,544,135 B | 2,679,866 B | 2,715,068 B | 2,964,925 B | 3,268,740 B |
+| ripgrep, 212 files | **351,592 B** | 365,484 B | 365,484 B | 418,879 B | 429,351 B | 472,671 B | 550,798 B |
+| Hamburg weather, 1 file | **1,063,597 B** | 2,178,808 B | 2,178,808 B | 1,330,333 B | 1,905,609 B | 1,253,692 B | 1,124,203 B |
+
+7-Zip PPMd with `-mqs=on` (sort by type) made curl 1,986,564 B, still 1.7% larger than ZipWiz Maximum.
+
+Create and extract times in seconds:
+
+| Fixture | ZipWiz Maximum | ZipWiz Standard | 7-Zip PPMd o=32 | 7-Zip LZMA2 | tar + zstd | WinRAR |
+|---|---|---|---|---|---|---|
+| curl | 4.89 / 5.45 | 0.90 / 3.42 | 2.50 / 5.37 | 2.83 / 4.10 | 6.23 / 1.50 | 1.91 / 1.93 |
+| Nushell | 3.93 / 3.28 | 0.53 / 1.42 | 1.81 / 3.67 | 1.97 / 2.27 | 4.68 / 0.87 | 1.14 / 1.66 |
+| ripgrep | 0.63 / 0.45 | 0.09 / 0.16 | 0.28 / 0.48 | 0.34 / 0.31 | 1.05 / 0.14 | 0.21 / 0.24 |
+| Hamburg weather | 0.46 / 0.03 | 0.06 / 0.03 | 1.33 / 1.38 | 1.69 / 0.12 | 2.63 / 0.05 | 0.22 / 0.08 |
+
+How to read the timings:
+- **Maximum create** includes ZipWiz's verification decode of every new archive; 7-Zip and WinRAR don't verify by default.
+- **Restore** is 2–3× faster than 0.1.0 (curl Standard 7.7 s → 3.3 s), because ZipWiz now decodes once, writes files in parallel and publishes a new destination in one step. The archive format and checks are unchanged.
+- **Where 0.2.0 still trails:** WinRAR and tar + zstd restore the large trees faster on this machine. Tests in CopyWiz's [findings](https://github.com/BatchRouter/CopyWiz/blob/main/FINDINGS.md) trace most of the per-file difference to how Windows Defender treats each writing program.
+
+**Every OS.** The [Archive race workflow](../.github/workflows/race.yml) (`scripts/ci_archive_race.py`) repeats the source-tree race on six GitHub-hosted runners: Ubuntu 24.04 x64 and ARM64, macOS 15 ARM64 and Intel, Windows Server 2022 x64 and Windows 11 ARM64. 7-Zip was 26.06 on macOS and Windows and 23.01 on Linux. Sizes are exact; timings are indicative, because the runners are shared virtual machines.
+
+| Runner | Maximum size vs 7-Zip PPMd mx9 (curl / Nushell / ripgrep) | curl restore: ZipWiz Standard vs fastest other |
+|---|---|---|
+| Windows 2022 x64 | −4.3% / −1.7% / −3.8% | **0.61 s** vs 0.80 s tar + zstd |
+| Windows 11 ARM64 | −4.3% / −1.7% / −3.8% | **0.53 s** vs 1.06 s tar + zstd |
+| macOS 15 ARM64 | −4.2% / −1.7% / −3.4% | **0.52 s** vs 0.53 s tar + zstd |
+| macOS 15 Intel | −4.2% / −1.7% / −3.4% | **1.04 s** vs 1.22 s 7-Zip LZMA2 |
+| Ubuntu x64 | −4.2% / −1.7% / −3.4% | 0.13 s vs **0.09 s** tar + zstd |
+| Ubuntu ARM64 | −4.2% / −1.7% / −3.4% | 0.12 s vs **0.08 s** tar + zstd |
+
+## ZipWiz 0.1.0 release-candidate study
+
 This product benchmark measures complete archive creation and extraction with the Windows x64 ZipWiz 0.1.0 release candidate. The measured executable was named `zipwiz.exe` and has SHA-256 `61b9cf4c418f5da71ab9ccfbec1d68434f0e955be503a3c598f64f75f739e8dc`. Timings throughout apply to that exact binary and host. The published CLI command is `zwz`. Historic receipt identifiers such as `zipwiz-maximum` retain the measured names. [Raw trials](../evidence/performance.csv) · [Complete comparison medians](../evidence/performance-summary.csv) · [Host and executable hashes](../evidence/performance-host.json)
 
 ## Frozen workloads

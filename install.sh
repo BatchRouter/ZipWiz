@@ -10,11 +10,11 @@ while [ "$#" -gt 0 ]; do
         --cli) mode=cli; shift ;;
         --uninstall) uninstall=yes; shift ;;
         --version) [ "$#" -ge 2 ] || fail 'Missing release tag.'; version=$2; shift 2 ;;
-        *) fail 'Usage: sh install.sh [--cli] [--version v0.1.0] [--uninstall]' ;;
+        *) fail 'Usage: sh install.sh [--cli] [--version v0.2.0] [--uninstall]' ;;
     esac
 done
 if [ -n "$version" ]; then
-    printf '%s\n' "$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || fail 'Use a release tag such as v0.1.0.'
+    printf '%s\n' "$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || fail 'Use a release tag such as v0.2.0.'
 fi
 
 case "$(uname -s):$(uname -m)" in

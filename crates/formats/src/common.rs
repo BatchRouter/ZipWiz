@@ -4,7 +4,7 @@ use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::Path;
 use std::time::SystemTime;
-use zipwiz_model::{Entry, Options, Source, member_path, selected};
+use zipwiz_model::{Entry, Options, Source, member_path, progress, selected};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Action<'a> {
@@ -191,7 +191,10 @@ pub(crate) fn copy_exact(
     mut writer: impl Write,
     expected: u64,
 ) -> Result<()> {
-    let actual = io::copy(&mut reader.by_ref().take(expected), &mut writer)?;
+    let actual = io::copy(
+        &mut progress::Reader(reader.by_ref().take(expected)),
+        &mut writer,
+    )?;
     ensure!(
         actual == expected,
         "member is shorter than its declared length"

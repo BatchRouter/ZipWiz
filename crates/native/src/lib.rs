@@ -11,7 +11,7 @@ use std::cell::Cell;
 use std::fs::{self, File};
 use std::io::{self, BufReader, Read, Seek, Write};
 use std::path::Path;
-use zipwiz_model::{Entry, Options, Preset, Source};
+use zipwiz_model::{Entry, Options, Preset, Source, progress};
 
 pub const MAGIC: [u8; 8] = [0x5a, 0x57, 0x5a, 0x1a, 0x42, 0x52, 0x01, 0x0a];
 pub(crate) const MAX_RAW_BYTES: u64 = 64 << 30;
@@ -465,6 +465,7 @@ fn read_body(mut input: impl Read) -> Result<tree::Tree> {
         (1..=MAX_ARCHIVE_BYTES).contains(&compressed_size),
         "invalid compressed archive size"
     );
+    progress::add_total(raw_size);
 
     let mut spool = HashWriter::new(tree::Spool::new(raw_size)?);
     let mut compressed = BufReader::with_capacity(64 << 10, (&mut input).take(compressed_size));
@@ -474,12 +475,12 @@ fn read_body(mut input: impl Read) -> Result<tree::Tree> {
             let mut decoder =
                 zstd::stream::read::Decoder::with_buffer(&mut compressed)?.single_frame();
             decoder.window_log_max(MAX_ZSTD_WINDOW_LOG)?;
-            copy_bounded(&mut decoder, &mut spool, raw_size)?
+            copy_bounded(progress::Reader(&mut decoder), &mut spool, raw_size)?
         }
         2 => {
             let stream = Stream::new_stream_decoder(MAX_XZ_DECODER_MEMORY, 0)?;
             let mut decoder = liblzma::bufread::XzDecoder::new_stream(&mut compressed, stream);
-            copy_bounded(&mut decoder, &mut spool, raw_size)?
+            copy_bounded(progress::Reader(&mut decoder), &mut spool, raw_size)?
         }
         PPMD_TAG => {
             let mut parameters = [0; 5];
@@ -499,7 +500,10 @@ fn read_body(mut input: impl Read) -> Result<tree::Tree> {
             let mut decoder =
                 ppmd_rust::Ppmd7Decoder::new(&mut compressed, order, memory_mib << 20)
                     .map_err(|error| anyhow::anyhow!("starting PPMd decoder: {error:?}"))?;
-            let copied = io::copy(&mut (&mut decoder).take(raw_size), &mut spool)?;
+            let copied = io::copy(
+                &mut progress::Reader((&mut decoder).take(raw_size)),
+                &mut spool,
+            )?;
             // The writer ends the stream with an end marker; reading on must find it.
             ensure!(
                 decoder.read(&mut [0])? == 0,
@@ -511,7 +515,11 @@ fn read_body(mut input: impl Read) -> Result<tree::Tree> {
             let mut decoder =
                 zstd::stream::read::Decoder::with_buffer(&mut compressed)?.single_frame();
             decoder.window_log_max(MAX_ZSTD_WINDOW_LOG)?;
-            filtered_table_size = Some(numeric::decode(decoder, &mut spool, raw_size)?);
+            filtered_table_size = Some(numeric::decode(
+                progress::Reader(decoder),
+                &mut spool,
+                raw_size,
+            )?);
             raw_size
         }
         _ => bail!("unknown native compression codec"),

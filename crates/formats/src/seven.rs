@@ -9,7 +9,7 @@ use std::{
     io::{self, BufReader, BufWriter},
     path::Path,
 };
-use zipwiz_model::{Entry, Options, Source};
+use zipwiz_model::{Entry, Options, Source, progress};
 
 fn encryption(password: &str) -> Result<AesEncoderOptions> {
     let mut iv = [0; 16];
@@ -52,7 +52,7 @@ pub(crate) fn create(path: &Path, sources: &[Source], options: &Options) -> Resu
         }
         methods.push(config.into());
         writer.set_content_methods(methods);
-        let data = BufReader::new(File::open(&source.path)?);
+        let data = BufReader::new(progress::Reader(File::open(&source.path)?));
         let item = writer.push_archive_entry(entry, Some(data))?;
         ensure!(
             item.size == source.size,

@@ -65,5 +65,30 @@ with tempfile.TemporaryDirectory(prefix="zipwiz-package-") as directory:
         invoke("extract", cabinet, output, env=environment)
         assert (output / "cab fixture.txt").read_bytes() == data
 
-extensions = "native, ZIP, 7z, and CAB" if backend else "native and ZIP"
+        # Vendor formats restore every member from one 7-Zip stream split by the listed sizes.
+        # Mix empty, small and large members across folders, then restore all and a selection.
+        tree = work / "wim-tree"
+        members = {
+            "a.txt": b"first member\n",
+            "empty.txt": b"",
+            "dir/b.bin": bytes(i * 7 % 251 for i in range(300_000)),
+            "dir/sub/c.txt": b"nested member\n" * 50,
+        }
+        for member, contents in members.items():
+            (tree / member).parent.mkdir(parents=True, exist_ok=True)
+            (tree / member).write_bytes(contents)
+        subprocess.run([backend, "a", "-twim", "-r", str(work / "fixture.wim"), "*"], cwd=tree,
+                       check=True, stdout=subprocess.DEVNULL)
+        output = work / "restore-wim"
+        invoke("extract", "fixture.wim", output, env=environment)
+        for member, contents in members.items():
+            assert (output / member).read_bytes() == contents, member
+        output = work / "restore-wim-selected"
+        invoke("extract", "fixture.wim", output, "--member", "dir/sub", "--member", "empty.txt",
+               env=environment)
+        assert sorted(p.relative_to(output).as_posix() for p in output.rglob("*") if p.is_file()) \
+            == ["dir/sub/c.txt", "empty.txt"]
+        assert (output / "dir/sub/c.txt").read_bytes() == members["dir/sub/c.txt"]
+
+extensions = "native, ZIP, 7z, CAB, and WIM" if backend else "native and ZIP"
 print(f"{cli.name} {version} restored {extensions} archives byte for byte.")

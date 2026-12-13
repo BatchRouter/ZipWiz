@@ -8,7 +8,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
 };
-use zipwiz_model::{Capability, Entry, Options, Source};
+use zipwiz_model::{Capability, Entry, Options, Source, progress};
 
 const MAX_INVENTORY_BYTES: u64 = 64 * 1024 * 1024;
 
@@ -396,10 +396,9 @@ fn parse_listing(text: &str, action: Action<'_>) -> Result<Vec<Listed>> {
         let raw = *fields
             .get("Path")
             .context("archive tool omitted member name")?;
-        let size = fields
+        let size_field = *fields
             .get("Size")
-            .context("archive tool omitted member size")?
-            .parse::<u64>()?;
+            .context("archive tool omitted member size")?;
         ensure!(
             fields.get("Encrypted").is_none_or(|value| *value == "-"),
             "encrypted members require a different reader"
@@ -442,6 +441,14 @@ fn parse_listing(text: &str, action: Action<'_>) -> Result<Vec<Listed>> {
             Some("+") => true,
             Some("-") | None => ntfs.contains('D') || mode.is_some_and(|s| s.starts_with('d')),
             _ => bail!("unsupported archive folder marker"),
+        };
+        // Some formats, such as WIM, leave the size of a folder empty.
+        let size = if is_dir && size_field.is_empty() {
+            0
+        } else {
+            size_field
+                .parse::<u64>()
+                .with_context(|| format!("invalid archive member size {size_field:?}"))?
         };
         if !is_dir
             && let Some(links) = fields.get("Links")
@@ -512,52 +519,127 @@ pub(crate) fn visit(
     )?;
     let entries = parse_listing(&listing, action)?;
     if matches!(action, Action::Test) {
-        let status = command(&reader.path)
-            .args(["t", "-bso0", "-bsp0", "-bd", &kind, "--", archive_arg])
-            .stdout(Stdio::null())
-            .status()?;
-        ensure!(
-            status.success(),
-            "7-Zip reported archive data or checksum failure"
-        );
+        test_with_progress(&reader.path, &kind, archive_arg)?;
     }
     if matches!(action, Action::Extract { .. }) {
         for item in &entries {
             if item.entry.is_dir {
                 action.directory(&item.entry)?;
-            } else if action.wants(&item.entry.name) {
-                // The external command writes only stdout. All filesystem output is ours.
-                let include = format!("-i!{}", item.argument);
-                let mut child = command(&reader.path)
-                    .args([
-                        "x",
-                        "-so",
-                        "-spd",
-                        "-r-",
-                        "-bso0",
-                        "-bsp0",
-                        "-bd",
-                        &kind,
-                        &include,
-                        "--",
-                        archive_arg,
-                    ])
-                    .stdout(Stdio::piped())
-                    .spawn()?;
-                let stdout = child.stdout.take().context("missing member stream")?;
-                if let Err(error) = action.content(&item.entry, stdout) {
-                    stop(&mut child);
-                    return Err(error);
-                }
-                ensure!(
-                    child.wait()?.success(),
-                    "7-Zip could not extract member {:?}",
-                    item.entry.name
-                );
             }
+        }
+        let wanted: Vec<&Listed> = entries
+            .iter()
+            .filter(|item| !item.entry.is_dir && action.wants(&item.entry.name))
+            .collect();
+        if !wanted.is_empty() {
+            stream_members(&reader.path, &kind, archive_arg, &entries, &wanted, action)?;
         }
     }
     Ok(entries.into_iter().map(|item| item.entry).collect())
+}
+
+/// Members named on the command line one by one; beyond this, stream every file and skip the rest.
+const MAX_INCLUDE_ARGUMENTS: usize = 256;
+
+/// Restore regular members in one decode pass. 7-Zip writes the selected members to stdout,
+/// concatenated in archive order, and they are split here by their listed sizes. The external
+/// command writes only stdout; all filesystem output is ours.
+///
+/// One pass matters for solid archives, where each separate extraction decodes the solid block
+/// from its start again.
+fn stream_members(
+    exe: &Path,
+    kind: &str,
+    archive_arg: &str,
+    entries: &[Listed],
+    wanted: &[&Listed],
+    action: Action<'_>,
+) -> Result<()> {
+    let files = entries.iter().filter(|item| !item.entry.is_dir).count();
+    let filtered = wanted.len() < files && wanted.len() <= MAX_INCLUDE_ARGUMENTS;
+    let streamed: Vec<&Listed> = if filtered {
+        wanted.to_vec()
+    } else {
+        entries.iter().filter(|item| !item.entry.is_dir).collect()
+    };
+    let mut args: Vec<String> = ["x", "-so", "-spd", "-r-", "-bso0", "-bsp0", "-bd", kind]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    if filtered {
+        args.extend(wanted.iter().map(|item| format!("-i!{}", item.argument)));
+    }
+    args.extend(["--".to_owned(), archive_arg.to_owned()]);
+    let mut child = command(exe).args(&args).stdout(Stdio::piped()).spawn()?;
+    let mut stdout = child.stdout.take().context("missing member stream")?;
+    let result = (|| -> Result<()> {
+        for item in &streamed {
+            let member = (&mut stdout).take(item.entry.size);
+            if action.wants(&item.entry.name) {
+                action.content(&item.entry, member)?;
+            } else {
+                common::copy_exact(member, io::sink(), item.entry.size)?;
+            }
+        }
+        ensure!(
+            stdout.read(&mut [0])? == 0,
+            "7-Zip produced more member data than the archive listing declared"
+        );
+        Ok(())
+    })();
+    if let Err(error) = result {
+        stop(&mut child);
+        return Err(error);
+    }
+    ensure!(
+        child.wait()?.success(),
+        "7-Zip could not extract the archive members"
+    );
+    Ok(())
+}
+
+/// Run `7z t` and report its own percentage as progress.
+fn test_with_progress(exe: &Path, kind: &str, archive_arg: &str) -> Result<()> {
+    progress::phase("Testing archive", 100);
+    let mut child = command(exe)
+        .args(["t", "-bso0", "-bsp1", "-bd", kind, "--", archive_arg])
+        .stdout(Stdio::piped())
+        .spawn()?;
+    let mut stdout = child.stdout.take().context("missing test progress")?;
+    let mut buffer = [0; 512];
+    let mut digits = Vec::new();
+    let watched = (|| -> io::Result<()> {
+        loop {
+            let read = stdout.read(&mut buffer)?;
+            if read == 0 {
+                return Ok(());
+            }
+            for &byte in &buffer[..read] {
+                match byte {
+                    b'0'..=b'9' => digits.push(byte),
+                    b'%' => {
+                        if let Ok(percent) =
+                            std::str::from_utf8(&digits).unwrap_or("").parse::<u64>()
+                        {
+                            progress::set_done(percent.min(100))?;
+                        }
+                        digits.clear();
+                    }
+                    _ => digits.clear(),
+                }
+            }
+            progress::checkpoint()?;
+        }
+    })();
+    if let Err(error) = watched {
+        stop(&mut child);
+        return Err(error.into());
+    }
+    ensure!(
+        child.wait()?.success(),
+        "7-Zip reported archive data or checksum failure"
+    );
+    Ok(())
 }
 
 pub(crate) fn create_rar(path: &Path, sources: &[Source], options: &Options) -> Result<()> {

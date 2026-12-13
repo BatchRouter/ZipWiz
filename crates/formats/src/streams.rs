@@ -9,7 +9,7 @@ use std::{
     path::Path,
     time::{Duration, SystemTime},
 };
-use zipwiz_model::{Entry, Options, Source, selected};
+use zipwiz_model::{Entry, Options, Source, progress, selected};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Compression {
@@ -202,7 +202,11 @@ pub(crate) fn create_stream(
         .next()
         .context("missing stream filename")?;
     write_output(path, Some(compression), options, Some(name), |writer| {
-        common::copy_exact(File::open(&source.path)?, writer, source.size)
+        common::copy_exact(
+            progress::Reader(File::open(&source.path)?),
+            writer,
+            source.size,
+        )
     })
 }
 
@@ -248,10 +252,10 @@ pub(crate) fn create_tar(
                 builder.append_data(&mut header, &source.name, io::empty())?;
             } else {
                 let mut file = File::open(&source.path)?;
-                let mut data = (&mut file).take(source.size);
+                let mut data = progress::Reader((&mut file).take(source.size));
                 builder.append_data(&mut header, &source.name, &mut data)?;
                 ensure!(
-                    data.limit() == 0 && file.read(&mut [0])? == 0,
+                    data.0.limit() == 0 && file.read(&mut [0])? == 0,
                     "source size changed: {:?}",
                     source.path
                 );
@@ -501,7 +505,7 @@ pub(crate) fn visit_stream(
     }
     let name = stream_name(path, name, compression)?;
     zipwiz_model::member_path(&name)?;
-    let mut data = Cursor::new(prefix).chain(decoder);
+    let mut data = progress::Reader(Cursor::new(prefix).chain(decoder));
     let size = match action {
         Action::Extract { dest, members } => {
             ensure!(

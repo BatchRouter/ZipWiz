@@ -911,8 +911,9 @@ mod tests {
         let options = Options::default();
         zipwiz_engine::create(&archive, &sources, &options)?;
         let ctx = egui::Context::default();
-        let Output::Archive(loaded, _) =
-            jobs::start(Job::Open(archive, options), ctx.clone())?.recv()??
+        let Output::Archive(loaded, _) = jobs::start(Job::Open(archive, options), ctx.clone())?
+            .0
+            .recv()??
         else {
             panic!("expected an opened archive");
         };

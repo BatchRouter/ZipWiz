@@ -10,7 +10,7 @@ use std::{
 use zip::extra_fields::ExtraField;
 use zip::write::SimpleFileOptions;
 use zip::{AesMode, CompressionMethod, DateTime, ZipArchive, ZipWriter};
-use zipwiz_model::{Entry, Options, Source};
+use zipwiz_model::{Entry, Options, Source, progress};
 
 pub(crate) fn create(path: &Path, sources: &[Source], options: &Options) -> Result<()> {
     let level = common::level(options, [1, 6, 9], 0, 9)?;
@@ -52,7 +52,11 @@ pub(crate) fn create(path: &Path, sources: &[Source], options: &Options) -> Resu
             None => entry_options,
         };
         writer.start_file(&source.name, entry_options)?;
-        common::copy_exact(File::open(&source.path)?, &mut writer, source.size)?;
+        common::copy_exact(
+            progress::Reader(File::open(&source.path)?),
+            &mut writer,
+            source.size,
+        )?;
     }
     writer.finish()?;
     Ok(())

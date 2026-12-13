@@ -352,6 +352,62 @@ fn independent_tools_optional() -> Result<()> {
     Ok(())
 }
 
+/// Vendor formats are restored from one 7-Zip stream split by listed sizes. Members of every
+/// size, including empty files, must land in the right files for full and partial restores.
+#[test]
+fn vendor_members_split_from_one_stream() -> Result<()> {
+    let Some(executable) = env::var_os("ZIPWIZ_7Z").map(PathBuf::from) else {
+        return Ok(());
+    };
+    let scratch = tempfile::tempdir()?;
+    let tree = scratch.path().join("tree");
+    let files: [(&str, Vec<u8>); 5] = [
+        ("a.txt", b"first member\n".to_vec()),
+        ("empty.txt", Vec::new()),
+        (
+            "dir/b.bin",
+            (0..300_000u32).map(|i| (i * 7 % 251) as u8).collect(),
+        ),
+        ("dir/sub/c.txt", b"nested member\n".repeat(50)),
+        ("dir/sub/d.txt", b"last member".to_vec()),
+    ];
+    for (name, data) in &files {
+        let path = tree.join(name);
+        fs::create_dir_all(path.parent().unwrap())?;
+        fs::write(path, data)?;
+    }
+    let archive = scratch.path().join("tree.wim");
+    let result = Command::new(&executable)
+        .args(["a", "-twim", "-r", "--"])
+        .arg(&archive)
+        .arg("*")
+        .current_dir(&tree)
+        .output()?;
+    ensure!(result.status.success(), "7-Zip could not create WIM");
+    if !capabilities().iter().any(|c| c.format == "wim" && c.read) {
+        return Ok(());
+    }
+
+    let all = tempfile::tempdir()?;
+    extract(&archive, all.path(), &[], &Options::default())?;
+    for (name, data) in &files {
+        assert_eq!(&fs::read(all.path().join(name))?, data, "{name}");
+    }
+
+    let some = tempfile::tempdir()?;
+    let members = ["dir/sub".to_owned(), "empty.txt".to_owned()];
+    extract(&archive, some.path(), &members, &Options::default())?;
+    for (name, data) in &files {
+        let path = some.path().join(name);
+        if name.starts_with("dir/sub/") || *name == "empty.txt" {
+            assert_eq!(&fs::read(&path)?, data, "{name}");
+        } else {
+            assert!(!path.exists(), "{name} was not selected");
+        }
+    }
+    Ok(())
+}
+
 #[test]
 fn builtin_metadata_and_edit_admission() -> Result<()> {
     use std::time::{Duration, SystemTime};

@@ -83,6 +83,9 @@ jobs:
           fi
           printf 'ZW_VERSION=%s\n' "$version" >> "$GITHUB_ENV"
       - name: Test, build and check archive compatibility and edits
+        # A normal run takes under 10 minutes. The Windows ARM64 runner occasionally hangs with
+        # Defender protection on; fail fast so a rerun starts sooner than the job limit.
+        timeout-minutes: 25
         shell: bash
         run: |
           cargo test --locked --release --workspace --all-targets --target "$ZW_TARGET"
@@ -94,6 +97,7 @@ jobs:
             "$python_command" scripts/check-workflows.py --cli "$cli"
           fi
       - name: Generate notices and stage the pinned 7-Zip backend
+        timeout-minutes: 10
         shell: bash
         run: |
           python_command=python3

@@ -12,7 +12,9 @@ use std::path::{Path, PathBuf};
 
 pub use anyhow;
 pub use estimate::{Estimate, estimate};
-pub use zipwiz_model::{Capability, Entry, Options, Preset, Source, member_path, selected};
+pub use zipwiz_model::{
+    Capability, Entry, Options, Preset, Source, member_path, progress, selected,
+};
 
 use paths::{
     canonical_target, check_members, collect_for_restore, collect_inputs, collect_tree,
@@ -252,12 +254,23 @@ pub fn create(archive: &Path, inputs: &[PathBuf], options: &Options) -> Result<(
     let sources = collect_inputs(inputs)?;
     check_sources(&target, &sources, false)?;
     let (backend, options) = for_creation(&target, options)?;
+    let input_bytes = file_bytes(&sources);
+    progress::phase("Compressing", input_bytes);
     let parent = nearest_directory(target.parent().context("missing archive parent")?)?;
     let scratch = stage_in(&parent)?;
     let staged = scratch
         .path()
         .join(target.file_name().context("missing archive name")?);
     backend.create(&staged, &sources, &options)?;
+    // The native reader adds its decoded size itself; other formats count member bytes.
+    progress::phase(
+        "Verifying archive",
+        if matches!(backend, Backend::Native) {
+            0
+        } else {
+            input_bytes
+        },
+    );
     backend
         .test(&staged, &options)
         .context("verifying the staged archive")?;
@@ -268,6 +281,7 @@ pub fn create(archive: &Path, inputs: &[PathBuf], options: &Options) -> Result<(
 /// List regular files and directories identified by archive contents.
 pub fn list(archive: &Path, options: &Options) -> Result<Vec<Entry>> {
     let path = archive_file(archive)?;
+    progress::phase("Reading archive", 0);
     Backend::read(&path)?.list(&path, options)
 }
 
@@ -281,18 +295,22 @@ pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Option
     );
     let scratch = extraction_stage(&root)?;
     let backend = Backend::read(&path)?;
+    progress::phase("Checking archive", 0);
     let entries = match backend {
         // One decode: the same checks as `list` + `check_members` run on the verified listing
         // before any file is written.
         Backend::Native => {
             zipwiz_native::extract_checked(&path, scratch.path(), members, options, |entries| {
                 validate_entries(entries)?;
-                check_members(entries, members)
+                check_members(entries, members)?;
+                progress::phase("Writing files", selected_bytes(entries, members));
+                Ok(())
             })?
         }
         Backend::Foreign => {
             let entries = backend.list(&path, options)?;
             check_members(&entries, members)?;
+            progress::phase("Extracting", selected_bytes(&entries, members));
             backend.extract(&path, scratch.path(), members, options)?;
             entries
         }
@@ -309,12 +327,34 @@ pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Option
 pub fn test(archive: &Path, options: &Options) -> Result<()> {
     let path = archive_file(archive)?;
     let backend = Backend::read(&path)?;
-    backend.list(&path, options)?;
+    progress::phase("Testing archive", 0);
+    let entries = backend.list(&path, options)?;
     match backend {
         // A native listing already decodes the whole payload and checks its BLAKE3 digest.
         Backend::Native => Ok(()),
-        Backend::Foreign => backend.test(&path, options),
+        Backend::Foreign => {
+            progress::phase("Testing archive", selected_bytes(&entries, &[]));
+            backend.test(&path, options)
+        }
     }
+}
+
+/// Bytes of the regular files in `sources`.
+fn file_bytes(sources: &[Source]) -> u64 {
+    sources
+        .iter()
+        .filter(|source| !source.is_dir)
+        .map(|source| source.size)
+        .sum()
+}
+
+/// Bytes of the regular members a restore of `members` writes. An empty selection means all.
+fn selected_bytes(entries: &[Entry], members: &[String]) -> u64 {
+    entries
+        .iter()
+        .filter(|entry| !entry.is_dir && selected(&entry.name, members))
+        .map(|entry| entry.size)
+        .sum()
 }
 
 pub fn capabilities() -> Vec<Capability> {

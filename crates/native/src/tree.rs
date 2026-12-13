@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use zipwiz_model::{Entry, Source, member_path, selected};
+use zipwiz_model::{Entry, Source, member_path, progress, selected};
 
 const MAX_ENTRIES: usize = 1_000_000;
 const MAX_NAME: usize = 32_768;
@@ -275,7 +275,10 @@ fn copy_source(source: &Source, writer: &mut impl Write) -> Result<()> {
         "source size changed: {}",
         source.path.display()
     );
-    let copied = io::copy(&mut (&mut input).take(source.size), writer)?;
+    let copied = io::copy(
+        &mut progress::Reader((&mut input).take(source.size)),
+        writer,
+    )?;
     ensure!(
         copied == source.size && input.read(&mut [0])? == 0,
         "source size changed while reading {}",
@@ -727,6 +730,7 @@ fn write_one(
         buffer.resize(256 << 10, 0);
     }
     raw.copy_range(offset, size, &mut output, buffer)?;
+    progress::advance(size)?;
     // Times (and Unix modes) through the open handle: no second open of the new file.
     attributes.apply_to_file(&output, target)
 }

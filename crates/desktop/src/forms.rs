@@ -140,7 +140,6 @@ fn show_path(ui: &mut egui::Ui, path: Option<&Path>, placeholder: &str) {
 
 pub(crate) struct CreateForm {
     pub inputs: Vec<PathBuf>,
-    output: Option<PathBuf>,
     format: String,
     effort: u8,
     password: String,
@@ -153,7 +152,6 @@ impl CreateForm {
     pub(crate) fn new(inputs: Vec<PathBuf>) -> Self {
         Self {
             inputs,
-            output: None,
             format: "zwz".into(),
             effort: 1,
             password: String::new(),
@@ -223,7 +221,6 @@ impl CreateForm {
                 });
         });
         if old_format != self.format {
-            self.output = None;
             self.password.clear();
             self.update_estimate();
         }
@@ -245,64 +242,39 @@ impl CreateForm {
         ui.separator();
         self.effort_control(ui);
         self.estimate_summary(ui);
-        if let Some(output) = self.output.as_deref() {
-            ui.add(
-                egui::Label::new(
-                    RichText::new(format!("Output: {}", file_name(output)))
-                        .small()
-                        .color(MUTED),
-                )
-                .truncate(),
-            )
-            .on_hover_text(output.display().to_string());
-        }
-        if can_start && self.format == "zwz" && !self.inputs.is_empty() && self.needs_estimate {
+        // Estimates run beside other work and never block creating the archive.
+        let _ = can_start;
+        if self.format == "zwz" && !self.inputs.is_empty() && self.needs_estimate {
             self.needs_estimate = false;
-            return FormAction::KeepAndRun(Job::Estimate(self.inputs.clone(), self.options()));
+            return FormAction::Estimate(self.inputs.clone(), self.options());
         }
         FormAction::None
     }
 
-    pub(crate) fn show_actions(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
-        if icon_button(
-            ui,
-            Icon::Folder,
-            RichText::new("Choose output…"),
-            LIGHT_TEAL,
-            can_start,
-            false,
-        )
-        .clicked()
-        {
-            let name = self
-                .inputs
-                .first()
-                .map_or_else(|| "archive".into(), |path| archive_name(path));
-            self.output = rfd::FileDialog::new()
-                .set_title("Create archive")
-                .set_file_name(format!("{name}.{}", self.format))
-                .save_file()
-                .map(|path| add_suffix(path, &self.format))
-                .or(self.output.take());
+    /// One step: choose where to save, then create. The save dialog opens beside the sources.
+    fn primary(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        let ready = can_start && !self.inputs.is_empty();
+        if !primary_button(ui, Icon::Create, "Create archive…", ready) {
+            return FormAction::None;
         }
-        if icon_button(
-            ui,
-            Icon::Create,
-            RichText::new("Create archive").strong(),
-            AQUAMARINE,
-            can_start && !self.inputs.is_empty() && self.output.is_some(),
-            true,
-        )
-        .clicked()
-            && let Some(output) = self.output.clone()
-        {
-            return FormAction::CloseAndRun(Job::Create(
-                output,
+        let name = self
+            .inputs
+            .first()
+            .map_or_else(|| "archive".into(), |path| archive_name(path));
+        let mut dialog = rfd::FileDialog::new()
+            .set_title("Save the new archive")
+            .set_file_name(format!("{name}.{}", self.format));
+        if let Some(folder) = source_folder(&self.inputs) {
+            dialog = dialog.set_directory(folder);
+        }
+        match dialog.save_file() {
+            Some(path) => FormAction::CloseAndRun(Job::Create(
+                add_suffix(path, &self.format),
                 self.inputs.clone(),
                 self.options(),
-            ));
+            )),
+            None => FormAction::None,
         }
-        FormAction::None
     }
 
     fn effort_control(&mut self, ui: &mut egui::Ui) {
@@ -413,6 +385,28 @@ impl CreateForm {
     }
 }
 
+/// The folder that holds the first source, where a new archive is usually wanted.
+fn source_folder(inputs: &[PathBuf]) -> Option<PathBuf> {
+    inputs
+        .first()
+        .and_then(|path| path.parent())
+        .filter(|folder| !folder.as_os_str().is_empty() && folder.is_dir())
+        .map(Path::to_owned)
+}
+
+/// The main action of a dialog, drawn in the same place and style in every dialog.
+pub(crate) fn primary_button(ui: &mut egui::Ui, icon: Icon, label: &str, enabled: bool) -> bool {
+    icon_button(
+        ui,
+        icon,
+        RichText::new(label).strong(),
+        AQUAMARINE,
+        enabled,
+        true,
+    )
+    .clicked()
+}
+
 fn add_suffix(path: PathBuf, extension: &str) -> PathBuf {
     let suffix = format!(".{extension}");
     if path
@@ -499,13 +493,17 @@ impl ExtractForm {
         }
         ui.label("Each archive gets a new folder. Existing folders are preserved.");
         password_box(ui, &mut self.password, "Only if the archive is protected");
-        if ui
-            .add_enabled(
-                can_start && self.parent.is_some(),
-                egui::Button::new("Extract"),
-            )
-            .clicked()
-            && let Some(parent) = &self.parent
+        let _ = can_start;
+        FormAction::None
+    }
+
+    fn primary(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        if primary_button(
+            ui,
+            Icon::Extract,
+            "Extract",
+            can_start && self.parent.is_some(),
+        ) && let Some(parent) = &self.parent
         {
             let requests = self
                 .archives
@@ -551,12 +549,12 @@ impl OpenForm {
             "Choose the archive you want to open.",
         );
         password_box(ui, &mut self.password, "Only if the archive is protected");
-        if ui
-            .add_enabled(
-                can_start && self.archive.is_some(),
-                egui::Button::new("Open"),
-            )
-            .clicked()
+        let _ = can_start;
+        FormAction::None
+    }
+
+    fn primary(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        if primary_button(ui, Icon::Open, "Open", can_start && self.archive.is_some())
             && let Some(archive) = &self.archive
         {
             return FormAction::CloseAndRun(Job::Open(
@@ -606,18 +604,18 @@ impl ChangeForm {
                     }
                 });
         }
-        let label = if self.remove.is_empty() {
-            "Add to archive"
+        let _ = can_start;
+        FormAction::None
+    }
+
+    fn primary(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        let (icon, label) = if self.remove.is_empty() {
+            (Icon::Add, "Add to archive")
         } else {
-            "Confirm removal"
+            (Icon::Trash, "Remove from archive")
         };
-        if ui
-            .add_enabled(
-                can_start && (!self.add.is_empty() || !self.remove.is_empty()),
-                egui::Button::new(label),
-            )
-            .clicked()
-        {
+        let ready = can_start && (!self.add.is_empty() || !self.remove.is_empty());
+        if primary_button(ui, icon, label, ready) {
             return FormAction::CloseAndRun(Job::Update(
                 self.archive.clone(),
                 self.add.clone(),
@@ -668,13 +666,14 @@ impl RenameForm {
         if let Err(error) = &validation {
             ui.label(RichText::new(error.to_string()).color(egui::Color32::LIGHT_RED));
         }
-        if ui
-            .add_enabled(
-                can_start && changed && validation.is_ok(),
-                egui::Button::new("Confirm rename"),
-            )
-            .clicked()
-        {
+        let _ = can_start;
+        FormAction::None
+    }
+
+    fn primary(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        let changed = self.from != self.to;
+        let valid = !changed || zipwiz_model::member_path(&self.to).is_ok();
+        if primary_button(ui, Icon::Edit, "Rename", can_start && changed && valid) {
             return FormAction::KeepAndRun(Job::Rename(
                 self.archive.clone(),
                 self.from.clone(),
@@ -764,13 +763,20 @@ impl EditForm {
                     .color(MUTED),
             );
         }
-        if ui
-            .add_enabled(
-                can_start && replacement.is_some(),
-                egui::Button::new("Save back to archive"),
-            )
-            .clicked()
-            && let Some(replacement) = replacement
+        FormAction::None
+    }
+
+    fn primary(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        let replacement = self
+            .replacement
+            .as_ref()
+            .or_else(|| self.working.as_ref().map(|copy| &copy.file));
+        if primary_button(
+            ui,
+            Icon::Edit,
+            "Save back to archive",
+            can_start && replacement.is_some(),
+        ) && let Some(replacement) = replacement
         {
             return FormAction::KeepAndRun(Job::SaveEdit(
                 self.archive.clone(),
@@ -922,19 +928,16 @@ impl RecoveryForm {
         if self.mode == RecoveryMode::Split {
             ui.checkbox(&mut self.parity, "Include parity parts");
         }
+        let _ = can_start;
+        FormAction::None
+    }
+
+    fn primary(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
         let ready = can_start
             && self.archive.is_some()
             && self.output.is_some()
             && (self.mode != RecoveryMode::Repair || self.sidecar.is_some());
-        if icon_button(
-            ui,
-            Icon::Recovery,
-            RichText::new(self.mode.title()).strong(),
-            OCHRE,
-            ready,
-            true,
-        )
-        .clicked()
+        if primary_button(ui, Icon::Recovery, self.mode.title(), ready)
             && let (Some(archive), Some(output)) = (&self.archive, &self.output)
         {
             let bytes = self.mib << 20;
@@ -969,7 +972,23 @@ impl DropForm {
         ui.label(format!("{} dropped files or folders", self.paths.len()));
         show_path(ui, Some(&self.archive), "");
         ui.label("Choose whether these inputs belong in the open archive or a separate one.");
-        if ui.button("Review adding to open archive").clicked() {
+        FormAction::None
+    }
+
+    fn primary(&self, ui: &mut egui::Ui) -> FormAction {
+        if primary_button(ui, Icon::Create, "Create new archive", true) {
+            return FormAction::Replace(Dialog::Create(CreateForm::new(self.paths.clone())));
+        }
+        if icon_button(
+            ui,
+            Icon::Add,
+            RichText::new("Add to open archive"),
+            LIGHT_TEAL,
+            true,
+            false,
+        )
+        .clicked()
+        {
             return FormAction::Replace(Dialog::Change(ChangeForm {
                 archive: self.archive.clone(),
                 options: self.options.clone(),
@@ -977,9 +996,6 @@ impl DropForm {
                 add: self.paths.clone(),
                 remove: vec![],
             }));
-        }
-        if ui.button("Create a new archive").clicked() {
-            return FormAction::Replace(Dialog::Create(CreateForm::new(self.paths.clone())));
         }
         FormAction::None
     }
@@ -1028,6 +1044,34 @@ impl Dialog {
             Self::Recovery(form) => form.show(ui, can_start),
         }
     }
+
+    /// Draw the dialog's main action, right-aligned in its footer.
+    pub(crate) fn primary(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        match self {
+            Self::Open(form) => form.primary(ui, can_start),
+            Self::Dropped(form) => form.primary(ui),
+            Self::Create(form) => form.primary(ui, can_start),
+            Self::Extract(form) => form.primary(ui, can_start),
+            Self::Change(form) => form.primary(ui, can_start),
+            Self::Rename(form) => form.primary(ui, can_start),
+            Self::Edit(form) => form.primary(ui, can_start),
+            Self::Recovery(form) => form.primary(ui, can_start),
+        }
+    }
+
+    /// The symbol shown beside the dialog title.
+    pub(crate) fn icon(&self) -> Icon {
+        match self {
+            Self::Open(_) => Icon::Open,
+            Self::Dropped(_) | Self::Create(_) => Icon::Create,
+            Self::Extract(_) => Icon::Extract,
+            Self::Change(form) if form.remove.is_empty() => Icon::Add,
+            Self::Change(_) => Icon::Trash,
+            Self::Rename(_) => Icon::Edit,
+            Self::Edit(_) => Icon::Edit,
+            Self::Recovery(_) => Icon::Recovery,
+        }
+    }
 }
 
 pub(crate) enum FormAction {
@@ -1035,4 +1079,6 @@ pub(crate) enum FormAction {
     KeepAndRun(Job),
     CloseAndRun(Job),
     Replace(Dialog),
+    /// Sample the inputs for a size estimate without blocking other work.
+    Estimate(Vec<PathBuf>, Options),
 }

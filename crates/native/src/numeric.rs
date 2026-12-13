@@ -1,7 +1,7 @@
 use crate::{Encoder, HashWriter};
 use anyhow::{Context, Result, ensure};
 use std::io::{self, Read, Seek, SeekFrom, Write};
-use zipwiz_model::{Options, Preset, Source};
+use zipwiz_model::{Options, Preset, Source, progress};
 
 const RECORD_BYTES: u64 = 16;
 const SAMPLE_BYTES: u64 = 64 << 10;
@@ -127,7 +127,7 @@ impl Candidate<'_> {
             input: &mut input,
             digest: &mut digest,
         };
-        zipwiz_numeric::encode(reader, output, self.source.size)
+        zipwiz_numeric::encode(progress::Reader(reader), output, self.source.size)
             .context("encoding numeric records")?;
         ensure!(
             input.read(&mut [0])? == 0,

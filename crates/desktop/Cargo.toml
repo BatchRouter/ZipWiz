@@ -11,7 +11,7 @@ eframe = { version = "0.34.3", default-features = false, features = ["accesskit"
 rfd = "0.17.2"
 tempfile = "3"
 time = "0.3"
-wiz-ui = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "e28436fcc2e226fb1561e2c6e492fb004a4aa8f3" }
+wiz-ui = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "2071864183df764f80cb81b3ecacfc5a7546428d" }
 zipwiz-engine = { path = "../engine" }
 zipwiz-model = { path = "../model" }
 zipwiz-recovery = { path = "../recovery" }

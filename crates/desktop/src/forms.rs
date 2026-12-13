@@ -612,7 +612,7 @@ impl ChangeForm {
         let (icon, label) = if self.remove.is_empty() {
             (Icon::Add, "Add to archive")
         } else {
-            (Icon::Delete, "Remove from archive")
+            (Icon::Trash, "Remove from archive")
         };
         let ready = can_start && (!self.add.is_empty() || !self.remove.is_empty());
         if primary_button(ui, icon, label, ready) {
@@ -673,7 +673,7 @@ impl RenameForm {
     fn primary(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
         let changed = self.from != self.to;
         let valid = !changed || zipwiz_model::member_path(&self.to).is_ok();
-        if primary_button(ui, Icon::Rename, "Rename", can_start && changed && valid) {
+        if primary_button(ui, Icon::Edit, "Rename", can_start && changed && valid) {
             return FormAction::KeepAndRun(Job::Rename(
                 self.archive.clone(),
                 self.from.clone(),
@@ -1066,8 +1066,8 @@ impl Dialog {
             Self::Dropped(_) | Self::Create(_) => Icon::Create,
             Self::Extract(_) => Icon::Extract,
             Self::Change(form) if form.remove.is_empty() => Icon::Add,
-            Self::Change(_) => Icon::Delete,
-            Self::Rename(_) => Icon::Rename,
+            Self::Change(_) => Icon::Trash,
+            Self::Rename(_) => Icon::Edit,
             Self::Edit(_) => Icon::Edit,
             Self::Recovery(_) => Icon::Recovery,
         }

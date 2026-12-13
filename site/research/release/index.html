@@ -4,32 +4,80 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0e1a20">
-  <meta name="description" content="Measured ZipWiz CLI archive sizes, create and restore times on four frozen fixtures.">
-  <link rel="canonical" href="https://batchrouter.github.io/ZipWiz/research/release/">
   <link rel="icon" href="../../assets/zipwiz.png" type="image/png">
   <link rel="stylesheet" href="../../assets/site.css">
-  <title>ZipWiz v0.1.0 CLI measurements</title>
+  <!-- wiz:assets -->
+  <link rel="stylesheet" href="../../assets/wiz-shell.css">
+  <!-- /wiz:assets -->
+  <!-- wiz:seo -->
+  <title>ZipWiz 0.1.0 CLI Compression Benchmarks</title>
+  <meta name="description" content="Compare archive size, creation time and restore time across four workloads. Timing uses a Windows x64 ZipWiz 0.1.0 release candidate.">
+  <link rel="canonical" href="https://batchrouter.github.io/ZipWiz/research/release/">
+  <meta name="robots" content="max-image-preview:large">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="ZipWiz">
+  <meta property="og:title" content="ZipWiz 0.1.0 CLI Compression Benchmarks">
+  <meta property="og:description" content="Compare archive size, creation time and restore time across four workloads. Timing uses a Windows x64 ZipWiz 0.1.0 release candidate.">
+  <meta property="og:url" content="https://batchrouter.github.io/ZipWiz/research/release/">
+  <meta property="og:image" content="https://batchrouter.github.io/ZipWiz/assets/social-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ZipWiz desktop archive manager showing the file list inside the sample Workshop.zwz archive.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ZipWiz 0.1.0 CLI Compression Benchmarks">
+  <meta name="twitter:description" content="Compare archive size, creation time and restore time across four workloads. Timing uses a Windows x64 ZipWiz 0.1.0 release candidate.">
+  <meta name="twitter:image" content="https://batchrouter.github.io/ZipWiz/assets/social-card.png">
+  <meta name="twitter:image:alt" content="ZipWiz desktop archive manager showing the file list inside the sample Workshop.zwz archive.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "url": "https://batchrouter.github.io/ZipWiz/research/release/",
+    "description": "Compare archive size, creation time and restore time across four workloads. Timing uses a Windows x64 ZipWiz 0.1.0 release candidate.",
+    "publisher": {
+      "@type": "Organization",
+      "name": "BatchRouter",
+      "url": "https://batchrouter.com/"
+    },
+    "headline": "ZipWiz 0.1.0 CLI Compression Benchmarks",
+    "mainEntityOfPage": "https://batchrouter.github.io/ZipWiz/research/release/"
+  }
+  </script>
+  <!-- /wiz:seo -->
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="masthead">
-    <nav class="shell masthead-inner" aria-label="Main navigation">
-      <a class="brand" href="../../"><img src="../../assets/zipwiz.png" width="32" height="32" alt="">ZipWiz</a>
-      <div class="nav-links"><a href="../">Research</a><a href="../../#formats">Formats</a><a class="nav-action" href="../../#download">Download</a></div>
+  <!-- wiz:header -->
+  <header class="wiz-chrome wiz-header" data-wiz-product="zipwiz">
+    <a class="wiz-skip" href="#main">Skip to content</a>
+    <nav class="wiz-frame wiz-nav" aria-label="Main navigation">
+      <a class="wiz-brand" href="../../">
+        <img src="../../assets/zipwiz.png" width="32" height="32" alt="">
+        <span>ZipWiz</span>
+      </a>
+      <div class="wiz-nav-links">
+        <a href="https://batchrouter.github.io/StartWiz/#downloads">Wiz tools</a>
+        <a href="../../#features">Docs</a>
+        <a href="https://github.com/BatchRouter/ZipWiz">GitHub</a>
+        <a class="wiz-action" href="../../#download">Download</a>
+      </div>
     </nav>
   </header>
+  <!-- /wiz:header -->
   <main class="shell measurement-results" id="main" tabindex="-1">
     <header class="research-header">
-      <h1>ZipWiz v0.1.0 CLI measurements</h1>
-      <p class="intro">Complete output bytes and median creation and restore times across four fixed inputs on a Windows benchmark host.</p>
-      <p class="fineprint">Measured build ZipWiz 0.1.0 metadata-preserving Windows release candidate · SHA-256 <code>61b9cf4c418f5da71ab9ccfbec1d68434f0e955be503a3c598f64f75f739e8dc</code></p>
-      <nav class="releases" aria-label="Measurement sections"><a href="#rankings">Profile rankings</a><a href="#ripgrep">ripgrep 14.1.1 source tree</a><a href="#dwd-hamburg">Hamburg weather projection</a><a href="#curl">curl 8.12.1 source tree</a><a href="#nushell">Nushell 0.102.0 source tree</a></nav>
+      <p class="research-crumb"><a href="../">Research overview</a></p>
+      <h1>ZipWiz 0.1.0 CLI benchmark</h1>
+      <p class="intro measurement-intro">Compare complete archive sizes and median creation and restore times on four fixed inputs.
+        The timed ZipWiz executable was a Windows x64 release candidate.</p>
+      <nav class="measurement-nav" aria-label="Measurement sections">
+        <a href="#rankings">Rankings</a><a href="#method">Method and receipts</a><a href="#ripgrep">ripgrep 14.1.1 source tree</a><a href="#dwd-hamburg">Hamburg weather projection</a><a href="#curl">curl 8.12.1 source tree</a><a href="#nushell">Nushell 0.102.0 source tree</a>
+      </nav>
     </header>
     <section class="section leaderboard" id="rankings" aria-labelledby="rankings-heading">
   <h2 id="rankings-heading">Top 5 profiles</h2>
   <p class="fineprint">7 of 8 profiles qualified across four fixtures.
-  This comparison covers 3 command-line programs.
-  Settings from the same program can appear more than once. Profiles with failed or untimed rounds are unranked.</p>
+  Scores are relative to the qualifying profiles. The highest total scores 100 and the lowest scores 0.</p>
   <div class="table-wrap score-table" role="region" aria-label="Profile scores" tabindex="0">
     <table><thead><tr><th scope="col">Rank</th><th scope="col">Profile</th><th scope="col">Program</th>
       <th scope="col">Overall score</th><th scope="col">Size points</th><th scope="col">Create points</th>
@@ -44,19 +92,21 @@
     </div>
   </details>
   <ul class="unranked-profiles" aria-label="Unranked profiles"><li><code>zipwiz-maximum</code> · curl 8.12.1 source tree · Restore timed out</li></ul>
-  <p class="fineprint">
-    For each fixture and metric, divide the best observed value among qualifying profiles by the profile’s value
-    and multiply by 100. The table shows the mean points across the four equally weighted fixtures for each metric.
-    Average the size, creation and restore points equally for the raw total, then rescale it within this comparison
-    as 100 × (raw total − lowest total) / (highest total − lowest total). The highest total scores 100 and the lowest
-    scores 0. If all totals tie, every qualifying profile scores 100. Equal unrounded totals share a rank and sort by
-    profile ID.
-  </p>
-  <p class="fineprint">The <a href="../lab/combinations/benchmarks.html#results">CoreWiz benchmark explorer</a>
-    covers a separate study with 53 executable labels.</p>
+  <details class="read-method">
+    <summary>How the scores are calculated</summary>
+    <p class="fineprint">For each fixture and metric, divide the best observed value among qualifying profiles by the profile’s value
+      and multiply by 100. The table shows the mean points across the four equally weighted fixtures for each metric.</p>
+    <p class="fineprint">Average the size, creation and restore points equally for the raw total, then rescale it as
+      100 × (raw total − lowest total) / (highest total − lowest total). If all totals tie, each qualifying profile scores 100.
+      Equal unrounded totals share a rank and sort by profile ID.</p>
+    <p class="fineprint">3 programs supplied these profiles. Settings from the same program can appear
+      more than once. Profiles with failed or untimed rounds are unranked. The <a href="../lab/combinations/benchmarks.html#results">CoreWiz benchmark explorer</a>
+      covers a separate study with 53 executable labels.</p>
+  </details>
 </section>
-    <div class="research-panel">
-      <h2>How to read these numbers</h2>
+    <section class="research-panel" id="method" aria-labelledby="method-title">
+      <h2 id="method-title">Method and receipts</h2>
+      <p>Measured build ZipWiz 0.1.0 metadata-preserving Windows release candidate · SHA-256 <code>61b9cf4c418f5da71ab9ccfbec1d68434f0e955be503a3c598f64f75f739e8dc</code></p>
       <p>Each profile ran 1 warmup and 5 measured rounds per input, with a 60-second limit for each command. The verified rounds restored the original names and file bytes. Timing covers each CLI operation, including process startup. Sizes include the complete archive and its own format overhead. All settings use unencrypted archives.</p>
       <p>The public Windows x64 <code>zwz.exe</code> reproduced all 12 native archive
         outputs byte for byte and verified the restored paths, file bytes and modification times. Executable
@@ -67,7 +117,7 @@
         <a href="https://github.com/BatchRouter/ZipWiz/blob/main/evidence/performance-final-identity.json">Receipt in the repository</a></p>
       <p><a href="https://github.com/BatchRouter/ZipWiz/blob/main/docs/performance.md">Full methodology and reproduction instructions</a></p>
       <ul class="links"><li><a href="performance.csv">Raw trials</a></li><li><a href="performance-summary.csv">Summary CSV</a></li><li><a href="performance-host.json">Host, tool hashes and command profiles</a></li><li><a href="performance-fixtures.json">Fixture identities</a></li></ul>
-    </div>
+    </section>
     <section class="section" id="ripgrep" aria-labelledby="ripgrep-heading">
   <h2 id="ripgrep-heading">ripgrep 14.1.1 source tree</h2>
   <p class="fineprint">212 input files · 3,025,946 input bytes · Development fixture</p>
@@ -110,6 +160,36 @@
   </div>
 </section>
   </main>
-  <footer class="footer"><div class="shell footer-inner"><a class="brand" href="../../">ZipWiz</a><a href="https://batchrouter.com">BatchRouter</a></div></footer>
+  <!-- wiz:footer -->
+  <footer class="wiz-chrome wiz-footer" data-wiz-product="zipwiz">
+    <div class="wiz-frame wiz-footer-inner">
+      <div class="wiz-footer-identity">
+        <a class="wiz-footer-home" href="https://batchrouter.github.io/StartWiz/#downloads">Wiz tools</a>
+        <p>Made by <a href="https://batchrouter.com">BatchRouter</a></p>
+      </div>
+      <div class="wiz-footer-nav">
+        <nav aria-label="Wiz projects">
+          <ul class="wiz-footer-list" role="list">
+            <li><a href="https://batchrouter.github.io/StartWiz/">StartWiz</a></li>
+            <li><a href="https://batchrouter.github.io/SpaceWiz/">SpaceWiz</a></li>
+            <li><a href="https://batchrouter.github.io/SearchWiz/">SearchWiz</a></li>
+            <li><a href="https://batchrouter.github.io/CopyWiz/">CopyWiz</a></li>
+            <li><a href="https://batchrouter.github.io/ZipWiz/">ZipWiz</a></li>
+            <li><a href="https://batchrouter.github.io/McpWiz/">McpWiz</a></li>
+            <li><a href="https://batchrouter.github.io/CoreWiz/">CoreWiz</a></li>
+          </ul>
+        </nav>
+        <nav class="wiz-project-links" aria-label="Project links">
+          <ul class="wiz-footer-list" role="list">
+            <li><a href="https://github.com/BatchRouter/ZipWiz">Source</a></li>
+            <li><a href="https://github.com/BatchRouter/ZipWiz/issues">Report an issue</a></li>
+            <li><a href="https://github.com/BatchRouter/ZipWiz/blob/main/LICENSE">License</a></li>
+            <li><a href="../../sitemap.xml">Sitemap</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </footer>
+  <!-- /wiz:footer -->
 </body>
 </html>

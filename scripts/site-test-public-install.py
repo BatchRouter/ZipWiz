@@ -118,6 +118,7 @@ def main():
             parser.error("Use a disposable Docker container with its default home, data and temporary paths")
     program = runpy.run_path(str(Path(__file__).with_name("site-check.py")))
     release = program["available_for_pages"](program["ASSETS"])
+    os.environ.pop("ZIPWIZ_RELEASE_API_TOKEN", None)
     commands = program["install_commands"](release)
     if "desktop" not in commands or system not in commands:
         raise ValueError("A verified public desktop install command is required")

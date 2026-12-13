@@ -1,3 +1,2 @@
-User-agent: *
-Disallow: /ZipWiz/research/lab/
+# Crawlers use /robots.txt at the hostname root.
 Sitemap: https://batchrouter.github.io/ZipWiz/sitemap.xml

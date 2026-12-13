@@ -13,6 +13,8 @@ import re
 from shutil import copyfile
 from statistics import median, median_low
 
+from site_research_views import preserve_presentation
+
 FILES = (
     "performance.csv",
     "performance-summary.csv",
@@ -246,23 +248,23 @@ def leaderboard(rows):
     return f"""<section class="section leaderboard" id="rankings" aria-labelledby="rankings-heading">
   <h2 id="rankings-heading">Top {min(len(shown), 5)} profiles</h2>
   <p class="fineprint">{len(ranking)} of {len({row["method"] for row in rows})} profiles qualified across four fixtures.
-  This comparison covers {len({row["tool"] for row in rows})} command-line programs.
-  Settings from the same program can appear more than once. Profiles with failed or untimed rounds are unranked.</p>
+  Scores are relative to the qualifying profiles. The highest total scores 100 and the lowest scores 0.</p>
   <div class="table-wrap score-table" role="region" aria-label="Profile scores" tabindex="0">
     <table>{table_header}<tbody>{table}</tbody></table>
   </div>
   {other_scores}
   {excluded_table}
-  <p class="fineprint">
-    For each fixture and metric, divide the best observed value among qualifying profiles by the profile’s value
-    and multiply by 100. The table shows the mean points across the four equally weighted fixtures for each metric.
-    Average the size, creation and restore points equally for the raw total, then rescale it within this comparison
-    as 100 × (raw total − lowest total) / (highest total − lowest total). The highest total scores 100 and the lowest
-    scores 0. If all totals tie, every qualifying profile scores 100. Equal unrounded totals share a rank and sort by
-    profile ID.
-  </p>
-  <p class="fineprint">The <a href="../lab/combinations/benchmarks.html#results">CoreWiz benchmark explorer</a>
-    covers a separate study with 53 executable labels.</p>
+  <details class="read-method">
+    <summary>How the scores are calculated</summary>
+    <p class="fineprint">For each fixture and metric, divide the best observed value among qualifying profiles by the profile’s value
+      and multiply by 100. The table shows the mean points across the four equally weighted fixtures for each metric.</p>
+    <p class="fineprint">Average the size, creation and restore points equally for the raw total, then rescale it as
+      100 × (raw total − lowest total) / (highest total − lowest total). If all totals tie, each qualifying profile scores 100.
+      Equal unrounded totals share a rank and sort by profile ID.</p>
+    <p class="fineprint">{len({row["tool"] for row in rows})} programs supplied these profiles. Settings from the same program can appear
+      more than once. Profiles with failed or untimed rounds are unranked. The <a href="../lab/combinations/benchmarks.html#results">CoreWiz benchmark explorer</a>
+      covers a separate study with 53 executable labels.</p>
+  </details>
 </section>"""
 
 
@@ -324,6 +326,7 @@ def render(host, rows, identity=None):
   <title>ZipWiz v0.1.0 CLI measurements</title>
 </head>
 <body>
+  <!-- wiz:header -->
   <a class="skip" href="#main">Skip to content</a>
   <header class="masthead">
     <nav class="shell masthead-inner" aria-label="Main navigation">
@@ -331,24 +334,31 @@ def render(host, rows, identity=None):
       <div class="nav-links"><a href="../">Research</a><a href="../../#formats">Formats</a><a class="nav-action" href="../../#download">Download</a></div>
     </nav>
   </header>
+  <!-- /wiz:header -->
   <main class="shell measurement-results" id="main" tabindex="-1">
     <header class="research-header">
-      <h1>ZipWiz v0.1.0 CLI measurements</h1>
-      <p class="intro">Complete output bytes and median creation and restore times across four fixed inputs on a Windows benchmark host.</p>
-      <p class="fineprint">Measured build {escape(host["build_label"])} · SHA-256 <code>{escape(tool["binary_sha256"])}</code></p>
-      <nav class="releases" aria-label="Measurement sections"><a href="#rankings">Profile rankings</a>{nav}</nav>
+      <p class="research-crumb"><a href="../">Research overview</a></p>
+      <h1>ZipWiz 0.1.0 CLI benchmark</h1>
+      <p class="intro measurement-intro">Compare complete archive sizes and median creation and restore times on four fixed inputs.
+        The timed ZipWiz executable was a Windows x64 release candidate.</p>
+      <nav class="measurement-nav" aria-label="Measurement sections">
+        <a href="#rankings">Rankings</a><a href="#method">Method and receipts</a>{nav}
+      </nav>
     </header>
     {leaderboard(rows)}
-    <div class="research-panel">
-      <h2>How to read these numbers</h2>
+    <section class="research-panel" id="method" aria-labelledby="method-title">
+      <h2 id="method-title">Method and receipts</h2>
+      <p>Measured build {escape(host["build_label"])} · SHA-256 <code>{escape(tool["binary_sha256"])}</code></p>
       <p>Each profile ran {host["warmups"]} warmup and {host["rounds"]} measured rounds per input, with a {host["timeout_seconds_per_command"]}-second limit for each command. The verified rounds restored the original names and file bytes. Timing covers each CLI operation, including process startup. Sizes include the complete archive and its own format overhead. All settings use unencrypted archives.</p>
       {identity_note}
       <p><a href="{RELEASE}/blob/{report_ref}/docs/performance.md">Full methodology and reproduction instructions</a></p>
       <ul class="links">{receipts}</ul>
-    </div>
+    </section>
     {''.join(sections(rows))}
   </main>
+  <!-- wiz:footer -->
   <footer class="footer"><div class="shell footer-inner"><a class="brand" href="../../">ZipWiz</a><a href="https://batchrouter.com">BatchRouter</a></div></footer>
+  <!-- /wiz:footer -->
 </body>
 </html>
 """
@@ -364,7 +374,8 @@ def main():
     digest = args.expect_cli_sha256.lower() if args.expect_cli_sha256 else None
     host, rows = read_evidence(args.evidence, digest)
     identity = read_final_identity(args.evidence, host)
-    document = render(host, rows, identity)
+    template = root / "site" / "research" / "release" / "index.html"
+    document = preserve_presentation(render(host, rows, identity), template)
     args.out.mkdir(parents=True, exist_ok=True)
     files = (*FILES, FINAL_IDENTITY) if identity else FILES
     for name in files:

@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Better combinations · ZipWiz benchmarks</title>
 <style>
 :root {
   color: #142a21;
@@ -67,10 +66,71 @@ summary { color: var(--accent); font-weight: 650; cursor: pointer; }
 }
 .note { overflow-wrap: anywhere; }
 </style>
-<link rel="stylesheet" href="../../../assets/research-lab.css"></head>
-<body><aside aria-label="Research snapshot" class="zipwiz-research-banner">CoreWiz research snapshot · Experimental lab and measured stock tools · <a href="../../">Research overview</a></aside>
-<a class="skip" href="#size">Skip to size results</a>
-<main>
+<link rel="stylesheet" href="../../../assets/research-lab.css"><link rel="stylesheet" href="../../../assets/research-archive.css">
+  <!-- wiz:assets -->
+  <link rel="stylesheet" href="../../../assets/wiz-shell.css">
+  <!-- /wiz:assets -->
+  <!-- wiz:seo -->
+  <title>Archive Layout and Codec Experiments | ZipWiz Research</title>
+  <meta name="description" content="Read how the research varied archive layout, metadata encoding and codecs to test ways of reducing archive size, with links to the measurements.">
+  <link rel="canonical" href="https://batchrouter.github.io/ZipWiz/research/lab/combinations/combinations.html">
+  <meta name="robots" content="max-image-preview:large">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="ZipWiz">
+  <meta property="og:title" content="Archive Layout and Codec Experiments | ZipWiz Research">
+  <meta property="og:description" content="Read how the research varied archive layout, metadata encoding and codecs to test ways of reducing archive size, with links to the measurements.">
+  <meta property="og:url" content="https://batchrouter.github.io/ZipWiz/research/lab/combinations/combinations.html">
+  <meta property="og:image" content="https://batchrouter.github.io/ZipWiz/assets/social-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ZipWiz desktop archive manager showing the file list inside the sample Workshop.zwz archive.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Archive Layout and Codec Experiments | ZipWiz Research">
+  <meta name="twitter:description" content="Read how the research varied archive layout, metadata encoding and codecs to test ways of reducing archive size, with links to the measurements.">
+  <meta name="twitter:image" content="https://batchrouter.github.io/ZipWiz/assets/social-card.png">
+  <meta name="twitter:image:alt" content="ZipWiz desktop archive manager showing the file list inside the sample Workshop.zwz archive.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "url": "https://batchrouter.github.io/ZipWiz/research/lab/combinations/combinations.html",
+    "description": "Read how the research varied archive layout, metadata encoding and codecs to test ways of reducing archive size, with links to the measurements.",
+    "publisher": {
+      "@type": "Organization",
+      "name": "BatchRouter",
+      "url": "https://batchrouter.com/"
+    },
+    "headline": "Archive Layout and Codec Experiments",
+    "mainEntityOfPage": "https://batchrouter.github.io/ZipWiz/research/lab/combinations/combinations.html"
+  }
+  </script>
+  <!-- /wiz:seo -->
+</head>
+<body class="zipwiz-archive-page">
+  <!-- wiz:header -->
+  <header class="wiz-chrome wiz-header" data-wiz-product="zipwiz">
+    <a class="wiz-skip" href="#main">Skip to content</a>
+    <nav class="wiz-frame wiz-nav" aria-label="Main navigation">
+      <a class="wiz-brand" href="../../../">
+        <img src="../../../assets/zipwiz.png" width="32" height="32" alt="">
+        <span>ZipWiz</span>
+      </a>
+      <div class="wiz-nav-links">
+        <a href="https://batchrouter.github.io/StartWiz/#downloads">Wiz tools</a>
+        <a href="../../../#features">Docs</a>
+        <a href="https://github.com/BatchRouter/ZipWiz">GitHub</a>
+        <a class="wiz-action" href="../../../#download">Download</a>
+      </div>
+    </nav>
+  </header>
+  <!-- /wiz:header -->
+  <div class="zipwiz-archive-context">
+    <nav aria-label="CoreWiz lab pages"><a href="../../">Research overview</a><a href="benchmarks.html">Explorer</a><a href="top5.html">Top 5</a><a href="combinations.html" aria-current="page">Layouts</a><a href="scores.html">Scores</a><a href="software.html">Software</a></nav>
+    <p>CoreWiz lab · Experimental encoders and stock tools · <a href="../../release/">ZipWiz 0.1.0 results</a> ·
+      <a href="../snapshot-pages/combinations.html.txt" download>Original HTML</a></p>
+  </div>
+<main id="main" tabindex="-1">
 <header>
   <h1>Better compression combinations</h1>
   <p>These experiments change the layout, the codec, or both. The measured byte counts include the complete output for each test.</p>
@@ -92,5 +152,36 @@ summary { color: var(--accent); font-weight: 650; cursor: pointer; }
 <section aria-labelledby="raw-probe"><h2 id="raw-probe">Why numeric layout can matter</h2><article class="card"><h3>Raw in-memory probe on Hamburg weather records</h3><p class="meta">dwd-hamburg · 8,414,208 B input · Measured repeats per profile 7</p><p>The output is a standalone numeric frame with its digests. It carries no file paths. These in-memory timings describe the layout probe, separate from disk archive workflows.</p><div class="scroll" role="region" aria-label="Different layouts with Zstd-3 held fixed" tabindex="0"><table><caption>Different layouts with Zstd-3 held fixed</caption><thead><tr><th scope="col">What changed</th><th scope="col" class="num">Before</th><th scope="col" class="num">After</th><th scope="col">Effect on size</th><th scope="col" class="num">Create ms</th><th scope="col" class="num">Restore ms</th></tr></thead><tbody><tr><th scope="row" class="step">Transpose bytes out of interleaved records<small>plain-joint-zstd3-raw → transpose16-joint-zstd3-raw</small></th><td class="num">3,055,436 B</td><td class="num">1,792,166 B</td><td><span class="delta gain">1,263,270 B smaller (41.34%)</span></td><td class="num">49.6585 → 19.8658</td><td class="num">17.4572 → 16.9639</td></tr><tr><th scope="row" class="step">Split the transposed lanes without byte delta<small>transpose16-joint-zstd3-raw → transpose16-split-zstd3-raw</small></th><td class="num">1,792,166 B</td><td class="num">1,875,822 B</td><td><span class="delta loss">83,656 B larger (4.67%)</span></td><td class="num">19.8658 → 17.9305</td><td class="num">16.9639 → 18.1803</td></tr><tr><th scope="row" class="step">Add byte delta and keep joint compression<small>transpose16-joint-zstd3-raw → transpose16-bytedelta-joint-zstd3-raw</small></th><td class="num">1,792,166 B</td><td class="num">1,207,966 B</td><td><span class="delta gain">584,200 B smaller (32.60%)</span></td><td class="num">19.8658 → 22.4597</td><td class="num">16.9639 → 21.9715</td></tr><tr><th scope="row" class="step">Split the byte-delta lanes<small>transpose16-bytedelta-joint-zstd3-raw → transpose16-bytedelta-split-zstd3-raw</small></th><td class="num">1,207,966 B</td><td class="num">1,190,374 B</td><td><span class="delta gain">17,592 B smaller (1.46%)</span></td><td class="num">22.4597 → 20.0129</td><td class="num">21.9715 → 21.1894</td></tr></tbody></table></div><p class="meta"><a href="results/lane-probe.csv">Raw timing and verification receipt</a></p></article></section>
 <footer><nav aria-label="Study references"><a href="README.md">Study and receipts</a><a href="software.html">Software coverage</a></nav></footer>
 </main>
+  <!-- wiz:footer -->
+  <footer class="wiz-chrome wiz-footer" data-wiz-product="zipwiz">
+    <div class="wiz-frame wiz-footer-inner">
+      <div class="wiz-footer-identity">
+        <a class="wiz-footer-home" href="https://batchrouter.github.io/StartWiz/#downloads">Wiz tools</a>
+        <p>Made by <a href="https://batchrouter.com">BatchRouter</a></p>
+      </div>
+      <div class="wiz-footer-nav">
+        <nav aria-label="Wiz projects">
+          <ul class="wiz-footer-list" role="list">
+            <li><a href="https://batchrouter.github.io/StartWiz/">StartWiz</a></li>
+            <li><a href="https://batchrouter.github.io/SpaceWiz/">SpaceWiz</a></li>
+            <li><a href="https://batchrouter.github.io/SearchWiz/">SearchWiz</a></li>
+            <li><a href="https://batchrouter.github.io/CopyWiz/">CopyWiz</a></li>
+            <li><a href="https://batchrouter.github.io/ZipWiz/">ZipWiz</a></li>
+            <li><a href="https://batchrouter.github.io/McpWiz/">McpWiz</a></li>
+            <li><a href="https://batchrouter.github.io/CoreWiz/">CoreWiz</a></li>
+          </ul>
+        </nav>
+        <nav class="wiz-project-links" aria-label="Project links">
+          <ul class="wiz-footer-list" role="list">
+            <li><a href="https://github.com/BatchRouter/ZipWiz">Source</a></li>
+            <li><a href="https://github.com/BatchRouter/ZipWiz/issues">Report an issue</a></li>
+            <li><a href="https://github.com/BatchRouter/ZipWiz/blob/main/LICENSE">License</a></li>
+            <li><a href="../../../sitemap.xml">Sitemap</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </footer>
+  <!-- /wiz:footer -->
 </body>
 </html>

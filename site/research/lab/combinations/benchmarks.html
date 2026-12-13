@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>ZipWiz compression results</title>
 <style>
 :root {
   --bg: #f5f4ee;
@@ -171,15 +170,75 @@ tbody tr:last-child td { border-bottom: 0; }
   .legend { gap: .3rem .6rem; }
 }
 </style>
-<link rel="stylesheet" href="../../../assets/research-lab.css"></head>
-<body><aside aria-label="Research snapshot" class="zipwiz-research-banner">CoreWiz research snapshot · Experimental lab and measured stock tools · <a href="../../">Research overview</a></aside>
-<a class="skip" href="#results">Skip to Top 5 programs</a>
-<main>
+<link rel="stylesheet" href="../../../assets/research-lab.css"><link rel="stylesheet" href="../../../assets/research-archive.css">
+  <!-- wiz:assets -->
+  <link rel="stylesheet" href="../../../assets/wiz-shell.css">
+  <!-- /wiz:assets -->
+  <!-- wiz:seo -->
+  <title>Compression Benchmark Explorer | ZipWiz Research</title>
+  <meta name="description" content="Explore the Windows compression measurements by workload. Filter the results and compare archive size, creation time and restore time.">
+  <link rel="canonical" href="https://batchrouter.github.io/ZipWiz/research/lab/combinations/benchmarks.html">
+  <meta name="robots" content="max-image-preview:large">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="ZipWiz">
+  <meta property="og:title" content="Compression Benchmark Explorer | ZipWiz Research">
+  <meta property="og:description" content="Explore the Windows compression measurements by workload. Filter the results and compare archive size, creation time and restore time.">
+  <meta property="og:url" content="https://batchrouter.github.io/ZipWiz/research/lab/combinations/benchmarks.html">
+  <meta property="og:image" content="https://batchrouter.github.io/ZipWiz/assets/social-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ZipWiz desktop archive manager showing the file list inside the sample Workshop.zwz archive.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Compression Benchmark Explorer | ZipWiz Research">
+  <meta name="twitter:description" content="Explore the Windows compression measurements by workload. Filter the results and compare archive size, creation time and restore time.">
+  <meta name="twitter:image" content="https://batchrouter.github.io/ZipWiz/assets/social-card.png">
+  <meta name="twitter:image:alt" content="ZipWiz desktop archive manager showing the file list inside the sample Workshop.zwz archive.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "url": "https://batchrouter.github.io/ZipWiz/research/lab/combinations/benchmarks.html",
+    "description": "Explore the Windows compression measurements by workload. Filter the results and compare archive size, creation time and restore time.",
+    "publisher": {
+      "@type": "Organization",
+      "name": "BatchRouter",
+      "url": "https://batchrouter.com/"
+    },
+    "headline": "Compression Benchmark Explorer",
+    "mainEntityOfPage": "https://batchrouter.github.io/ZipWiz/research/lab/combinations/benchmarks.html"
+  }
+  </script>
+  <!-- /wiz:seo -->
+</head>
+<body class="zipwiz-archive-page">
+  <!-- wiz:header -->
+  <header class="wiz-chrome wiz-header" data-wiz-product="zipwiz">
+    <a class="wiz-skip" href="#main">Skip to content</a>
+    <nav class="wiz-frame wiz-nav" aria-label="Main navigation">
+      <a class="wiz-brand" href="../../../">
+        <img src="../../../assets/zipwiz.png" width="32" height="32" alt="">
+        <span>ZipWiz</span>
+      </a>
+      <div class="wiz-nav-links">
+        <a href="https://batchrouter.github.io/StartWiz/#downloads">Wiz tools</a>
+        <a href="../../../#features">Docs</a>
+        <a href="https://github.com/BatchRouter/ZipWiz">GitHub</a>
+        <a class="wiz-action" href="../../../#download">Download</a>
+      </div>
+    </nav>
+  </header>
+  <!-- /wiz:header -->
+  <div class="zipwiz-archive-context">
+    <nav aria-label="CoreWiz lab pages"><a href="../../">Research overview</a><a href="benchmarks.html" aria-current="page">Explorer</a><a href="top5.html">Top 5</a><a href="combinations.html">Layouts</a><a href="scores.html">Scores</a><a href="software.html">Software</a></nav>
+    <p>CoreWiz lab · Experimental encoders and stock tools · <a href="../../release/">ZipWiz 0.1.0 results</a> ·
+      <a href="../snapshot-pages/benchmarks.html.txt" download>Original HTML</a></p>
+  </div>
+<main id="main" tabindex="-1">
   <header class="masthead">
     <div>
-      <p class="eyebrow">ZipWiz research</p>
-      <h1>Compression results</h1>
-      <p class="lead">See how ZipWiz compares with the programs measured on each workload.</p>
+      <h1>Compression benchmark explorer</h1>
+      <p class="lead">Compare experimental ZipWiz archive layouts and stock tools on the same input.</p>
     </div>
     <a class="jump" href="#test-results">Full results ↓</a>
   </header>
@@ -208,7 +267,7 @@ tbody tr:last-child td { border-bottom: 0; }
       <ol class="top5-list" id="top5-list"></ol>
       <p class="top5-empty" id="top5-empty" hidden></p>
     </section>
-    <section aria-label="Comparison controls">
+    <section id="programs" aria-label="Comparison controls">
       <div id="view-tabs" class="view-tabs" role="group" aria-label="Comparison shortcuts">
         <button type="button" value="top" aria-pressed="true">Top 5 programs</button>
         <button type="button" value="head" aria-pressed="false">Programs head to head</button>
@@ -1264,5 +1323,36 @@ tbody tr:last-child td { border-bottom: 0; }
   if (linkedFilter) browseProgram(linkedFilter);
 })();
 </script>
+  <!-- wiz:footer -->
+  <footer class="wiz-chrome wiz-footer" data-wiz-product="zipwiz">
+    <div class="wiz-frame wiz-footer-inner">
+      <div class="wiz-footer-identity">
+        <a class="wiz-footer-home" href="https://batchrouter.github.io/StartWiz/#downloads">Wiz tools</a>
+        <p>Made by <a href="https://batchrouter.com">BatchRouter</a></p>
+      </div>
+      <div class="wiz-footer-nav">
+        <nav aria-label="Wiz projects">
+          <ul class="wiz-footer-list" role="list">
+            <li><a href="https://batchrouter.github.io/StartWiz/">StartWiz</a></li>
+            <li><a href="https://batchrouter.github.io/SpaceWiz/">SpaceWiz</a></li>
+            <li><a href="https://batchrouter.github.io/SearchWiz/">SearchWiz</a></li>
+            <li><a href="https://batchrouter.github.io/CopyWiz/">CopyWiz</a></li>
+            <li><a href="https://batchrouter.github.io/ZipWiz/">ZipWiz</a></li>
+            <li><a href="https://batchrouter.github.io/McpWiz/">McpWiz</a></li>
+            <li><a href="https://batchrouter.github.io/CoreWiz/">CoreWiz</a></li>
+          </ul>
+        </nav>
+        <nav class="wiz-project-links" aria-label="Project links">
+          <ul class="wiz-footer-list" role="list">
+            <li><a href="https://github.com/BatchRouter/ZipWiz">Source</a></li>
+            <li><a href="https://github.com/BatchRouter/ZipWiz/issues">Report an issue</a></li>
+            <li><a href="https://github.com/BatchRouter/ZipWiz/blob/main/LICENSE">License</a></li>
+            <li><a href="../../../sitemap.xml">Sitemap</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </footer>
+  <!-- /wiz:footer -->
 </body>
 </html>

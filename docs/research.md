@@ -32,4 +32,4 @@ To reproduce the public mirror, run the following from the root of the ZipWiz re
 python -B scripts/site-sync-research.py /path/to/CoreWiz
 ~~~
 
-The import retains the existing relative paths inside the research tree. It links references outside that tree to their pinned CoreWiz source and adds the ZipWiz research banner and suite fonts to the rendered pages. The mirror preserves the receipt measurements and normalizes disposable frontend work directories to $WORKSPACE.
+The import retains the existing relative paths inside the research tree. It links references outside that tree to their pinned CoreWiz source and normalizes disposable frontend work directories to $WORKSPACE. The five public dashboards apply the ZipWiz site navigation to the pinned views. The SHA-256 manifest covers each preserved dashboard source under [snapshot-pages/](../site/research/lab/snapshot-pages/) with its original path key, as well as all other mirror files. Each dashboard offers its original HTML bytes for download.

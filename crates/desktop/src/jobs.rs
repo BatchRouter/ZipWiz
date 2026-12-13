@@ -2,9 +2,11 @@ use anyhow::{Context, Result, bail};
 use eframe::egui;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 use std::time::SystemTime;
 use zipwiz_engine as engine;
+use zipwiz_model::progress::{self, Progress};
 use zipwiz_model::{Entry, Options, member_path};
 use zipwiz_recovery as recovery;
 
@@ -51,16 +53,19 @@ pub(crate) struct WorkingCopy {
 pub(crate) enum Output {
     Dropped(PathBuf, bool),
     Archive(Loaded, String),
-    Estimate(engine::Estimate),
     WorkingCopy(WorkingCopy),
     Message(String),
+    /// A finished job wrote files at this path, which the user can reveal.
+    Saved(String, PathBuf),
 }
+
+/// Message for an archive the Create job wrote; the app offers to show it in its folder.
+pub(crate) const CREATED: &str = "Archive created";
 
 pub(crate) enum Job {
     ProbeDrop(PathBuf, bool),
     Open(PathBuf, Options),
     Create(PathBuf, Vec<PathBuf>, Options),
-    Estimate(Vec<PathBuf>, Options),
     Extract(Vec<(PathBuf, PathBuf)>, Vec<String>, Options),
     Test(PathBuf, Options),
     Update(PathBuf, Vec<PathBuf>, Vec<String>, Options, ArchiveStamp),
@@ -79,7 +84,6 @@ impl Job {
             Self::ProbeDrop(..) => "Checking dropped file",
             Self::Open(..) => "Opening archive",
             Self::Create(..) => "Creating archive",
-            Self::Estimate(..) => "Sampling compression",
             Self::Extract(..) => "Extracting",
             Self::Test(..) => "Testing archive",
             Self::Update(..) => "Updating archive",
@@ -108,10 +112,7 @@ impl Job {
                     );
                 }
                 engine::create(&archive, &inputs, &options)?;
-                load_after_save(archive, options, "Archive created")
-            }
-            Self::Estimate(inputs, options) => {
-                Ok(Output::Estimate(engine::estimate(&inputs, &options)?))
+                load_after_save(archive, options, CREATED)
             }
             Self::Extract(requests, members, options) => {
                 let mut seen = BTreeSet::new();
@@ -135,6 +136,7 @@ impl Job {
                     }
                 }
                 let total = requests.len();
+                let first = requests.first().map(|(_, target)| target.clone());
                 for (completed, (archive, target)) in requests.into_iter().enumerate() {
                     if target.exists() {
                         bail!(
@@ -147,10 +149,19 @@ impl Job {
                             archive.display())
                     })?;
                 }
-                Ok(Output::Message(format!(
-                    "Restored {total} {}",
+                let message = format!(
+                    "Extracted {total} {}",
                     if total == 1 { "archive" } else { "archives" }
-                )))
+                );
+                Ok(match first {
+                    // One archive: reveal its new folder. Several: reveal the shared parent.
+                    Some(target) if total == 1 => Output::Saved(message, target),
+                    Some(target) => match target.parent() {
+                        Some(parent) => Output::Saved(message, parent.to_owned()),
+                        None => Output::Message(message),
+                    },
+                    None => Output::Message(message),
+                })
             }
             Self::Test(archive, options) => {
                 engine::test(&archive, &options)?;
@@ -250,12 +261,37 @@ fn load_after_save(archive: PathBuf, options: Options, message: &str) -> Result<
     })
 }
 
-pub(crate) fn start(job: Job, context: egui::Context) -> Result<Receiver<Result<Output>>> {
+/// Run an archive job on its own thread and report its progress to the returned handle.
+pub(crate) fn start(
+    job: Job,
+    context: egui::Context,
+) -> Result<(Receiver<Result<Output>>, Arc<Progress>)> {
     let (sender, receiver) = mpsc::channel();
+    let shared = Progress::new();
+    let watched = shared.clone();
     std::thread::Builder::new()
         .name("zipwiz-archive".into())
         .spawn(move || {
-            let _ = sender.send(job.run());
+            let session = progress::watch(watched);
+            let result = job.run();
+            drop(session);
+            let _ = sender.send(result);
+            context.request_repaint();
+        })?;
+    Ok((receiver, shared))
+}
+
+/// Run a size estimate beside any archive job. Estimates never report progress.
+pub(crate) fn start_estimate(
+    inputs: Vec<PathBuf>,
+    options: Options,
+    context: egui::Context,
+) -> Result<Receiver<Result<engine::Estimate>>> {
+    let (sender, receiver) = mpsc::channel();
+    std::thread::Builder::new()
+        .name("zipwiz-estimate".into())
+        .spawn(move || {
+            let _ = sender.send(engine::estimate(&inputs, &options));
             context.request_repaint();
         })?;
     Ok(receiver)

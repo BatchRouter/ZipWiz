@@ -80,18 +80,21 @@ pub(crate) fn paint(
             canvas.detail(&[(10.6, 12.6), (17.0, 12.6)]);
             canvas.detail(&[(13.8, 9.4), (13.8, 15.8)]);
         }
+        // Extract: files come out of the archive, down onto the disk.
         Icon::Extract => {
-            canvas.tray();
-            canvas.detail(&[(10.0, 12.8), (10.0, 3.3)]);
-            canvas.detail(&[(6.7, 6.6), (10.0, 3.3), (13.3, 6.6)]);
-        }
-        Icon::Add => {
             canvas.tray();
             canvas.detail(&[(10.0, 3.0), (10.0, 12.6)]);
             canvas.detail(&[(6.7, 9.3), (10.0, 12.6), (13.3, 9.3)]);
         }
+        // Add: files go up into the archive.
+        Icon::Add => {
+            canvas.tray();
+            canvas.detail(&[(10.0, 12.8), (10.0, 3.3)]);
+            canvas.detail(&[(6.7, 6.6), (10.0, 3.3), (13.3, 6.6)]);
+        }
+        // Test: an outlined shield with a check, drawn like the other toolbar symbols.
         Icon::Test => {
-            canvas.tinted_polygon(&[
+            canvas.outline(&[
                 (4.0, 5.1),
                 (10.0, 3.1),
                 (16.0, 5.1),
@@ -100,6 +103,7 @@ pub(crate) fn paint(
                 (10.0, 17.1),
                 (5.6, 13.9),
                 (4.0, 10.1),
+                (4.0, 5.1),
             ]);
             canvas.check();
         }

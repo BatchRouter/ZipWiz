@@ -11,8 +11,10 @@ use anyhow::Result;
 use eframe::egui::{self, Color32, Frame, Key, Margin, RichText, Stroke, Ui, vec2};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
+use zipwiz_model::progress::{self, Progress};
 use zipwiz_model::{Capability, Options};
 
 pub(crate) const INK: Color32 = Color32::from_rgb(14, 26, 32);
@@ -85,7 +87,8 @@ fn sized_icon_button(
     ui: &mut Ui,
     icon: Icon,
     label: RichText,
-    tint: Color32,
+    // Kept for call sites; every icon now shares the one accent colour.
+    _tint: Color32,
     enabled: bool,
     primary: bool,
     size: IconSize,
@@ -107,7 +110,7 @@ fn sized_icon_button(
         let layout = button.atom_ui(ui);
         for (_, rect) in layout.custom_rects() {
             let foreground = if primary { AQUAMARINE } else { TEXT };
-            icons::paint(ui.painter(), rect, icon, foreground, tint);
+            icons::paint(ui.painter(), rect, icon, foreground, AQUAMARINE);
         }
         layout.response
     })
@@ -117,6 +120,77 @@ fn sized_icon_button(
 fn mark(ui: &mut Ui, icon: Icon, size: f32, foreground: Color32, accent: Color32) {
     let (rect, _) = ui.allocate_exact_size(vec2(size, size), egui::Sense::hover());
     icons::paint(ui.painter(), rect, icon, foreground, accent);
+}
+
+/// The frame every dialog and the progress card share: centred, rounded, with room to breathe.
+fn dialog_frame() -> Frame {
+    Frame::new()
+        .fill(PANEL)
+        .stroke(Stroke::new(1.0_f32, LINE))
+        .corner_radius(14)
+        .inner_margin(Margin::same(22))
+        .shadow(egui::Shadow {
+            offset: [0, 12],
+            blur: 32,
+            spread: 0,
+            color: Color32::from_black_alpha(110),
+        })
+}
+
+fn dialog_heading(ui: &mut Ui, icon: Icon, title: &str) {
+    ui.horizontal(|ui| {
+        let (rect, _) = ui.allocate_exact_size(vec2(30.0, 30.0), egui::Sense::hover());
+        ui.painter().rect_filled(rect, 8, SURFACE);
+        icons::paint(ui.painter(), rect.shrink(6.0), icon, AQUAMARINE, AQUAMARINE);
+        ui.add_space(4.0);
+        ui.label(RichText::new(title).size(18.0).strong().color(TEXT));
+    });
+}
+
+fn job_icon(job: &Job) -> Icon {
+    match job {
+        Job::Open(..) | Job::ProbeDrop(..) => Icon::Open,
+        Job::Create(..) => Icon::Create,
+        Job::Extract(..) | Job::StageEdit(..) => Icon::Extract,
+        Job::Test(..) => Icon::Test,
+        Job::Update(..) => Icon::Add,
+        Job::Rename(..) => Icon::Rename,
+        Job::SaveEdit(..) => Icon::Edit,
+        Job::Split(..) | Job::Join(..) | Job::Protect(..) | Job::Repair(..) => Icon::Recovery,
+    }
+}
+
+/// "12.3 MiB of 45.6 MiB · 34 MiB/s · about 3 s left", or what is known of it.
+fn progress_detail(snapshot: progress::Snapshot, phase_elapsed: Duration) -> String {
+    // 7-Zip reports this phase as a percentage, not in bytes.
+    if snapshot.phase == "Checking every member" {
+        return "7-Zip is verifying each member's data and checksum".into();
+    }
+    let mut parts = vec![if snapshot.total > 0 {
+        format!(
+            "{} of {}",
+            display_bytes(snapshot.done),
+            display_bytes(snapshot.total)
+        )
+    } else if snapshot.done > 0 {
+        display_bytes(snapshot.done)
+    } else {
+        "Preparing".into()
+    }];
+    let seconds = phase_elapsed.as_secs_f64();
+    if seconds >= 1.0 && snapshot.done > 0 {
+        let rate = snapshot.done as f64 / seconds;
+        parts.push(format!("{}/s", display_bytes(rate as u64)));
+        if snapshot.total > snapshot.done && rate > 0.0 {
+            let left = ((snapshot.total - snapshot.done) as f64 / rate).ceil() as u64;
+            parts.push(if left < 60 {
+                format!("about {left} s left")
+            } else {
+                format!("about {} min left", left.div_ceil(60))
+            });
+        }
+    }
+    parts.join("  ·  ")
 }
 
 fn nav_label(text: &'static str) -> RichText {
@@ -153,20 +227,30 @@ enum Action {
 enum Notice {
     Info(String),
     Error(String),
+    /// Files were written here; the footer offers to show them.
+    Saved(String, PathBuf),
 }
 
 struct Busy {
     label: &'static str,
-    estimate: bool,
+    icon: Icon,
     opening: bool,
     reply: Receiver<Result<Output>>,
+    progress: Arc<Progress>,
+    started: Instant,
+    /// The phase being timed for the speed and time-left estimate, and when it started.
+    phase: (&'static str, Instant),
 }
+
+/// Jobs shorter than this finish without flashing the progress card.
+const PROGRESS_DELAY: Duration = Duration::from_millis(250);
 
 pub(crate) struct Desktop {
     browser: Option<Browser>,
     page: Page,
     dialog: Option<Dialog>,
     busy: Option<Busy>,
+    estimate: Option<Receiver<Result<zipwiz_engine::Estimate>>>,
     notice: Option<Notice>,
     pending_archive: Option<PathBuf>,
     recent: VecDeque<PathBuf>,
@@ -182,6 +266,7 @@ impl Desktop {
             page: Page::Contents,
             dialog: None,
             busy: None,
+            estimate: None,
             notice: None,
             pending_archive: None,
             recent: VecDeque::new(),
@@ -210,19 +295,55 @@ impl Desktop {
             return;
         }
         let label = job.label();
-        let estimate = matches!(&job, Job::Estimate(..));
+        let icon = job_icon(&job);
         let opening = matches!(&job, Job::Open(..));
         self.notice = None;
         match jobs::start(job, ctx.clone()) {
-            Ok(reply) => {
+            Ok((reply, progress)) => {
+                let now = Instant::now();
                 self.busy = Some(Busy {
                     label,
-                    estimate,
+                    icon,
                     opening,
                     reply,
+                    progress,
+                    started: now,
+                    phase: ("", now),
                 })
             }
             Err(error) => self.notice = Some(Notice::Error(error.to_string())),
+        }
+    }
+
+    fn start_estimate(&mut self, inputs: Vec<PathBuf>, options: Options, ctx: &egui::Context) {
+        // A newer request replaces an older one; its late result is dropped with the receiver.
+        match jobs::start_estimate(inputs, options, ctx.clone()) {
+            Ok(reply) => self.estimate = Some(reply),
+            Err(error) => {
+                if let Some(Dialog::Create(form)) = &mut self.dialog {
+                    form.estimate_error = Some(format!("Estimate unavailable. {error:#}"));
+                }
+            }
+        }
+    }
+
+    fn update_estimate(&mut self) {
+        let Some(reply) = &self.estimate else {
+            return;
+        };
+        let result = match reply.try_recv() {
+            Ok(result) => result,
+            Err(TryRecvError::Empty) => return,
+            Err(TryRecvError::Disconnected) => Err(anyhow::anyhow!("The estimate stopped early.")),
+        };
+        self.estimate = None;
+        if let Some(Dialog::Create(form)) = &mut self.dialog {
+            match result {
+                Ok(estimate) => form.estimate = Some(estimate),
+                Err(error) => {
+                    form.estimate_error = Some(format!("Estimate unavailable. {error:#}"))
+                }
+            }
         }
     }
 
@@ -241,7 +362,6 @@ impl Desktop {
         let Some(busy) = &self.busy else {
             return;
         };
-        let estimate = busy.estimate;
         let opening = busy.opening;
         let result = match busy.reply.try_recv() {
             Ok(result) => result,
@@ -268,12 +388,15 @@ impl Desktop {
                 if matches!(self.dialog, Some(Dialog::Edit(_) | Dialog::Rename(_))) {
                     self.dialog = None;
                 }
-                self.notice = Some(Notice::Info(message));
-            }
-            Ok(Output::Estimate(estimate)) => {
-                if let Some(Dialog::Create(form)) = &mut self.dialog {
-                    form.estimate = Some(estimate);
-                }
+                self.notice = Some(if message == jobs::CREATED {
+                    let archive = self.browser.as_ref().map(|b| b.loaded.archive.clone());
+                    match archive {
+                        Some(path) => Notice::Saved(format!("Saved {}", path.display()), path),
+                        None => Notice::Info(message),
+                    }
+                } else {
+                    Notice::Info(message)
+                });
             }
             Ok(Output::WorkingCopy(working)) => {
                 if let Some(Dialog::Edit(form)) = &mut self.dialog {
@@ -282,10 +405,15 @@ impl Desktop {
                 self.notice = Some(Notice::Info("Working copy ready".into()));
             }
             Ok(Output::Message(message)) => self.notice = Some(Notice::Info(message)),
-            Err(error) if estimate => {
-                if let Some(Dialog::Create(form)) = &mut self.dialog {
-                    form.estimate_error = Some(format!("Estimate unavailable. {error:#}"));
-                }
+            Ok(Output::Saved(message, path)) => {
+                self.notice = Some(Notice::Saved(
+                    format!("{message} to {}", path.display()),
+                    path,
+                ))
+            }
+            Err(error) if progress::is_cancellation(&error) => {
+                self.pending_archive = None;
+                self.notice = Some(Notice::Info("Cancelled. Nothing was changed.".into()));
             }
             Err(error) => {
                 let message = format!("{error:#}");
@@ -800,17 +928,43 @@ impl Desktop {
         }
     }
 
-    fn footer(&self, ui: &mut Ui) {
+    fn footer(&mut self, ui: &mut Ui) {
+        let mut reveal = None;
         ui.horizontal_wrapped(|ui| {
             if let Some(busy) = &self.busy {
+                let snapshot = busy.progress.snapshot();
                 ui.spinner();
                 ui.label(RichText::new(busy.label).small().color(AQUAMARINE).strong());
+                if let Some(fraction) = snapshot.fraction() {
+                    ui.add(
+                        egui::ProgressBar::new(fraction)
+                            .desired_width(160.0)
+                            .desired_height(8.0)
+                            .fill(AQUAMARINE),
+                    );
+                    ui.label(
+                        RichText::new(format!("{:.0}%", fraction * 100.0))
+                            .small()
+                            .color(MUTED),
+                    );
+                }
                 return;
             }
             match &self.notice {
                 Some(Notice::Info(message)) => {
                     mark(ui, Icon::Check, 13.0, AQUAMARINE, AQUAMARINE);
                     ui.label(RichText::new(message).small().color(AQUAMARINE));
+                }
+                Some(Notice::Saved(message, path)) => {
+                    mark(ui, Icon::Check, 13.0, AQUAMARINE, AQUAMARINE);
+                    ui.add(
+                        egui::Label::new(RichText::new(message).small().color(AQUAMARINE))
+                            .truncate(),
+                    )
+                    .on_hover_text(path.display().to_string());
+                    if ui.link(RichText::new("Show in folder").small()).clicked() {
+                        reveal = Some(path.clone());
+                    }
                 }
                 Some(Notice::Error(message)) => {
                     ui.add(
@@ -823,6 +977,82 @@ impl Desktop {
                 }
             }
         });
+        if let Some(path) = reveal {
+            // Show a written archive inside its folder, or open a restored folder itself.
+            let folder = if path.is_dir() {
+                path
+            } else {
+                path.parent().map(Path::to_owned).unwrap_or(path)
+            };
+            if let Err(error) = jobs::reveal_directory(&folder) {
+                self.notice = Some(Notice::Error(format!("{error:#}")));
+            }
+        }
+    }
+
+    /// A centred card with the phase, a bar, bytes, speed, time left and a Cancel button.
+    fn show_progress(&mut self, ctx: &egui::Context) {
+        let Some(busy) = &mut self.busy else {
+            return;
+        };
+        if busy.started.elapsed() < PROGRESS_DELAY {
+            return;
+        }
+        let snapshot = busy.progress.snapshot();
+        if busy.phase.0 != snapshot.phase {
+            busy.phase = (snapshot.phase, Instant::now());
+        }
+        let cancelling = busy.progress.is_cancelled();
+        let mut cancel = false;
+        egui::Modal::new(egui::Id::new("zipwiz-progress"))
+            .frame(dialog_frame())
+            .show(ctx, |ui| {
+                ui.set_width(420.0);
+                dialog_heading(ui, busy.icon, busy.label);
+                ui.add_space(4.0);
+                let phase = if cancelling {
+                    "Cancelling"
+                } else {
+                    snapshot.phase
+                };
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new(if phase.is_empty() { "Starting" } else { phase })
+                            .color(MUTED),
+                    );
+                    if let Some(fraction) = snapshot.fraction() {
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.label(
+                                RichText::new(format!("{:.0}%", fraction * 100.0))
+                                    .strong()
+                                    .color(TEXT),
+                            );
+                        });
+                    }
+                });
+                ui.add_space(8.0);
+                let bar = match snapshot.fraction() {
+                    Some(fraction) => egui::ProgressBar::new(fraction),
+                    None => egui::ProgressBar::new(0.0).animate(true),
+                };
+                ui.add(bar.desired_height(10.0).fill(AQUAMARINE));
+                ui.add_space(6.0);
+                ui.label(
+                    RichText::new(progress_detail(snapshot, busy.phase.1.elapsed()))
+                        .small()
+                        .color(MUTED),
+                );
+                ui.add_space(14.0);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    cancel = ui
+                        .add_enabled(!cancelling, egui::Button::new("Cancel"))
+                        .on_hover_text("Stop and leave your files as they were")
+                        .clicked();
+                });
+            });
+        if cancel {
+            busy.progress.cancel();
+        }
     }
 
     fn show_dialog(&mut self, ctx: &egui::Context) {
@@ -830,50 +1060,49 @@ impl Desktop {
             return;
         };
         let enabled = self.busy.is_none();
-        let mut open = true;
         let mut cancelled = false;
         let mut action = FormAction::None;
-        let width = (ctx.content_rect().width() - 38.0).min(540.0);
-        let height = (ctx.content_rect().height() - 104.0).clamp(220.0, 615.0);
-        egui::Window::new(dialog.title())
-            .id(egui::Id::new("zipwiz-dialog"))
-            .anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0))
-            .resizable(false)
-            .collapsible(false)
-            .open(&mut open)
-            .default_width(width)
-            .max_width(width)
+        let width = (ctx.content_rect().width() - 64.0).clamp(300.0, 520.0);
+        let height = (ctx.content_rect().height() - 190.0).clamp(160.0, 560.0);
+        let modal = egui::Modal::new(egui::Id::new("zipwiz-dialog"))
+            .frame(dialog_frame())
             .show(ctx, |ui| {
+                ui.set_width(width);
+                dialog_heading(ui, dialog.icon(), dialog.title());
+                ui.add_space(12.0);
                 egui::ScrollArea::vertical()
                     .max_height(height)
+                    .auto_shrink([false, true])
                     .show(ui, |ui| {
                         ui.add_enabled_ui(enabled, |ui| {
                             action = dialog.show(ui, &self.capabilities, enabled);
                         });
                     });
-                ui.separator();
-                ui.horizontal_wrapped(|ui| {
+                ui.add_space(14.0);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.add_enabled_ui(enabled, |ui| {
-                        if let Dialog::Create(form) = &mut dialog {
-                            let submission = form.show_actions(ui, enabled);
-                            if !matches!(submission, FormAction::None) {
-                                action = submission;
-                            }
+                        let primary = dialog.primary(ui, enabled);
+                        if !matches!(primary, FormAction::None) {
+                            action = primary;
                         }
                         cancelled = ui.button("Cancel").clicked();
                     });
                     if let Some(busy) = &self.busy {
+                        ui.label(RichText::new(busy.label).small().color(MUTED));
                         ui.spinner();
-                        ui.label(busy.label);
                     }
                 });
             });
-        if enabled && (!open || cancelled || ctx.input(|input| input.key_pressed(Key::Escape))) {
+        if enabled && (cancelled || modal.should_close()) {
             return;
         }
         match action {
             FormAction::None => self.dialog = Some(dialog),
             FormAction::Replace(next) => self.dialog = Some(next),
+            FormAction::Estimate(inputs, options) => {
+                self.dialog = Some(dialog);
+                self.start_estimate(inputs, options, ctx);
+            }
             FormAction::KeepAndRun(job) => {
                 self.dialog = Some(dialog);
                 self.start(job, ctx);
@@ -982,6 +1211,7 @@ impl eframe::App for Desktop {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.update_task(&ctx);
+        self.update_estimate();
         self.handle_drop(&ctx);
         self.shortcuts(&ctx);
         if self.busy.is_some() && ctx.input(|input| input.viewport().close_requested()) {
@@ -1027,7 +1257,10 @@ impl eframe::App for Desktop {
                 Page::Recovery => self.recovery(ui),
             });
         self.show_dialog(&ctx);
-        if self.busy.is_some() {
+        if self.dialog.is_none() {
+            self.show_progress(&ctx);
+        }
+        if self.busy.is_some() || self.estimate.is_some() {
             ctx.request_repaint_after(Duration::from_millis(100));
         }
     }

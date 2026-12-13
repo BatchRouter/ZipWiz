@@ -598,48 +598,61 @@ fn stream_members(
     Ok(())
 }
 
-/// Run `7z t` and report its own percentage as progress.
+/// Phase name for a test that 7-Zip performs and reports as a percentage.
+pub const CHECKING_MEMBERS: &str = "Checking every member";
+
+/// Run `7z t` and report its own percentage as progress. A cancel stops 7-Zip within a
+/// moment even while it prints nothing, because this thread polls instead of reading.
 fn test_with_progress(exe: &Path, kind: &str, archive_arg: &str) -> Result<()> {
-    progress::phase("Testing archive", 100);
+    progress::phase(CHECKING_MEMBERS, 100);
+    // `-bsp1` sends 7-Zip's percentage to stdout. Do not add `-bd`: it disables it again.
     let mut child = command(exe)
-        .args(["t", "-bso0", "-bsp1", "-bd", kind, "--", archive_arg])
+        .args(["t", "-bso0", "-bse0", "-bsp1", kind, "--", archive_arg])
         .stdout(Stdio::piped())
         .spawn()?;
-    let mut stdout = child.stdout.take().context("missing test progress")?;
-    let mut buffer = [0; 512];
-    let mut digits = Vec::new();
-    let watched = (|| -> io::Result<()> {
-        loop {
-            let read = stdout.read(&mut buffer)?;
-            if read == 0 {
-                return Ok(());
-            }
-            for &byte in &buffer[..read] {
-                match byte {
-                    b'0'..=b'9' => digits.push(byte),
-                    b'%' => {
-                        if let Ok(percent) =
-                            std::str::from_utf8(&digits).unwrap_or("").parse::<u64>()
-                        {
-                            progress::set_done(percent.min(100))?;
-                        }
-                        digits.clear();
-                    }
-                    _ => digits.clear(),
-                }
-            }
-            progress::checkpoint()?;
+    let stdout = child.stdout.take().context("missing test progress")?;
+    let reader = std::thread::spawn(move || read_percentages(stdout));
+    let status = loop {
+        if let Some(status) = child.try_wait()? {
+            break status;
         }
-    })();
-    if let Err(error) = watched {
-        stop(&mut child);
-        return Err(error.into());
-    }
+        if let Err(error) = progress::checkpoint() {
+            stop(&mut child);
+            let _ = reader.join();
+            return Err(error.into());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    };
+    let _ = reader.join();
     ensure!(
-        child.wait()?.success(),
+        status.success(),
         "7-Zip reported archive data or checksum failure"
     );
     Ok(())
+}
+
+/// Parse "NN%" updates from 7-Zip, which separates them with backspaces.
+fn read_percentages(mut stdout: impl Read) {
+    let mut buffer = [0; 512];
+    let mut digits = Vec::new();
+    while let Ok(read) = stdout.read(&mut buffer) {
+        if read == 0 {
+            return;
+        }
+        for &byte in &buffer[..read] {
+            match byte {
+                b'0'..=b'9' => digits.push(byte),
+                b'%' => {
+                    if let Ok(percent) = std::str::from_utf8(&digits).unwrap_or("").parse::<u64>() {
+                        // The polling thread handles a cancel.
+                        let _ = progress::set_done(percent.min(100));
+                    }
+                    digits.clear();
+                }
+                _ => digits.clear(),
+            }
+        }
+    }
 }
 
 pub(crate) fn create_rar(path: &Path, sources: &[Source], options: &Options) -> Result<()> {

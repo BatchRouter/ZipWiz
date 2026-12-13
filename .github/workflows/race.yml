@@ -1,0 +1,49 @@
+# Archive race on hosted runners: ZipWiz against 7-Zip, tar + zstd and tar + xz on pinned
+# source trees, on every desktop OS and CPU family. Runs on demand or on pushes to bench/*
+# branches. Hosted runners are shared virtual machines, so treat timings as indicative; sizes
+# are exact.
+name: Archive race
+on:
+  workflow_dispatch:
+  push:
+    branches: ['bench/**']
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  race:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-2022, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install competitors
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) sudo apt-get update -q && sudo apt-get install -y -q 7zip zstd xz-utils ;;
+            macOS) brew install sevenzip zstd xz ;;
+            Windows) choco install -y zstandard --no-progress || true ;;
+          esac
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: cargo build --locked --release -p zipwiz-cli
+      - name: Race
+        shell: bash
+        run: |
+          exe=target/release/zwz; [ -f "$exe.exe" ] && exe="$exe.exe"
+          py=$(command -v python3 || command -v python)
+          "$py" scripts/ci_archive_race.py --zwz "$exe" --work "$RUNNER_TEMP/race" --rounds 3 \
+            --out "race-${{ matrix.os }}.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: race-${{ matrix.os }}
+          path: race-${{ matrix.os }}.json

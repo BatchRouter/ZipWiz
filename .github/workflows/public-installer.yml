@@ -1,0 +1,47 @@
+name: Public installer smoke test
+
+on:
+  pull_request:
+    branches: [dev, main]
+    paths:
+      - 'site/**'
+      - 'install.sh'
+      - 'scripts/site-check.py'
+      - 'scripts/site-test-public-install.py'
+      - '.github/workflows/public-installer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS public desktop installer
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Render the public installation command
+        id: site
+        shell: bash
+        run: |
+          mkdir _site
+          cp -a site/. _site/
+          cp install.sh _site/
+          python3 -B scripts/site-check.py --stage-for-pages _site
+          if [[ -f _site/install.sh ]]; then
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            echo 'The release is pending. The public installation check runs after publication.'
+          else
+            echo 'The public release is required for the macOS installation check.' >&2
+            exit 1
+          fi
+      - name: Install, restore and uninstall with the published command
+        if: steps.site.outputs.published == 'true'
+        run: |
+          test "$GITHUB_ACTIONS" = true
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          python3 -B scripts/site-test-public-install.py _site/index.html

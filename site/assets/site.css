@@ -87,6 +87,9 @@ h2 { font-size: clamp(2rem, 3.7vw, 3.5rem); text-wrap: balance; }
 .download-card details p { font-size: .85rem; }
 .install-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); gap: .95rem; }
 .install-grid .terminal { margin-top: .9rem; }
+.desktop-command { grid-column: 1 / -1; }
+.installer-verification { margin-top: 1.15rem; }
+.installer-verification > p { margin: .55rem 0 .85rem; color: var(--soft); }
 ul.links { list-style: none; margin: .55rem 0 0; padding: 0; }
 .links li + li { margin-top: .34rem; }
 .links a { overflow-wrap: anywhere; }

@@ -165,21 +165,28 @@
       </div>
       <div class="releases">
         <a href="https://github.com/BatchRouter/ZipWiz/releases/tag/v0.1.0">Release notes and all downloads</a>
-        <a href="https://github.com/BatchRouter/ZipWiz/blob/v0.1.0/docs/install.md">Installation guide</a>
+        <a href="https://github.com/BatchRouter/ZipWiz/blob/main/docs/install.md">Installation guide</a>
         <a href="https://github.com/BatchRouter/ZipWiz/releases/download/v0.1.0/SHA256SUMS">SHA-256 checksums</a>
         <a href="#verify">How to verify a download</a>
       </div>
     </section>
 
     <section class="shell section" id="install-commands" aria-labelledby="install-commands-title" hidden>
-      <div class="section-title split">
+      <div class="section-title">
         <h2 id="install-commands-title">Install from a terminal</h2>
-        <p>Use a command for your platform, then run <code>zwz --version</code>.</p>
       </div>
       <div class="install-grid">
+        <div class="download-card desktop-command" id="desktop-install" hidden>
+          <h3>Desktop and CLI · Linux and macOS</h3>
+          <p>Requires curl. The command runs the <a href="https://batchrouter.github.io/ZipWiz/install.sh">official installer</a> for your account. The installer verifies the release package and adds <code>zwz</code> to <code>~/.local/bin</code>.</p>
+          <div class="terminal">
+            <div class="terminal-header"><span>Terminal</span><button type="button" class="copy" data-copy="desktop-install-command" hidden>Copy desktop install command</button></div>
+            <pre id="desktop-install-command"><code></code></pre>
+          </div>
+        </div>
         <div class="download-card" id="cargo-install" hidden>
           <h3>Cargo · Windows, Linux and macOS</h3>
-          <p>Builds the CLI from a pinned Git revision. Install <a href="https://rustup.rs/">stable Rust and Cargo</a> and the native build tools for your platform first.</p>
+          <p>Builds the CLI from the Git source shown in the command. Install <a href="https://rustup.rs/">stable Rust and Cargo</a> and the native build tools for your platform first.</p>
           <div class="terminal">
             <div class="terminal-header"><span>Terminal</span><button type="button" class="copy" data-copy="cargo-install-command" hidden>Copy Cargo command</button></div>
             <pre id="cargo-install-command"><code></code></pre>
@@ -194,6 +201,26 @@
           </div>
         </div>
       </div>
+      <details class="installer-verification" id="installer-verification" hidden>
+        <summary>Verify the installer first</summary>
+        <p>These commands download the installer to a temporary file and check the pinned SHA-256 before running it.</p>
+        <div class="install-grid">
+          <div class="download-card" id="linux-install" hidden>
+            <h3>Linux · curl and sha256sum</h3>
+            <div class="terminal">
+              <div class="terminal-header"><span>Terminal</span><button type="button" class="copy" data-copy="linux-install-command" hidden>Copy Linux verification command</button></div>
+              <pre id="linux-install-command"><code></code></pre>
+            </div>
+          </div>
+          <div class="download-card" id="macos-install" hidden>
+            <h3>macOS · curl and shasum</h3>
+            <div class="terminal">
+              <div class="terminal-header"><span>Terminal</span><button type="button" class="copy" data-copy="macos-install-command" hidden>Copy macOS verification command</button></div>
+              <pre id="macos-install-command"><code></code></pre>
+            </div>
+          </div>
+        </div>
+      </details>
     </section>
 
     <section class="section shaded" id="formats" aria-labelledby="formats-title">

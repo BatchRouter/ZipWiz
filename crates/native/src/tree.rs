@@ -136,6 +136,29 @@ impl<'a> Plan<'a> {
         &self.table
     }
 
+    /// Evenly spaced pieces of the payload that will be compressed (deduplicated spool only),
+    /// for choosing a codec. Empty when the plan streams straight from the sources.
+    pub(crate) fn sample(&mut self, pieces: u64, piece: usize) -> Result<Vec<u8>> {
+        let Some(spool) = &mut self.spool else {
+            return Ok(Vec::new());
+        };
+        let data_size = self.raw_size - self.table.len() as u64;
+        let mut out = Vec::new();
+        let step = (data_size / pieces.max(1)).max(1);
+        let mut buffer = vec![0; piece];
+        for index in 0..pieces {
+            let start = index * step;
+            if start >= data_size {
+                break;
+            }
+            let length = (data_size - start).min(piece as u64) as usize;
+            spool.seek(SeekFrom::Start(start))?;
+            spool.read_exact(&mut buffer[..length])?;
+            out.extend_from_slice(&buffer[..length]);
+        }
+        Ok(out)
+    }
+
     pub(crate) fn write_to(&mut self, writer: &mut impl Write) -> Result<()> {
         writer.write_all(&self.table)?;
         if let Some(spool) = &mut self.spool {
@@ -415,12 +438,12 @@ struct Stored {
 }
 
 pub(crate) struct Tree {
-    raw: File,
+    raw: Spool,
     entries: Vec<Stored>,
 }
 
 impl Tree {
-    pub(crate) fn read(raw: File, length: u64, filtered_table_size: Option<u64>) -> Result<Self> {
+    pub(crate) fn read(raw: Spool, length: u64, filtered_table_size: Option<u64>) -> Result<Self> {
         let mut input = BufReader::new(raw).take(MAX_TABLE_BYTES);
         let records = read_index(&mut input).context("validating archive tree")?;
         let mut data = MAX_TABLE_BYTES - input.limit();
@@ -479,6 +502,17 @@ impl Tree {
         Ok(Self { raw, entries })
     }
 
+    /// The listing in path order, keeping the tree for extraction.
+    pub(crate) fn entries(&self) -> Vec<Entry> {
+        let mut entries = self
+            .entries
+            .iter()
+            .map(|entry| entry.metadata.clone())
+            .collect::<Vec<_>>();
+        entries.sort_unstable_by(|a, b| a.name.cmp(&b.name));
+        entries
+    }
+
     pub(crate) fn list(self) -> Vec<Entry> {
         let mut entries = self
             .entries
@@ -489,7 +523,7 @@ impl Tree {
         entries
     }
 
-    pub(crate) fn extract(mut self, dest: &Path, members: &[String]) -> Result<()> {
+    pub(crate) fn extract(self, dest: &Path, members: &[String]) -> Result<()> {
         for item in members {
             member_path(item)?;
             ensure!(
@@ -499,36 +533,210 @@ impl Tree {
                 "archive member not found: {item:?}"
             );
         }
+        // Folders first, in table order, so every parent exists before any file is written.
         let mut directories = Vec::new();
+        let mut files = Vec::new();
+        let mut made = std::collections::HashSet::new();
         for item in self.entries {
             if !selected(&item.metadata.name, members) {
                 continue;
             }
             let target: PathBuf = dest.join(&item.metadata.name);
-            if item.metadata.is_dir {
-                fs::create_dir_all(&target)?;
-                directories.push((target, item.attributes));
-                continue;
+            let folder = if item.metadata.is_dir {
+                target.clone()
+            } else {
+                target
+                    .parent()
+                    .context("archive file has no parent")?
+                    .to_path_buf()
+            };
+            if made.insert(folder.clone()) {
+                fs::create_dir_all(&folder)?;
             }
-            fs::create_dir_all(target.parent().context("archive file has no parent")?)?;
-            let mut output = OpenOptions::new()
-                .create_new(true)
-                .write(true)
-                .open(&target)
-                .with_context(|| format!("creating extracted member {}", target.display()))?;
-            self.raw.seek(SeekFrom::Start(item.offset))?;
-            let written = io::copy(&mut (&mut self.raw).take(item.metadata.size), &mut output)?;
-            ensure!(
-                written == item.metadata.size,
-                "archive spool ended during extraction"
-            );
-            drop(output);
-            item.attributes.apply(&target)?;
+            if item.metadata.is_dir {
+                directories.push((target, item.attributes));
+            } else {
+                files.push((target, item.offset, item.metadata.size, item.attributes));
+            }
         }
+        write_files(&self.raw, &files)?;
         directories.sort_unstable_by_key(|(path, _)| std::cmp::Reverse(path.components().count()));
         for (path, attributes) in directories {
             attributes.apply(&path)?;
         }
         Ok(())
     }
+}
+
+/// Decoded, verified archive bytes. Small payloads stay in memory: on Windows, positional reads
+/// from the temporary spool file were the largest cost of extracting many small files (curl,
+/// 4,050 files: 1.74 s of writing with the file spool vs 0.95 s without its reads, one thread;
+/// 2.37 s vs 0.81 s with eight, because reads on one synchronous handle are serialized).
+pub(crate) enum Spool {
+    Memory(io::Cursor<Vec<u8>>),
+    Disk(File),
+}
+
+/// Decoded payloads up to this size are held in memory instead of a temporary file.
+pub(crate) const MEMORY_SPOOL_LIMIT: u64 = 512 << 20;
+
+impl Spool {
+    pub(crate) fn new(decoded_size: u64) -> Result<Self> {
+        Ok(if decoded_size <= MEMORY_SPOOL_LIMIT {
+            Self::Memory(io::Cursor::new(Vec::with_capacity(decoded_size as usize)))
+        } else {
+            Self::Disk(tempfile::tempfile().context("creating decoded archive spool")?)
+        })
+    }
+
+    /// Copy `size` bytes starting at `offset` into `output`, without moving any cursor.
+    pub(crate) fn copy_range(
+        &self,
+        offset: u64,
+        size: u64,
+        output: &mut File,
+        buffer: &mut [u8],
+    ) -> Result<()> {
+        match self {
+            Self::Memory(data) => {
+                let data = data.get_ref();
+                let start = usize::try_from(offset)?;
+                let end = start
+                    .checked_add(usize::try_from(size)?)
+                    .filter(|&end| end <= data.len())
+                    .context("archive spool ended during extraction")?;
+                output.write_all(&data[start..end])?;
+            }
+            Self::Disk(file) => {
+                let mut done = 0u64;
+                while done < size {
+                    let want = (size - done).min(buffer.len() as u64) as usize;
+                    let got = read_at(file, &mut buffer[..want], offset + done)?;
+                    ensure!(got > 0, "archive spool ended during extraction");
+                    output.write_all(&buffer[..got])?;
+                    done += got as u64;
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Read for Spool {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        match self {
+            Self::Memory(data) => data.read(buf),
+            Self::Disk(file) => file.read(buf),
+        }
+    }
+}
+
+impl Write for Spool {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        match self {
+            Self::Memory(data) => data.write(buf),
+            Self::Disk(file) => file.write(buf),
+        }
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        match self {
+            Self::Memory(data) => data.flush(),
+            Self::Disk(file) => file.flush(),
+        }
+    }
+}
+
+impl Seek for Spool {
+    fn seek(&mut self, position: SeekFrom) -> io::Result<u64> {
+        match self {
+            Self::Memory(data) => data.seek(position),
+            Self::Disk(file) => file.seek(position),
+        }
+    }
+}
+
+/// Write the verified spool's files on several threads. Small-file extraction is bound by
+/// per-file create/close latency, not by bytes, so files are written in parallel.
+fn write_files(raw: &Spool, files: &[(PathBuf, u64, u64, Attributes)]) -> Result<()> {
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
+    let threads = std::thread::available_parallelism()
+        .map_or(4, |n| n.get())
+        .clamp(1, 8)
+        .min(files.len().max(1));
+    // Work goes out as runs of up to RUN files that share a parent folder, so threads mostly
+    // create files in different folders at the same time.
+    const RUN: usize = 32;
+    let mut runs: Vec<std::ops::Range<usize>> = Vec::new();
+    let mut start = 0;
+    for i in 1..=files.len() {
+        if i == files.len() || i - start == RUN || files[i].0.parent() != files[start].0.parent() {
+            runs.push(start..i);
+            start = i;
+        }
+    }
+    let next = AtomicUsize::new(0);
+    let failed = AtomicBool::new(false);
+    let first_error: Mutex<Option<anyhow::Error>> = Mutex::new(None);
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            scope.spawn(|| {
+                let mut buffer = Vec::new();
+                while !failed.load(Relaxed) {
+                    let Some(run) = runs.get(next.fetch_add(1, Relaxed)) else {
+                        return;
+                    };
+                    for (target, offset, size, attributes) in &files[run.clone()] {
+                        if let Err(error) =
+                            write_one(raw, target, *offset, *size, *attributes, &mut buffer)
+                        {
+                            failed.store(true, Relaxed);
+                            first_error.lock().expect("error slot").get_or_insert(error);
+                            return;
+                        }
+                    }
+                }
+            });
+        }
+    });
+    match first_error.into_inner().expect("error slot") {
+        Some(error) => Err(error),
+        None => Ok(()),
+    }
+}
+
+fn write_one(
+    raw: &Spool,
+    target: &Path,
+    offset: u64,
+    size: u64,
+    attributes: Attributes,
+    buffer: &mut Vec<u8>,
+) -> Result<()> {
+    let mut output = OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(target)
+        .with_context(|| format!("creating extracted member {}", target.display()))?;
+    if size > 0 {
+        // Pre-size the new file instead of growing it write by write.
+        output.set_len(size)?;
+    }
+    if matches!(raw, Spool::Disk(_)) && buffer.is_empty() {
+        buffer.resize(256 << 10, 0);
+    }
+    raw.copy_range(offset, size, &mut output, buffer)?;
+    // Times (and Unix modes) through the open handle: no second open of the new file.
+    attributes.apply_to_file(&output, target)
+}
+
+#[cfg(unix)]
+fn read_at(file: &File, buffer: &mut [u8], offset: u64) -> io::Result<usize> {
+    std::os::unix::fs::FileExt::read_at(file, buffer, offset)
+}
+
+#[cfg(windows)]
+fn read_at(file: &File, buffer: &mut [u8], offset: u64) -> io::Result<usize> {
+    std::os::windows::fs::FileExt::seek_read(file, buffer, offset)
 }

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Top 5 compression programs · ZipWiz benchmarks</title>
+<style>
+:root{font:16px/1.45 system-ui,sans-serif;color:#142a21;background:#f5f6ef;color-scheme:light}*{box-sizing:border-box}
+body{margin:0}main{max-width:62rem;margin:auto;padding:clamp(1rem,3vw,2.4rem)}h1{font-size:clamp(2rem,4vw,3rem);margin:.1rem 0;letter-spacing:-.05em;line-height:1.13}
+h2{font-size:1.4rem;margin:1.5rem 0 .45rem}p{margin:.5rem 0;max-width:82ch}.scope{color:#48634e}
+ol{padding:0;list-style:none;border:1px solid #c6d2c8;border-radius:.75rem;overflow:hidden;background:#fff;margin:.9rem 0}
+li{display:grid;grid-template-columns:2.1rem 1fr auto;align-items:center;gap:.45rem;padding:.54rem .95rem;font-size:clamp(1rem,2.1vw,1.35rem)}
+li+li{border-top:1px solid #e0e6df}li:first-child{background:#e2f0df}.place,.score,td small{font-variant-numeric:tabular-nums}
+.place{color:#47624b}.score{font-weight:750;color:#165636}.score small{color:#566a5d;font-size:.73rem;font-weight:450}
+nav{display:flex;flex-wrap:wrap;gap:.55rem 1.4rem;margin:1.05rem 0}a{color:#165638;text-underline-offset:.18em}
+.scroll{overflow:auto}.scroll:focus-visible{outline:2px solid #165636;outline-offset:3px}table{width:100%;border-collapse:collapse;font-size:.94rem}th,td{text-align:left;padding:.65rem .5rem;border-bottom:1px solid #ccd5c9}th[scope=row]{font-weight:630}td small{display:block;color:#475c4f}
+</style><link rel="stylesheet" href="../../../assets/research-lab.css"></head><body><aside aria-label="Research snapshot" class="zipwiz-research-banner">CoreWiz research snapshot · Experimental lab and measured stock tools · <a href="../../">Research overview</a></aside><main>
+<h1>Top 5 compression programs</h1>
+<p class="scope">7 programs · 3 workloads · Windows</p>
+<ol aria-label="Balanced program ranking"><li><span class="place">1</span><strong>ZipWiz lab</strong><span class="score">100<small> / 100</small></span></li><li><span class="place">2</span><strong>Windows bsdtar</strong><span class="score">95.7<small> / 100</small></span></li><li><span class="place">3</span><strong>Bandizip</strong><span class="score">62.2<small> / 100</small></span></li><li><span class="place">4</span><strong>WinRAR (RAR CLI)</strong><span class="score">32.8<small> / 100</small></span></li><li><span class="place">5</span><strong>7-Zip</strong><span class="score">25.9<small> / 100</small></span></li></ol>
+<p><b>100 is the best result and 0 is the lowest.</b> The balanced score gives archive size 50%, creation speed 25% and extraction speed 25%. Each program uses one fixed setting across the workloads. Each workload counts equally.</p>
+<p>Measured on ripgrep source tree, Dickens text, Hamburg weather records. Every timed archive restored the original files.</p>
+<nav><a href="combinations.html#dense">Which combinations made smaller files?</a><a href="benchmarks.html#top5">Explore scores and graphs</a><a href="scores.html">Change scoring priorities</a><a href="scoring.md">Scoring formula</a></nav>
+<h2 id="metric-winners">Who won each measurement?</h2>
+<p>Each cell shows the best observed setting for that measurement. Times are medians after a warmup. Programs sharing a size win are listed together.</p>
+<div class="scroll" role="region" aria-labelledby="metric-winners" tabindex="0"><table><thead><tr><th>Workload</th><th>Smallest archive</th><th>Fastest creation</th><th>Fastest extraction</th></tr></thead><tbody><tr><th scope="row">ripgrep source tree</th><td>7-Zip &amp; NanaZip<small>429,687 bytes</small></td><td>ZipWiz lab<small>63.3 ms</small></td><td>ZipWiz lab<small>125.1 ms</small></td></tr><tr><th scope="row">Dickens text</th><td>7-Zip &amp; NanaZip<small>2,831,369 bytes</small></td><td>ZipWiz lab<small>92.0 ms</small></td><td>ZipWiz lab<small>45.6 ms</small></td></tr><tr><th scope="row">Hamburg weather records</th><td>WinRAR (RAR CLI)<small>1,253,585 bytes</small></td><td>Windows bsdtar<small>77.7 ms</small></td><td>Windows bsdtar<small>40.7 ms</small></td></tr></tbody></table></div>
+<nav><a href="program-finals.md">Settings, hardware and raw trials</a><a href="software.html">Software coverage</a></nav>
+</main></body></html>

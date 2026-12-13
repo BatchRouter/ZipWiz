@@ -475,3 +475,124 @@ fn classic_table_archives_still_list_and_restore() {
     extract(&archive, &dest, &[], &options).unwrap();
     assert_eq!(fs::read(dest.join("hello.txt")).unwrap(), b"test");
 }
+
+#[test]
+fn memory_and_disk_spools_copy_the_same_ranges() {
+    let data: Vec<u8> = (0..600_000u32).map(|i| (i % 251) as u8).collect();
+    let mut disk = tree::Spool::Disk(tempfile::tempfile().unwrap());
+    let mut memory = tree::Spool::Memory(Cursor::new(Vec::new()));
+    disk.write_all(&data).unwrap();
+    memory.write_all(&data).unwrap();
+    let dir = tempdir().unwrap();
+    for (offset, size) in [
+        (0u64, 0u64),
+        (0, 1),
+        (17, 300_000),
+        (262_143, 262_146),
+        (599_999, 1),
+    ] {
+        for (name, spool) in [("disk", &disk), ("memory", &memory)] {
+            let path = dir.path().join(format!("{name}-{offset}-{size}"));
+            let mut out = File::create(&path).unwrap();
+            spool
+                .copy_range(offset, size, &mut out, &mut vec![0; 4096])
+                .unwrap();
+            drop(out);
+            let start = offset as usize;
+            assert_eq!(
+                fs::read(&path).unwrap(),
+                &data[start..start + size as usize],
+                "{name} {offset}+{size}"
+            );
+        }
+    }
+    let mut out = File::create(dir.path().join("past-end")).unwrap();
+    assert!(
+        memory
+            .copy_range(599_000, 2_000, &mut out, &mut vec![0; 4096])
+            .is_err()
+    );
+    assert!(
+        disk.copy_range(599_000, 2_000, &mut out, &mut vec![0; 4096])
+            .is_err()
+    );
+}
+
+fn codec_tag(archive: &Path) -> u8 {
+    fs::read(archive).unwrap()[MAGIC.len() + 1]
+}
+
+#[test]
+fn maximum_picks_ppmd_for_text_and_lzma2_for_binary() {
+    let root = tempdir().unwrap();
+    let options = Options {
+        preset: Preset::Maximum,
+        ..Options::default()
+    };
+    let text: Vec<u8> = (0..4000)
+        .flat_map(|i| {
+            format!("fn item_{i}() -> u32 {{ {i} * 7 }} // note {}\n", i % 13).into_bytes()
+        })
+        .collect();
+    let mut state = 0x9e37_79b9_u32;
+    let binary: Vec<u8> = (0..200_000)
+        .map(|_| {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            state as u8
+        })
+        .collect();
+    for (name, data, tag) in [("text", &text, PPMD_TAG), ("binary", &binary, 2)] {
+        let input = source(root.path(), name, &format!("{name}.dat"), data);
+        let archive = root.path().join(format!("{name}.zwz"));
+        create(&archive, &[input], &options).unwrap();
+        assert_eq!(codec_tag(&archive), tag, "{name}");
+        let dest = root.path().join(format!("{name}-out"));
+        fs::create_dir(&dest).unwrap();
+        extract(&archive, &dest, &[], &options).unwrap();
+        assert_eq!(
+            &fs::read(dest.join(format!("{name}.dat"))).unwrap(),
+            data,
+            "{name}"
+        );
+    }
+    // An explicit LZMA2 level keeps Maximum on LZMA2.
+    let input = source(root.path(), "text2", "text.dat", &text);
+    let archive = root.path().join("level.zwz");
+    let leveled = Options {
+        level: Some(9),
+        ..options.clone()
+    };
+    create(&archive, &[input], &leveled).unwrap();
+    assert_eq!(codec_tag(&archive), 2);
+}
+
+#[test]
+fn ppmd_archives_with_excessive_model_memory_are_refused() {
+    let root = tempdir().unwrap();
+    let options = Options {
+        preset: Preset::Maximum,
+        ..Options::default()
+    };
+    let input = source(
+        root.path(),
+        "input",
+        "notes.txt",
+        &b"a line of notes\n".repeat(2000),
+    );
+    let archive = root.path().join("notes.zwz");
+    create(&archive, &[input], &options).unwrap();
+    assert_eq!(codec_tag(&archive), PPMD_TAG);
+    let mut bytes = fs::read(&archive).unwrap();
+    // Body: tag (1), sizes (8 + 8), BLAKE3 (32), then the PPMd order (1) and memory in MiB (4).
+    let memory = MAGIC.len() + 1 + 1 + 8 + 8 + 32 + 1;
+    bytes[memory..memory + 4].copy_from_slice(&(MAX_PPMD_MEMORY_MIB + 1).to_le_bytes());
+    let tampered = root.path().join("tampered.zwz");
+    fs::write(&tampered, &bytes).unwrap();
+    let error = list(&tampered, &options).unwrap_err();
+    assert!(
+        format!("{error:#}").contains("PPMd model memory"),
+        "{error:#}"
+    );
+}

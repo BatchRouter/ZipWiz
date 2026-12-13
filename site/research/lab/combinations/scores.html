@@ -1,6 +1,5 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scores across workloads · ZipWiz</title>
 <style>
 :root{color-scheme:light;font:16px/1.5 system-ui,sans-serif;color:#202924;background:#f5f4ee}*{box-sizing:border-box}
 body{margin:0}main{max-width:1180px;margin:auto;padding:2rem clamp(1rem,3vw,2.4rem) 4rem}a,summary{color:#185941}[hidden]{display:none}
@@ -11,8 +10,71 @@ select{font:inherit;border:1px solid #aeb8ad;background:white;border-radius:.45r
 .leaders{border-top:4px solid #185941}.leaders>p,article>p{color:#4a5950}summary{cursor:pointer;width:fit-content}details{margin:.65rem 0}.board{margin-top:.65rem}
 .scroll{overflow-x:auto}.scroll:focus-visible{outline:3px solid #185941;outline-offset:2px;border-radius:.2rem}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid #e0e6df}th{font-size:.87rem}th:nth-last-child(-n+2),td:nth-last-child(-n+2){text-align:right}th:first-child,td:first-child{width:4rem}
-</style><link rel="stylesheet" href="../../../assets/research-lab.css"></head>
-<body><aside aria-label="Research snapshot" class="zipwiz-research-banner">CoreWiz research snapshot · Experimental lab and measured stock tools · <a href="../../">Research overview</a></aside><main><nav><a href="benchmarks.html#programs">Program comparisons</a><a href="software.html">Software coverage</a><a href="results/program-scores.csv">Program scores CSV</a><a href="results/scores.csv">Profile scores CSV</a></nav>
+</style><link rel="stylesheet" href="../../../assets/research-lab.css"><link rel="stylesheet" href="../../../assets/research-archive.css">
+  <!-- wiz:assets -->
+  <link rel="stylesheet" href="../../../assets/wiz-shell.css">
+  <!-- /wiz:assets -->
+  <!-- wiz:seo -->
+  <title>Compression Scores Across Workloads | ZipWiz Research</title>
+  <meta name="description" content="See how different weights for archive size, creation speed and restore speed change the benchmark rankings across the three workloads.">
+  <link rel="canonical" href="https://batchrouter.github.io/ZipWiz/research/lab/combinations/scores.html">
+  <meta name="robots" content="max-image-preview:large">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="ZipWiz">
+  <meta property="og:title" content="Compression Scores Across Workloads | ZipWiz Research">
+  <meta property="og:description" content="See how different weights for archive size, creation speed and restore speed change the benchmark rankings across the three workloads.">
+  <meta property="og:url" content="https://batchrouter.github.io/ZipWiz/research/lab/combinations/scores.html">
+  <meta property="og:image" content="https://batchrouter.github.io/ZipWiz/assets/social-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ZipWiz desktop archive manager showing the file list inside the sample Workshop.zwz archive.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Compression Scores Across Workloads | ZipWiz Research">
+  <meta name="twitter:description" content="See how different weights for archive size, creation speed and restore speed change the benchmark rankings across the three workloads.">
+  <meta name="twitter:image" content="https://batchrouter.github.io/ZipWiz/assets/social-card.png">
+  <meta name="twitter:image:alt" content="ZipWiz desktop archive manager showing the file list inside the sample Workshop.zwz archive.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "url": "https://batchrouter.github.io/ZipWiz/research/lab/combinations/scores.html",
+    "description": "See how different weights for archive size, creation speed and restore speed change the benchmark rankings across the three workloads.",
+    "publisher": {
+      "@type": "Organization",
+      "name": "BatchRouter",
+      "url": "https://batchrouter.com/"
+    },
+    "headline": "Compression Scores Across Workloads",
+    "mainEntityOfPage": "https://batchrouter.github.io/ZipWiz/research/lab/combinations/scores.html"
+  }
+  </script>
+  <!-- /wiz:seo -->
+</head>
+<body class="zipwiz-archive-page">
+  <!-- wiz:header -->
+  <header class="wiz-chrome wiz-header" data-wiz-product="zipwiz">
+    <a class="wiz-skip" href="#main">Skip to content</a>
+    <nav class="wiz-frame wiz-nav" aria-label="Main navigation">
+      <a class="wiz-brand" href="../../../">
+        <img src="../../../assets/zipwiz.png" width="32" height="32" alt="">
+        <span>ZipWiz</span>
+      </a>
+      <div class="wiz-nav-links">
+        <a href="https://batchrouter.github.io/StartWiz/#downloads">Wiz tools</a>
+        <a href="../../../#features">Docs</a>
+        <a href="https://github.com/BatchRouter/ZipWiz">GitHub</a>
+        <a class="wiz-action" href="../../../#download">Download</a>
+      </div>
+    </nav>
+  </header>
+  <!-- /wiz:header -->
+  <div class="zipwiz-archive-context">
+    <nav aria-label="CoreWiz lab pages"><a href="../../">Research overview</a><a href="benchmarks.html">Explorer</a><a href="top5.html">Top 5</a><a href="combinations.html">Layouts</a><a href="scores.html" aria-current="page">Scores</a><a href="software.html">Software</a></nav>
+    <p>CoreWiz lab · Experimental encoders and stock tools · <a href="../../release/">ZipWiz 0.1.0 results</a> ·
+      <a href="../snapshot-pages/scores.html.txt" download>Original HTML</a></p>
+  </div>
+<main id="main" tabindex="-1"><nav><a href="benchmarks.html#programs">Program comparisons</a><a href="software.html">Software coverage</a><a href="results/program-scores.csv">Program scores CSV</a><a href="results/scores.csv">Profile scores CSV</a></nav>
 <h1>Scores across workloads</h1>
 <label for="preset">Scoring preference<select id="preset"><option>Balanced</option><option>Fast creation</option><option>Frequent restore</option><option>Smallest</option></select></label>
 <section class="leaders" aria-labelledby="windows-leaders"><h2 id="windows-leaders">Top five Windows programs</h2><p>Windows program finals · 3 fixtures</p><p>Matched fixtures · dwd-hamburg, ripgrep, silesia-dickens</p><div class="board" data-preset="Balanced"><div class="scroll" tabindex="0" role="region" aria-label="Windows top programs, Balanced"><table><thead><tr><th scope="col">Rank</th><th scope="col">Program</th><th scope="col">Fixed settings</th><th scope="col">Format</th><th scope="col">Score</th><th scope="col">Utility</th></tr></thead><tbody><tr><td>1</td><td>ZipWiz</td><td>lab/path-solid-zstd3</td><td>ZWLAB v1</td><td>100</td><td>76.70</td></tr><tr><td>2</td><td>bsdtar</td><td>windows-bsdtar-zstd3</td><td>tar.zst</td><td>95.7</td><td>74.58</td></tr><tr><td>3</td><td>Bandizip</td><td>bandizip8-zip-deflate5</td><td>ZIP</td><td>62.2</td><td>58.08</td></tr><tr><td>4</td><td>WinRAR (RAR CLI)</td><td>rar5-normal</td><td>RAR5</td><td>32.8</td><td>43.60</td></tr><tr><td>5</td><td>7-Zip</td><td>7z-zip-deflate-5</td><td>ZIP</td><td>25.9</td><td>40.18</td></tr></tbody></table></div></div><div class="board" data-preset="Fast creation" hidden><div class="scroll" tabindex="0" role="region" aria-label="Windows top programs, Fast creation"><table><thead><tr><th scope="col">Rank</th><th scope="col">Program</th><th scope="col">Fixed settings</th><th scope="col">Format</th><th scope="col">Score</th><th scope="col">Utility</th></tr></thead><tbody><tr><td>1</td><td>ZipWiz</td><td>lab/path-solid-zstd3</td><td>ZWLAB v1</td><td>100</td><td>85.31</td></tr><tr><td>2</td><td>bsdtar</td><td>windows-bsdtar-zstd3</td><td>tar.zst</td><td>94.8</td><td>81.75</td></tr><tr><td>3</td><td>Bandizip</td><td>bandizip8-zip-deflate5</td><td>ZIP</td><td>54.3</td><td>54.02</td></tr><tr><td>4</td><td>7-Zip</td><td>7z-zip-deflate-5</td><td>ZIP</td><td>11.7</td><td>24.79</td></tr><tr><td>5</td><td>WinRAR (RAR CLI)</td><td>rar5-normal</td><td>RAR5</td><td>11.4</td><td>24.63</td></tr></tbody></table></div></div><div class="board" data-preset="Frequent restore" hidden><div class="scroll" tabindex="0" role="region" aria-label="Windows top programs, Frequent restore"><table><thead><tr><th scope="col">Rank</th><th scope="col">Program</th><th scope="col">Fixed settings</th><th scope="col">Format</th><th scope="col">Score</th><th scope="col">Utility</th></tr></thead><tbody><tr><td>1</td><td>ZipWiz</td><td>lab/path-solid-zstd3</td><td>ZWLAB v1</td><td>100</td><td>77.50</td></tr><tr><td>2</td><td>bsdtar</td><td>windows-bsdtar-zstd3</td><td>tar.zst</td><td>95.4</td><td>75.24</td></tr><tr><td>3</td><td>Bandizip</td><td>bandizip8-zip-deflate5</td><td>ZIP</td><td>67.9</td><td>61.68</td></tr><tr><td>4</td><td>WinRAR (RAR CLI)</td><td>rar5-normal</td><td>RAR5</td><td>47.7</td><td>51.74</td></tr><tr><td>5</td><td>7-Zip</td><td>7z-zip-deflate-5</td><td>ZIP</td><td>44.4</td><td>50.12</td></tr></tbody></table></div></div><div class="board" data-preset="Smallest" hidden><div class="scroll" tabindex="0" role="region" aria-label="Windows top programs, Smallest"><table><thead><tr><th scope="col">Rank</th><th scope="col">Program</th><th scope="col">Fixed settings</th><th scope="col">Format</th><th scope="col">Score</th><th scope="col">Utility</th></tr></thead><tbody><tr><td>1</td><td>7-Zip</td><td>7z-lzma2-5-solid</td><td>7z</td><td>100</td><td>98.03</td></tr><tr><td>1</td><td>NanaZip</td><td>nanazip-7z-lzma2-5-solid</td><td>7z</td><td>100</td><td>98.03</td></tr><tr><td>3</td><td>Bandizip</td><td>bandizip8-7z-lzma2-5</td><td>7z</td><td>99.9</td><td>98.01</td></tr><tr><td>4</td><td>WinRAR (RAR CLI)</td><td>rar5-solid-best</td><td>RAR5</td><td>92.9</td><td>95.28</td></tr><tr><td>5</td><td>bsdtar</td><td>windows-bsdtar-zstd9</td><td>tar.zst</td><td>31.8</td><td>71.44</td></tr></tbody></table></div></div></section>
@@ -27,4 +89,36 @@ function refresh(){
   document.getElementById("description").textContent="Size "+size+"% · creation speed "+create+"% · restore speed "+restore+"%.";
   document.querySelectorAll(".board").forEach(b=>b.hidden=b.dataset.preset!==preset.value);
 }preset.addEventListener("change",refresh);refresh();
-</script></body></html>
+</script>
+  <!-- wiz:footer -->
+  <footer class="wiz-chrome wiz-footer" data-wiz-product="zipwiz">
+    <div class="wiz-frame wiz-footer-inner">
+      <div class="wiz-footer-identity">
+        <a class="wiz-footer-home" href="https://batchrouter.github.io/StartWiz/#downloads">Wiz tools</a>
+        <p>Made by <a href="https://batchrouter.com">BatchRouter</a></p>
+      </div>
+      <div class="wiz-footer-nav">
+        <nav aria-label="Wiz projects">
+          <ul class="wiz-footer-list" role="list">
+            <li><a href="https://batchrouter.github.io/StartWiz/">StartWiz</a></li>
+            <li><a href="https://batchrouter.github.io/SpaceWiz/">SpaceWiz</a></li>
+            <li><a href="https://batchrouter.github.io/SearchWiz/">SearchWiz</a></li>
+            <li><a href="https://batchrouter.github.io/CopyWiz/">CopyWiz</a></li>
+            <li><a href="https://batchrouter.github.io/ZipWiz/">ZipWiz</a></li>
+            <li><a href="https://batchrouter.github.io/McpWiz/">McpWiz</a></li>
+            <li><a href="https://batchrouter.github.io/CoreWiz/">CoreWiz</a></li>
+          </ul>
+        </nav>
+        <nav class="wiz-project-links" aria-label="Project links">
+          <ul class="wiz-footer-list" role="list">
+            <li><a href="https://github.com/BatchRouter/ZipWiz">Source</a></li>
+            <li><a href="https://github.com/BatchRouter/ZipWiz/issues">Report an issue</a></li>
+            <li><a href="https://github.com/BatchRouter/ZipWiz/blob/main/LICENSE">License</a></li>
+            <li><a href="../../../sitemap.xml">Sitemap</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </footer>
+  <!-- /wiz:footer -->
+</body></html>

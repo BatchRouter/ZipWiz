@@ -97,6 +97,24 @@ impl Attributes {
         Ok(Self { modified, mode })
     }
 
+    /// Apply to a file this process just created, through its open handle: no second open
+    /// (each extra open/close of a new file costs a scan on Windows).
+    pub(crate) fn apply_to_file(self, file: &std::fs::File, target: &Path) -> Result<()> {
+        if let Some((seconds, nanoseconds)) = self.modified {
+            let modified = system_time(seconds, nanoseconds)
+                .context("archive modification time is outside the platform timestamp range")?;
+            file.set_times(FileTimes::new().set_modified(modified))
+                .with_context(|| format!("setting modification time of {}", target.display()))?;
+        }
+        #[cfg(unix)]
+        if let Some(mode) = self.mode {
+            use std::os::unix::fs::PermissionsExt;
+            file.set_permissions(std::fs::Permissions::from_mode(u32::from(mode)))
+                .with_context(|| format!("setting permissions of {}", target.display()))?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn apply(self, target: &Path) -> Result<()> {
         if let Some((seconds, nanoseconds)) = self.modified {
             let modified = system_time(seconds, nanoseconds)

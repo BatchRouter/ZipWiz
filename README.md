@@ -1,68 +1,72 @@
 # ZipWiz
 
-ZipWiz is a Rust archive manager from [BatchRouter](https://batchrouter.com). Browse archives on the desktop or use `zwz` to create, inspect and extract them from a terminal. Both use the same engine on Windows, macOS and Linux.
+ZipWiz is a free archive manager from [BatchRouter](https://batchrouter.com). Browse and extract selected files, or pack, test and restore archives with the desktop app and `zwz` command on Windows, macOS and Linux.
 
-[Website](https://batchrouter.github.io/ZipWiz/) · [Downloads](https://github.com/BatchRouter/ZipWiz/releases) · [Benchmark results](https://batchrouter.github.io/ZipWiz/research/release/)
+[Install](#installation) · [Desktop guide](docs/desktop.md) · [Website](https://batchrouter.github.io/ZipWiz/) · [Wiz suite](https://batchrouter.github.io/StartWiz/)
+
+![ZipWiz Create archive dialog on Windows. The selected files use Standard compression, with an estimated 302.8 KiB payload and 44 ms codec time. The Quick and Maximum presets are also visible.](docs/media/readme.png)
+
+ZipWiz samples the selected files before packing them. The example predicts a 302.8 KiB payload at Standard. Choose **Quick** for less compression effort, **Standard** for a balance, or **Maximum** to spend more time on a potentially smaller archive.
 
 <a id="installation"></a>
 
 ## Install
 
-The desktop packages include the app, the `zwz` command and a bundled 7-Zip reader. Choose your platform for a one-command install. The download page also has standalone CLI archives and native installers. [Downloads](https://batchrouter.github.io/ZipWiz/#download) · [Installation, checksums and removal](docs/install.md)
+The desktop packages include the app, the `zwz` command and the bundled 7-Zip helper. Choose your platform below or get a native installer or standalone CLI archive from [Downloads](https://batchrouter.github.io/ZipWiz/#download). [Installation, checksums and removal](docs/install.md)
 
-**Windows with Scoop** installs the portable app and CLI. For Explorer context-menu integration, use the native setup wizard from Downloads.
+**Windows with Scoop** installs the portable app and CLI. Use the native setup wizard for Explorer context-menu integration.
 
 ```powershell
 scoop install https://raw.githubusercontent.com/BatchRouter/StartWiz/main/bucket/zipwiz.json
 ```
 
-**Linux and macOS** can use the same command in a POSIX-compatible shell with curl. It downloads the official installer, then runs it for your account. The installer checks the package checksum before installation. The download page also provides commands that verify the installer's own SHA-256 digest first. [Verify the installer](https://batchrouter.github.io/ZipWiz/#install-commands)
+**Linux and macOS with a POSIX-compatible shell and curl** install the desktop app and CLI for your account. The installer checks the package checksum. [Checksum-first installer commands](https://batchrouter.github.io/ZipWiz/#install-commands)
 
 ```sh
 installer=$(curl -q -fsSL --proto '=https' --proto-redir '=https' https://batchrouter.github.io/ZipWiz/install.sh) && [ -n "$installer" ] && sh -c "$installer" sh --version v0.1.0
 ```
 
-Run `zwz --version` to check the installation. The Linux and macOS installer links the CLI under `~/.local/bin`. If that directory is outside your shell's PATH, use `~/.local/bin/zwz --version`.
-
-With stable Rust and the native build tools installed, you can build the standalone CLI on all three systems in one command.
-
-```sh
-cargo install --locked --git https://github.com/BatchRouter/ZipWiz.git --tag v0.1.0 zipwiz-cli
-```
+Run `zwz --version` after installation. You can run `~/.local/bin/zwz --version` on Linux or macOS if `~/.local/bin` is outside your PATH. Stable Rust and native build tools can also install the CLI with `cargo install --locked --git https://github.com/BatchRouter/ZipWiz.git --tag v0.1.0 zipwiz-cli`.
 
 <a id="create-your-first-archive"></a>
 
 ## Quick start
 
+From a ZipWiz checkout, pack the included [sample folder](fixtures/sample/). List its entries, test the archive and extract it to a new folder. Use any folder in place of `fixtures/sample`.
+
 ```sh
-zwz create photos.zwz Photos
-zwz list photos.zwz
-zwz test photos.zwz
-zwz extract photos.zwz Restored
+zwz create sample.zwz fixtures/sample --preset standard
+zwz list sample.zwz
+zwz test sample.zwz
+zwz extract sample.zwz restored
 ```
 
-For a conventional ZIP, run `zwz create photos.zip Photos`. For a password-protected native archive, run `zwz create private.zwz Documents --password` and enter the passphrase at the prompt. [CLI reference](docs/cli.md)
+You should see `verified sample.zwz` and get `restored/sample/hello.txt` and `restored/sample/nested/café.txt`. To produce a ZIP for sharing, use `zwz create sample.zip fixtures/sample`. Add `--password` to a native archive creation command to enter a passphrase at the prompt. [CLI reference](docs/cli.md)
 
 <a id="updating-and-recovering-archives"></a>
 
 ## Features
 
-- Select files or folders in the desktop app and choose **Create**. The compression slider offers **Quick**, **Standard** (default), and **Maximum**. The estimate samples the selected input. In the terminal, try `zwz estimate Photos --preset maximum`. [Desktop guide](docs/desktop.md)
-- Open an archive, sort the file list and extract individual entries. Choose small, medium or large toolbar icons under **View**. Use Explorer, Finder, Nautilus or Dolphin to start an operation from a selection. [File-manager setup](docs/install.md)
-- Create and read native ZWZ, ZIP, 7z, TAR and supported compressed streams. Full packages include a backend for more formats, including ordinary RAR archives. Writing RAR requires a separate RAR CLI. Run `zwz formats --json` for the installed reader and writer capabilities. [Format support](docs/formats.md)
-- Add, replace, rename or remove members in supported writable archives. Split an archive into volumes or prepare recovery data in advance. Recovery reconstructs one damaged unit per group of eight and verifies the recovered output. [Editing](docs/operations.md) · [Volumes and recovery](docs/recovery.md)
+| Job | What you can do |
+| --- | --- |
+| Browse and extract | Sort or filter the file list and restore individual members. Start operations in Explorer, Finder, Nautilus or Dolphin where supported. [Desktop guide](docs/desktop.md) · [File-manager setup](docs/install.md) |
+| Create archives | Choose Quick, Standard or Maximum on the desktop or with `zwz create --preset`. Try `zwz estimate fixtures/sample --preset maximum` to sample payload size and codec time. |
+| Exchange files | Create and read native ZWZ, ZIP, 7z, TAR and supported compressed streams. Full packages include a backend for more formats, including ordinary RAR archives. Writing RAR requires a separate RAR CLI. Run `zwz formats --json` for installed capabilities. [Format support](docs/formats.md) |
+| Edit, split or recover | Add, replace, rename or remove members in supported writable archives. Keep split parts together or prepare parity to reconstruct one missing or damaged unit per group of eight. [Editing](docs/operations.md) · [Volumes and recovery](docs/recovery.md) |
 
 <a id="evidence-and-compatibility"></a>
 
 ## Research and benchmarks
 
-The first study tested **80 Rust configurations** and compared **53 external executable identities**. Its results informed the native format's codec choices. The subsequent product benchmark timed complete archive creation and restoration on three pinned source trees and a numeric weather fixture. The public results show the five best profiles first, the 0–100 scoring formula, and the underlying sizes and times. [Study and design decisions](docs/research.md) · [Interactive results](https://batchrouter.github.io/ZipWiz/research/) · [Format specification](docs/zwz-format.md)
+**ZipWiz 0.2.0 makes the smallest archives we tested.** Maximum beats the best 7-Zip and WinRAR settings on every fixture: curl by 1.7–4.3%, Nushell by 1.7% and ripgrep by 3.4–3.8%, and WinRAR by 15% on the weather data. This held on Windows, macOS and Linux, x64 and ARM64. Standard restores fastest of all the tools on the macOS and Windows runners, and native restores are 2–3× faster than in 0.1.0. [0.2.0 results and method](docs/performance.md#zipwiz-020) · [Cross-OS race workflow](.github/workflows/race.yml)
 
-On the weather fixture, Maximum produced 1,063,501 bytes versus 1,330,304 bytes with 7-Zip LZMA2-9. On all three source trees, 7-Zip PPMd-7 produced the smallest archive. Of 192 attempts, 191 restored every checked path, byte and timestamp. One timed Maximum restore exceeded the cutoff. The report identifies the measured Windows binary and separately records archive identity across builds. [Method and results](docs/performance.md) · [Individual trials](evidence/performance.csv) · [Reader fixtures](fixtures/)
+The 0.1.0 study below is kept for reference. A Windows 11 Ryzen 5 3600 benchmark compared the ZipWiz 0.1.0 release candidate with 7-Zip and Windows bsdtar on three source trees and a numeric weather fixture. The timings cover complete archive creation and restore, including process startup. On the weather fixture, Maximum wrote **1,063,501 bytes** versus **1,330,304 bytes** with 7-Zip LZMA2-9. 7-Zip PPMd-7 produced the smallest archive on all three source trees. One Maximum restore exceeded the cutoff. The other 191 attempts restored every checked path, byte and timestamp. [Rankings and measurements](https://batchrouter.github.io/ZipWiz/research/release/) · [Method](docs/performance.md) · [Raw trials](evidence/performance.csv)
+
+The published Windows x64 `zwz.exe` later reproduced all 12 native archive outputs byte for byte and verified their restores. Timings are from the earlier measured build. The separate CoreWiz lab explored 80 experimental Rust configurations and compared 53 external executable identities to inform choices such as metadata and numeric layout. [Published CLI receipt](evidence/performance-final-identity.json) · [CoreWiz lab](https://batchrouter.github.io/ZipWiz/research/) · [Format specification](docs/zwz-format.md) · [Reader fixtures](fixtures/)
 
 ## Build from source
 
-Use stable Rust and the native dependencies for your platform. From this checkout run:
+Use stable Rust and the native build tools for your platform. Run the following in a ZipWiz checkout.
 
 ```sh
 cargo build --locked --release -p zipwiz-cli -p zipwiz-desktop
@@ -73,7 +77,7 @@ The build produces `zwz` and `zipwiz-desktop` under `target/release`, with the `
 
 ## The Wiz family
 
-Find the file you need with SearchWiz, review disk usage with SpaceWiz, copy files with CopyWiz and archive them with ZipWiz. StartWiz is the suite's installer portal. CoreWiz provides its shared Rust components and design guidance. [StartWiz](https://batchrouter.github.io/StartWiz/) · [CoreWiz](https://github.com/BatchRouter/CoreWiz) · [BatchRouter](https://batchrouter.com)
+Find files by name with [SearchWiz](https://batchrouter.github.io/SearchWiz/), review disk usage with [SpaceWiz](https://batchrouter.github.io/SpaceWiz/) and copy files with [CopyWiz](https://batchrouter.github.io/CopyWiz/). [McpWiz](https://batchrouter.github.io/McpWiz/) connects MCP clients to the Wiz command-line tools. [StartWiz](https://batchrouter.github.io/StartWiz/) provides the suite’s downloads and [CoreWiz](https://batchrouter.github.io/CoreWiz/) maintains shared Rust components and design guidance. [BatchRouter](https://batchrouter.com)
 
 ## License
 

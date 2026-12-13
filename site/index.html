@@ -4,63 +4,91 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0e1a20">
-  <meta name="description" content="Browse archives in a compact file table and choose Quick, Standard, or Maximum compression. Get the free ZipWiz desktop app or CLI for Windows, Linux, and macOS.">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="ZipWiz">
-  <meta property="og:title" content="ZipWiz — Open, inspect, and create archives">
-  <meta property="og:description" content="A free archive manager and command-line utility from BatchRouter.">
-  <meta property="og:url" content="https://batchrouter.github.io/ZipWiz/">
-  <meta property="og:image" content="https://batchrouter.github.io/ZipWiz/assets/zipwiz-desktop.png">
-  <meta property="og:image:alt" content="The ZipWiz toolbar and compact file table for a sample archive on Windows.">
-  <link rel="canonical" href="https://batchrouter.github.io/ZipWiz/">
   <link rel="icon" href="assets/zipwiz.png" type="image/png">
   <link rel="stylesheet" href="assets/site.css">
   <script src="assets/site.js" defer></script>
-  <title>ZipWiz — Open, inspect, and create archives</title>
+  <!-- wiz:assets -->
+  <link rel="stylesheet" href="./assets/wiz-shell.css">
+  <!-- /wiz:assets -->
+  <!-- wiz:seo -->
+  <title>ZipWiz | Open, Create and Check Archives</title>
+  <meta name="description" content="Browse archive contents, choose a compression preset and verify archives with the ZipWiz desktop app or CLI for Windows, macOS and Linux.">
+  <link rel="canonical" href="https://batchrouter.github.io/ZipWiz/">
+  <meta name="robots" content="max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ZipWiz">
+  <meta property="og:title" content="ZipWiz | Open, Create and Check Archives">
+  <meta property="og:description" content="Browse archive contents, choose a compression preset and verify archives with the ZipWiz desktop app or CLI for Windows, macOS and Linux.">
+  <meta property="og:url" content="https://batchrouter.github.io/ZipWiz/">
+  <meta property="og:image" content="https://batchrouter.github.io/ZipWiz/assets/social-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ZipWiz desktop archive manager showing the file list inside the sample Workshop.zwz archive.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ZipWiz | Open, Create and Check Archives">
+  <meta name="twitter:description" content="Browse archive contents, choose a compression preset and verify archives with the ZipWiz desktop app or CLI for Windows, macOS and Linux.">
+  <meta name="twitter:image" content="https://batchrouter.github.io/ZipWiz/assets/social-card.png">
+  <meta name="twitter:image:alt" content="ZipWiz desktop archive manager showing the file list inside the sample Workshop.zwz archive.">
   <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "ZipWiz",
-      "description": "A desktop archive manager and command-line tool for opening, creating, testing, and extracting archives.",
-      "url": "https://batchrouter.github.io/ZipWiz/",
-      "softwareVersion": "0.1.0",
-      "operatingSystem": ["Windows", "macOS", "Linux"],
-      "applicationCategory": "UtilitiesApplication",
-      "publisher": {"@type": "Organization", "name": "BatchRouter", "url": "https://batchrouter.com"},
-      "license": "https://github.com/BatchRouter/ZipWiz/blob/main/LICENSE",
-      "downloadUrl": "https://github.com/BatchRouter/ZipWiz/releases/tag/v0.1.0",
-      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "url": "https://batchrouter.github.io/ZipWiz/",
+    "description": "Browse archive contents, choose a compression preset and verify archives with the ZipWiz desktop app or CLI for Windows, macOS and Linux.",
+    "publisher": {
+      "@type": "Organization",
+      "name": "BatchRouter",
+      "url": "https://batchrouter.com/"
+    },
+    "name": "ZipWiz",
+    "image": "https://batchrouter.github.io/ZipWiz/assets/social-card.png",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": [
+      "Windows",
+      "macOS",
+      "Linux"
+    ],
+    "offers": {
+      "@type": "Offer",
+      "price": 0
     }
+  }
   </script>
+  <!-- /wiz:seo -->
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="masthead">
-    <nav class="shell masthead-inner" aria-label="Main navigation">
-      <a class="brand" href="./"><img src="assets/zipwiz.png" width="32" height="32" alt="">ZipWiz</a>
-      <div class="nav-links">
-        <a href="#formats">Formats</a>
-        <a href="research/">Research</a>
-        <a href="https://github.com/BatchRouter/ZipWiz">Source</a>
-        <a class="nav-action" href="#download">Download</a>
+  <!-- wiz:header -->
+  <header class="wiz-chrome wiz-header" data-wiz-product="zipwiz">
+    <a class="wiz-skip" href="#main">Skip to content</a>
+    <nav class="wiz-frame wiz-nav" aria-label="Main navigation">
+      <a class="wiz-brand" href="./">
+        <img src="./assets/zipwiz.png" width="32" height="32" alt="">
+        <span>ZipWiz</span>
+      </a>
+      <div class="wiz-nav-links">
+        <a href="https://batchrouter.github.io/StartWiz/#downloads">Wiz tools</a>
+        <a href="#features">Docs</a>
+        <a href="https://github.com/BatchRouter/ZipWiz">GitHub</a>
+        <a class="wiz-action" href="#download">Download</a>
       </div>
     </nav>
   </header>
+  <!-- /wiz:header -->
 
   <main id="main" tabindex="-1">
     <section class="hero shell" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">Browse and pack <em>your archives.</em></h1>
+        <h1 id="hero-title">Open, create and check archives</h1>
         <p class="intro">
-          See the files and folders inside an archive in a compact table. Use the toolbar to
-          add files, test the archive or extract the items you select.
+          Open a ZIP, 7z or ZWZ archive and get just the files you need. Pack, test and restore
+          archives with the desktop app or the <code>zwz</code> command.
         </p>
         <div class="actions">
           <a class="button primary" href="#download">Download ZipWiz</a>
-          <a class="button secondary" href="#command-line">Command-line tool</a>
+          <a class="button secondary" href="#command-line">Try the CLI</a>
         </div>
-        <p class="platform-note">Version 0.1.0 · Windows, macOS and Linux · Apache-2.0</p>
+        <p class="platform-note">Version 0.1.0 · Windows, macOS and Linux</p>
       </div>
 
       <figure class="screenshot archive-shot">
@@ -69,19 +97,46 @@
           <img src="assets/zipwiz-desktop.png" width="1110" height="710" fetchpriority="high"
                alt="ZipWiz on Windows with icon tools above the Workshop.zwz file table and Measurements.csv selected.">
         </picture>
-        <figcaption>Archive browser on Windows <a href="assets/zipwiz-desktop.png" aria-label="View full size archive browser screenshot">View full size</a></figcaption>
+        <figcaption>Workshop.zwz in ZipWiz for Windows <a href="assets/zipwiz-desktop.png" aria-label="View full size archive browser screenshot">View full size</a></figcaption>
       </figure>
+    </section>
+
+    <nav class="section-nav" aria-label="On this page">
+      <div class="shell">
+        <a href="#features">Desktop workflow</a>
+        <a href="#workspace">Compression presets</a>
+        <a href="#command-line">CLI example</a>
+        <a href="#formats">Supported formats</a>
+        <a href="#recovery">Editing and recovery</a>
+        <a href="research/">Benchmarks</a>
+      </div>
+    </nav>
+
+    <section class="shell section" id="features" aria-labelledby="features-title">
+      <div class="section-title split">
+        <h2 id="features-title">Inspect before you extract</h2>
+        <p>Drop an archive into the desktop app to browse folders, sort or filter members, and extract a selection.</p>
+      </div>
+      <div class="workflow-grid">
+        <article><h3>Browse the contents</h3><p>Find an entry by name and check its size or modification time. Use <strong>View</strong> to change the toolbar icon size.</p></article>
+        <article><h3>Test and extract</h3><p>Use <strong>Test</strong> to check that ZipWiz can read the archive. Select members before extracting to restore just those files.</p></article>
+        <article><h3>Start in your file manager</h3><p>Use the supported integration for Explorer, Finder, Nautilus or Dolphin to compress or extract from a selection.</p></article>
+      </div>
+      <p class="fineprint">
+        <a href="https://github.com/BatchRouter/ZipWiz/blob/v0.1.0/docs/desktop.md">Desktop guide</a> ·
+        <a href="https://github.com/BatchRouter/ZipWiz/blob/v0.1.0/docs/install.md">File-manager setup</a>
+      </p>
     </section>
 
     <section class="workspace" id="workspace" aria-labelledby="workspace-title">
       <div class="shell workspace-layout">
         <div class="workspace-copy">
-          <h2 id="workspace-title">Choose your compression effort</h2>
-          <p>Pick a preset or move the slider. ZipWiz samples the input to estimate compressed payload size and codec time before you create the archive.</p>
+          <h2 id="workspace-title">Choose how much to compress</h2>
+          <p>Select files and folders, choose a preset or move the slider, then pick an output path. ZipWiz samples your inputs and estimates compressed payload size and codec time.</p>
           <dl class="presets">
-            <div><dt>Quick</dt><dd>Spend less time creating an archive.</dd></div>
-            <div><dt>Standard</dt><dd>Balance creation time and archive size.</dd></div>
-            <div><dt>Maximum</dt><dd>Allow more compression time for a potentially smaller archive.</dd></div>
+            <div><dt>Quick</dt><dd>Limit compression effort for faster packing.</dd></div>
+            <div><dt>Standard</dt><dd>Start here for a balance of creation time and size. This is the default.</dd></div>
+            <div><dt>Maximum</dt><dd>Spend more time compressing when size matters. Check the estimated savings on your files.</dd></div>
           </dl>
         </div>
         <figure class="screenshot effort-shot">
@@ -90,8 +145,24 @@
             <img src="assets/zipwiz-create.png" width="1110" height="710" loading="lazy" decoding="async"
                  alt="ZipWiz Create archive dialog with Standard compression selected and a sampled payload size and codec time estimate.">
           </picture>
-          <figcaption>Archive creation on Windows <a href="assets/zipwiz-create.png" aria-label="View full size archive creation screenshot">View full size</a></figcaption>
+          <figcaption>Create archive dialog on Windows <a href="assets/zipwiz-create.png" aria-label="View full size archive creation screenshot">View full size</a></figcaption>
         </figure>
+      </div>
+    </section>
+
+    <section class="shell section command-section" id="command-line" aria-labelledby="cli-title">
+      <div>
+        <h2 id="cli-title">Create and restore with the CLI</h2>
+        <p>From a ZipWiz checkout, pack the included <a href="https://github.com/BatchRouter/ZipWiz/tree/v0.1.0/fixtures/sample">sample folder</a> and restore it to <code>restored/sample</code>. You can use any folder in place of <code>fixtures/sample</code>.</p>
+        <p>Run <code>zwz list sample.zwz --json</code> to get a machine-readable list of members.
+          <a href="https://github.com/BatchRouter/ZipWiz/blob/v0.1.0/docs/cli.md">Read the CLI guide</a></p>
+      </div>
+      <div class="terminal" aria-label="Command examples">
+        <div class="terminal-header"><span>Terminal</span><button type="button" class="copy" data-copy="cli-example" hidden>Copy commands</button></div>
+        <pre id="cli-example"><code>zwz create sample.zwz fixtures/sample --preset standard
+zwz list sample.zwz
+zwz test sample.zwz
+zwz extract sample.zwz restored</code></pre>
       </div>
     </section>
 
@@ -164,6 +235,7 @@
         </article>
       </div>
       <div class="releases">
+        <a href="#install-commands" id="install-commands-link" hidden>Terminal install commands</a>
         <a href="https://github.com/BatchRouter/ZipWiz/releases/tag/v0.1.0">Release notes and all downloads</a>
         <a href="https://github.com/BatchRouter/ZipWiz/blob/main/docs/install.md">Installation guide</a>
         <a href="https://github.com/BatchRouter/ZipWiz/releases/download/v0.1.0/SHA256SUMS">SHA-256 checksums</a>
@@ -269,21 +341,6 @@
       <p class="fineprint"><a href="https://github.com/BatchRouter/ZipWiz/blob/v0.1.0/docs/recovery.md">Recovery and volume limits</a></p>
     </section>
 
-    <section class="shell section command-section" id="command-line" aria-labelledby="cli-title">
-      <div>
-        <h2 id="cli-title">Script your archives</h2>
-        <p>Create, list, test and extract from a terminal. Add <code>--json</code> to <code>list</code> or <code>formats</code> when you need output a script can read.</p>
-        <p><a href="https://github.com/BatchRouter/ZipWiz/blob/v0.1.0/docs/cli.md">Read the CLI guide</a></p>
-      </div>
-      <div class="terminal" aria-label="Command examples">
-        <div class="terminal-header"><span>Terminal</span><button type="button" class="copy" data-copy="cli-example" hidden>Copy commands</button></div>
-        <pre id="cli-example"><code>zwz create photos.zwz photos/ --preset standard
-zwz list photos.zwz
-zwz test photos.zwz
-zwz extract photos.zwz ./restored</code></pre>
-      </div>
-    </section>
-
     <section class="section shaded" id="verify" aria-labelledby="verify-title">
       <div class="shell">
         <div class="section-title split">
@@ -300,24 +357,46 @@ zwz extract photos.zwz ./restored</code></pre>
 
     <section class="shell section research-call" aria-labelledby="research-title">
       <div>
-        <h2 id="research-title">Read the compression research</h2>
-        <p>Explore the experimental layouts, raw measurements and stock-tool comparisons that informed ZipWiz.</p>
+        <h2 id="research-title">How much does a preset change?</h2>
+        <p>On the Hamburg weather fixture, Maximum produced 1,063,501 bytes and Standard produced 1,123,645 bytes.
+          7-Zip PPMd-7 produced the smallest archive on each of the three source trees.</p>
+        <p><a href="research/release/#rankings">See the v0.1.0 timings, rankings and restore checks</a></p>
       </div>
       <a class="button secondary" href="research/">Open research and results</a>
     </section>
   </main>
 
-  <footer class="footer">
-    <div class="shell footer-inner">
-      <a class="brand" href="./"><img src="assets/zipwiz.png" width="30" height="30" alt="">ZipWiz</a>
-      <div class="links footer-links">
-        <a href="https://batchrouter.com">BatchRouter</a>
-        <a href="https://batchrouter.github.io/StartWiz/">StartWiz</a>
-        <a href="https://github.com/BatchRouter/ZipWiz">Source</a>
-        <a href="https://github.com/BatchRouter/ZipWiz/issues">Report an issue</a>
+  <!-- wiz:footer -->
+  <footer class="wiz-chrome wiz-footer" data-wiz-product="zipwiz">
+    <div class="wiz-frame wiz-footer-inner">
+      <div class="wiz-footer-identity">
+        <a class="wiz-footer-home" href="https://batchrouter.github.io/StartWiz/#downloads">Wiz tools</a>
+        <p>Made by <a href="https://batchrouter.com">BatchRouter</a></p>
+      </div>
+      <div class="wiz-footer-nav">
+        <nav aria-label="Wiz projects">
+          <ul class="wiz-footer-list" role="list">
+            <li><a href="https://batchrouter.github.io/StartWiz/">StartWiz</a></li>
+            <li><a href="https://batchrouter.github.io/SpaceWiz/">SpaceWiz</a></li>
+            <li><a href="https://batchrouter.github.io/SearchWiz/">SearchWiz</a></li>
+            <li><a href="https://batchrouter.github.io/CopyWiz/">CopyWiz</a></li>
+            <li><a href="https://batchrouter.github.io/ZipWiz/" aria-current="page">ZipWiz</a></li>
+            <li><a href="https://batchrouter.github.io/McpWiz/">McpWiz</a></li>
+            <li><a href="https://batchrouter.github.io/CoreWiz/">CoreWiz</a></li>
+          </ul>
+        </nav>
+        <nav class="wiz-project-links" aria-label="Project links">
+          <ul class="wiz-footer-list" role="list">
+            <li><a href="https://github.com/BatchRouter/ZipWiz">Source</a></li>
+            <li><a href="https://github.com/BatchRouter/ZipWiz/issues">Report an issue</a></li>
+            <li><a href="https://github.com/BatchRouter/ZipWiz/blob/main/LICENSE">License</a></li>
+            <li><a href="./sitemap.xml">Sitemap</a></li>
+          </ul>
+        </nav>
       </div>
     </div>
   </footer>
+  <!-- /wiz:footer -->
   <p class="sr-only" id="copy-status" role="status"></p>
 </body>
 </html>

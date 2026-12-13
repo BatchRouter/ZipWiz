@@ -1,0 +1,80 @@
+
+.zipwiz-archive-page {
+  margin: 0;
+  color: #eef9f8;
+  background: #0e1a20;
+  font: 1rem/1.6 var(--wiz-font, Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+}
+
+.zipwiz-archive-context, .zipwiz-archive-page > main {
+  width: min(100% - 2 * var(--wiz-gutter, .9rem), var(--wiz-width, 76rem));
+  max-width: none;
+  margin-inline: auto;
+}
+
+.zipwiz-archive-page .wiz-chrome nav { margin-block: 0; }
+.zipwiz-archive-context {
+  width: min(100%, var(--wiz-width, 76rem));
+  padding: .85rem var(--wiz-gutter, .9rem) 1rem;
+}
+.zipwiz-archive-context nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .1rem clamp(.55rem, 2vw, 1.1rem);
+  margin: 0;
+}
+.zipwiz-archive-context a { color: #c3e7e4; }
+.zipwiz-archive-context a:hover { color: #57dcca; }
+.zipwiz-archive-context nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.45rem;
+  font-size: .88rem;
+}
+.zipwiz-archive-context a[aria-current="page"] {
+  color: #57dcca;
+  font-weight: 720;
+  text-decoration-thickness: .14em;
+}
+.zipwiz-archive-context p {
+  margin: .25rem 0 0;
+  color: #b3cfd0;
+  font-size: .88rem;
+}
+.zipwiz-archive-skip {
+  position: absolute;
+  top: .55rem;
+  left: .55rem;
+  z-index: 4;
+  padding: .5rem .85rem;
+  transform: translateY(-180%);
+  color: #0e1a20;
+  background: #57dcca;
+}
+.zipwiz-archive-skip:focus { transform: none; }
+.zipwiz-archive-context :focus-visible, .zipwiz-archive-skip:focus-visible {
+  outline: 3px solid #57dcca;
+  outline-offset: 3px;
+}
+.zipwiz-archive-page > main {
+  padding: clamp(.85rem, 3vw, 2rem);
+  margin-block: 0 clamp(1.5rem, 4vw, 3rem);
+  background: #f3f6f1;
+  color: #202a25;
+  border-radius: .85rem;
+  color-scheme: light;
+  overflow-wrap: anywhere;
+}
+.zipwiz-archive-page main h1 {
+  font-size: clamp(2rem, 4.8vw, 4rem);
+  font-weight: 680;
+  line-height: 1.08;
+}
+.zipwiz-archive-page main footer { color: #526059; }
+
+@media (max-width: 24rem) {
+  .zipwiz-archive-page > main {
+    width: calc(100% - 1rem);
+    padding-inline: .75rem;
+  }
+}

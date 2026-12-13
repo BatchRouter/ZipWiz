@@ -15,6 +15,8 @@ from urllib.error import HTTPError
 from urllib.parse import unquote, urlsplit
 from urllib.request import Request, urlopen
 
+from site_research_views import LAB_VIEWS, render_lab_view, snapshot_path
+
 TAG = "v0.1.0"
 RELEASE = "https://github.com/BatchRouter/ZipWiz"
 API = f"https://api.github.com/repos/BatchRouter/ZipWiz/releases/tags/{TAG}"
@@ -208,12 +210,22 @@ def check_snapshot(root: Path):
     listed = details["publishedSha256"]
     present = {path.relative_to(snapshot).as_posix() for path in snapshot.rglob("*")
                if path.is_file() and path.name != "SNAPSHOT.json"}
-    if present != listed.keys():
-        raise ValueError(f"Unmanifested or missing mirror files: {sorted(present ^ listed.keys())}")
+    original_pages = {f"combinations/{name}": snapshot_path(name) for name in LAB_VIEWS}
+    if not original_pages.keys() <= listed.keys():
+        raise ValueError("The manifest must cover every historical dashboard")
+    expected = listed.keys() | set(original_pages.values())
+    if present != expected:
+        raise ValueError(f"Unmanifested or missing mirror files: {sorted(present ^ expected)}")
     for path, digest in listed.items():
-        if sha256((snapshot / path).read_bytes()).hexdigest() != digest:
-            raise ValueError(f"Research mirror checksum differs for {path}")
-    print(f"PASS {len(listed)} research snapshot hashes")
+        source = snapshot / original_pages.get(path, path)
+        if sha256(source.read_bytes()).hexdigest() != digest:
+            raise ValueError(f"Research mirror checksum differs for {source.relative_to(snapshot)}")
+    for path, receipt in original_pages.items():
+        view = snapshot / path
+        original = (snapshot / receipt).read_text(encoding="utf-8")
+        if view.read_text(encoding="utf-8") != render_lab_view(view.name, original, view):
+            raise ValueError(f"Branded dashboard differs from its verified research snapshot: {path}")
+    print(f"PASS {len(listed)} research snapshot hashes and {len(original_pages)} dashboard views")
 
 
 def check_product_receipts(site: Path, evidence: Path):
@@ -335,10 +347,7 @@ def show_install_commands(root: Path, commands):
     content = content.replace('aria-labelledby="install-commands-title" hidden', 'aria-labelledby="install-commands-title"')
     if "desktop" in commands:
         content = content.replace('id="installer-verification" hidden', 'id="installer-verification"')
-    content = content.replace(
-        'href="#command-line">Command-line tool</a>',
-        f'href="#install-commands">{"Install from a terminal" if "desktop" in commands else "Install the CLI"}</a>',
-    )
+    content = content.replace('id="install-commands-link" hidden', 'id="install-commands-link"')
     home.write_text(content, encoding="utf-8", newline="\n")
 
 
@@ -353,6 +362,7 @@ def stage_pending(root: Path):
       <div class="actions">
         <a class="button primary" href="{RELEASE}/releases">Check GitHub releases</a>
         <a class="button secondary" href="{RELEASE}">Browse the source</a>
+        <a class="button secondary" href="#install-commands" id="install-commands-link" hidden>Install the CLI from source</a>
       </div>
     </section>"""
     for section, replacement in (("download", pending), ("verify", "")):
@@ -367,7 +377,7 @@ def stage_pending(root: Path):
     home.write_text(content, encoding="utf-8", newline="\n")
 
     research = root / "research" / "index.html"
-    for page in [home, research, *sorted(research.parent.glob("*/index.html"))]:
+    for page in sorted(root.rglob("*.html")):
         content = page.read_text(encoding="utf-8")
         content = content.replace(f"{RELEASE}/releases/tag/{TAG}", f"{RELEASE}/releases")
         for action in ("blob", "tree"):

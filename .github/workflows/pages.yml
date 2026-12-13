@@ -3,7 +3,7 @@ name: Publish ZipWiz website
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'install.sh', 'scripts/site-check.py', '.github/workflows/pages.yml']
+    paths: ['site/**', 'install.sh', 'scripts/site-check.py', 'scripts/site_research_views.py', '.github/workflows/pages.yml']
   pull_request:
     branches: [dev, main]
   workflow_dispatch:

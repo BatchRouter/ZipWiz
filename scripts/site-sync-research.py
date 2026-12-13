@@ -13,10 +13,11 @@ import subprocess
 import tarfile
 from urllib.parse import quote, urlsplit
 
+from site_research_views import LAB_VIEWS, render_lab_view, snapshot_path
+
 SOURCE_REV = "43f0ecd1dc7f4f589213ad23d0bfe585875acf11"
 SOURCE_ROOT = PurePosixPath("research/zipwiz")
 SOURCE_BROWSER = f"https://github.com/BatchRouter/CoreWiz/blob/{SOURCE_REV}/"
-PAGES = ("benchmarks.html", "combinations.html", "scores.html", "software.html", "top5.html")
 TEXT_EXTENSIONS = {".csv", ".html", ".json", ".lock", ".md", ".py", ".rs", ".toml", ".txt"}
 PRIVATE_MARKERS = re.compile(
     r"(?i)(?:[A-Z]:[\\/]+Users[\\/]+(?!<|example)|/mnt/[a-z]/Users/|"
@@ -58,12 +59,19 @@ def imported(entries, source_file: PurePosixPath, export: Path, keep: dict[str, 
                 lambda match: match["open"] + source_link(match["value"], source_file),
                 text,
             )
-        if relative.name in PAGES:
+        if relative.name in LAB_VIEWS:
             text = label_benchmark(text)
         content = text.encode("utf-8")
     target = export.joinpath(*relative.parts)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(content)
+    if relative.as_posix() in {f"combinations/{name}" for name in LAB_VIEWS}:
+        receipt = export / snapshot_path(relative.name)
+        receipt.parent.mkdir(parents=True, exist_ok=True)
+        receipt.write_bytes(content)
+        branded_view = render_lab_view(relative.name, content.decode("utf-8"), target)
+        target.write_text(branded_view, encoding="utf-8", newline="\n")
+    else:
+        target.write_bytes(content)
     keep[relative.as_posix()] = sha256(content).hexdigest()
 
 
@@ -108,7 +116,7 @@ def main():
     manifest = {}
     for member in sorted(entries):
         imported(entries, member, export, manifest)
-    for page in PAGES:
+    for page in LAB_VIEWS:
         if f"combinations/{page}" not in manifest:
             raise ValueError(f"Missing research page: {page}")
     provenance = {

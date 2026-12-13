@@ -9,6 +9,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+from shlex import quote
 import tomllib
 from urllib.error import HTTPError
 from urllib.parse import unquote, urlsplit
@@ -19,8 +20,10 @@ RELEASE = "https://github.com/BatchRouter/ZipWiz"
 API = f"https://api.github.com/repos/BatchRouter/ZipWiz/releases/tags/{TAG}"
 HEADERS = {"User-Agent": "ZipWiz Pages verification", "Accept-Encoding": "identity"}
 SOURCE_REV = "1e02b0714e8d450ca97a6040712682d359471355"
-SOURCE_MANIFEST = f"https://raw.githubusercontent.com/BatchRouter/ZipWiz/{SOURCE_REV}/crates/cli/Cargo.toml"
+RAW_SOURCE = "https://raw.githubusercontent.com/BatchRouter/ZipWiz"
 SCOOP_MANIFEST = "https://raw.githubusercontent.com/BatchRouter/StartWiz/main/bucket/zipwiz.json"
+PAGES_INSTALLER = "https://batchrouter.github.io/ZipWiz/install.sh"
+CURL_INSTALL = "curl -q -fsSL --proto '=https' --proto-redir '=https'"
 ASSETS = {
     "zipwiz-windows-x64-setup.exe",
     "zipwiz-windows-x64-portable.zip",
@@ -123,7 +126,7 @@ def check_release(expected):
 
 
 def read_checksums(item):
-    manifest = download_digest(item, capture_manifest=True)
+    manifest = download_digest(item, capture=True)
     checksums = {}
     for line in manifest.decode("utf-8-sig").splitlines():
         match = re.fullmatch(r"([a-fA-F0-9]{64}) [ *](.+)", line)
@@ -133,16 +136,16 @@ def read_checksums(item):
     return checksums
 
 
-def download_digest(item, *, capture_manifest=False):
+def download_digest(item, *, capture=False):
     digest = sha256()
     size = 0
-    content = bytearray() if capture_manifest else None
+    content = bytearray() if capture else None
     with urlopen(Request(item["browser_download_url"], headers=HEADERS), timeout=45) as response:
         if response.status != 200:
             raise ValueError(f"Public release link returned HTTP {response.status}: {item['name']}")
         for chunk in iter(lambda: response.read(1024 * 1024), b""):
             size += len(chunk)
-            if size > item["size"] or (capture_manifest and size > 65536):
+            if size > item["size"] or (capture and size > 65536):
                 raise ValueError(f"Public release download exceeded its expected size: {item['name']}")
             digest.update(chunk)
             if content is not None:
@@ -213,6 +216,22 @@ def check_snapshot(root: Path):
     print(f"PASS {len(listed)} research snapshot hashes")
 
 
+def check_product_receipts(site: Path, evidence: Path):
+    results = site / "research" / "release"
+    if not results.is_dir():
+        return
+    files = ("performance.csv", "performance-summary.csv")
+    for name in files:
+        if (results / name).read_bytes() != (evidence / name).read_bytes():
+            raise ValueError(f"Product benchmark CSV differs from its measured evidence: {name}")
+    print(f"PASS {len(files)} product CSVs preserve the exact measured bytes")
+    identity = "performance-final-identity.json"
+    if (evidence / identity).is_file() or (results / identity).is_file():
+        if (results / identity).read_bytes() != (evidence / identity).read_bytes():
+            raise ValueError("The published program identity receipt differs from the repository evidence")
+        print("PASS published CLI identity receipt preserves the exact evidence bytes")
+
+
 def available_for_pages(expected):
     try:
         release = release_metadata()
@@ -241,21 +260,52 @@ def optional_public_file(url):
         raise
 
 
-def install_commands(release):
+def install_commands(release, *, staged_site=None):
     commands = {}
-    manifest = optional_public_file(SOURCE_MANIFEST)
+    source_ref = f"refs/tags/{TAG}" if release else SOURCE_REV
+    source_flag = f"--tag {TAG}" if release else f"--rev {SOURCE_REV}"
+    manifest = optional_public_file(f"{RAW_SOURCE}/{source_ref}/crates/cli/Cargo.toml")
     if manifest:
         package = tomllib.loads(manifest)
         if package["package"]["name"] == "zipwiz-cli" and [item["name"] for item in package["bin"]] == ["zwz"]:
-            commands["cargo"] = f"cargo install --locked --git {RELEASE}.git --rev {SOURCE_REV} zipwiz-cli"
-    if release and (manifest := optional_public_file(SCOOP_MANIFEST)):
+            commands["cargo"] = f"cargo install --locked --git {RELEASE}.git {source_flag} zipwiz-cli"
+    if not release:
+        return commands
+
+    assets = {asset["name"]: asset for asset in release["assets"]}
+    checksums = read_checksums(assets["SHA256SUMS"])
+    installer = assets["install.sh"]
+    digest = checksums.get("install.sh")
+    content = download_digest(installer, capture=True)
+    if not digest or sha256(content).hexdigest() != digest:
+        raise ValueError("The published installer differs from SHA256SUMS")
+    if staged_site is not None:
+        (staged_site / "install.sh").write_bytes(content)
+    commands["desktop"] = (
+        f'installer=$({CURL_INSTALL} {PAGES_INSTALLER})'
+        f' && [ -n "$installer" ] && sh -c "$installer" sh --version {TAG}'
+    )
+    for platform, verifier in (("linux", "sha256sum"), ("macos", "shasum -a 256")):
+        commands[platform] = desktop_install_command(installer["browser_download_url"], digest, verifier)
+
+    if manifest := optional_public_file(SCOOP_MANIFEST):
         scoop = json.loads(manifest)
         if scoop.get("version") == TAG[1:] and "zwz.exe" in scoop.get("bin", []):
-            assets = {asset["name"]: asset for asset in release["assets"]}
-            checksums = read_checksums(assets["SHA256SUMS"])
             if scoop_matches_release(scoop["architecture"], assets, checksums):
                 commands["scoop"] = f"scoop install {SCOOP_MANIFEST}"
     return commands
+
+
+def desktop_install_command(url, digest, verifier):
+    return (
+        '(zwz_installer=$(mktemp "${TMPDIR:-/tmp}/zipwiz-install.XXXXXXXX")'
+        ' && trap \'rm -f -- "$zwz_installer"\' EXIT'
+        f' && {CURL_INSTALL} {quote(url)} -o "$zwz_installer"'
+        f' && zwz_checksum=$({verifier} "$zwz_installer")'
+        f' && {{ [ "${{zwz_checksum%% *}}" = {quote(digest)} ]'
+        r' || { printf "%s\n" "ZipWiz installer checksum did not match." >&2; exit 1; }; }'
+        f' && sh "$zwz_installer" --version {quote(TAG)})'
+    )
 
 
 def scoop_matches_release(architecture, assets, checksums):
@@ -283,9 +333,11 @@ def show_install_commands(root: Path, commands):
         content = content.replace(f'id="{kind}-install" hidden', f'id="{kind}-install"')
         content = content.replace(f'{slot}</code>', f'{slot}{escape(command)}</code>')
     content = content.replace('aria-labelledby="install-commands-title" hidden', 'aria-labelledby="install-commands-title"')
+    if "desktop" in commands:
+        content = content.replace('id="installer-verification" hidden', 'id="installer-verification"')
     content = content.replace(
         'href="#command-line">Command-line tool</a>',
-        'href="#install-commands">Install the CLI</a>',
+        f'href="#install-commands">{"Install from a terminal" if "desktop" in commands else "Install the CLI"}</a>',
     )
     home.write_text(content, encoding="utf-8", newline="\n")
 
@@ -356,6 +408,7 @@ def main():
         raise ValueError(f"Download link contract differs: {sorted(expected ^ ASSETS)}")
     print(f"PASS {len(expected)} pinned download links, canonical URLs and attribution")
     check_snapshot(root)
+    check_product_receipts(root, repository_site.parent / "evidence")
     if args.published:
         check_release(expected)
     if args.stage_for_pages:
@@ -364,7 +417,7 @@ def main():
             print(f"PASS staged public website with published downloads for {TAG}")
         else:
             stage_pending(root)
-        commands = install_commands(published)
+        commands = install_commands(published, staged_site=root)
         show_install_commands(root, commands)
         check_local(root)
         print(f"PASS available installation commands: {', '.join(commands) or 'none'}")

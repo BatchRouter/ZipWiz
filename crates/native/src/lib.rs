@@ -23,10 +23,73 @@ const MAX_AGE_HEADER_BYTES: usize = 64 << 10;
 const MAX_XZ_DECODER_MEMORY: u64 = 128 << 20;
 const MAX_ZSTD_WINDOW_LOG: u32 = 27;
 
+const PPMD_TAG: u8 = 4;
+/// PPMd model order used by Maximum for text-like payloads. On the curl, Nushell and ripgrep
+/// fixtures order 48 was within 0.3% of the best of 24/32/48/64.
+const PPMD_ORDER: u32 = 48;
+/// Upper bound on PPMd model memory, for writing and for accepting archives. The decoder
+/// needs the same memory as the encoder.
+const MAX_PPMD_MEMORY_MIB: u32 = 1024;
+
 #[derive(Clone, Copy)]
 enum Encoder {
     Zstd(i32),
     Xz(u32),
+    /// PPMd variant H (the 7z variant) with order and model memory in MiB.
+    Ppmd {
+        order: u32,
+        memory_mib: u32,
+    },
+}
+
+/// Model memory for a payload: PPMd's ratio keeps improving with memory well past the input
+/// size (curl, 17.6 MB: 2,019,389 B at 256 MiB vs 1,930,474 B at 1 GiB), so give it about
+/// 64 bytes per input byte, between 16 MiB and the cap.
+fn ppmd_memory_mib(raw_size: u64) -> u32 {
+    let wanted = raw_size.saturating_mul(64) >> 20;
+    wanted.clamp(16, u64::from(MAX_PPMD_MEMORY_MIB)) as u32
+}
+
+/// Share of bytes that look like text (ASCII printable, whitespace, or UTF-8 continuation and
+/// lead bytes). Source code and documents sit above 0.95; executables and media far below.
+fn text_share(sample: &[u8]) -> f64 {
+    if sample.is_empty() {
+        return 0.0;
+    }
+    let texty = sample
+        .iter()
+        .filter(|&&b| matches!(b, b'\t' | b'\n' | b'\r' | 0x20..=0x7e | 0x80..=0xf4))
+        .count();
+    texty as f64 / sample.len() as f64
+}
+
+/// Maximum's codec: PPMd for text-like payloads, LZMA2 otherwise. Clear cases are decided by
+/// the byte mix; mixed payloads by compressing the sample both ways.
+fn choose_maximum(plan: &mut tree::Plan, lzma: Encoder) -> Result<Encoder> {
+    let sample = plan.sample(8, 128 << 10)?;
+    if sample.len() < 4096 {
+        return Ok(lzma);
+    }
+    let ppmd = Encoder::Ppmd {
+        order: PPMD_ORDER,
+        memory_mib: ppmd_memory_mib(plan.raw_size),
+    };
+    let share = text_share(&sample);
+    if share >= 0.95 {
+        return Ok(ppmd);
+    }
+    if share < 0.60 {
+        return Ok(lzma);
+    }
+    let trial = Encoder::Ppmd {
+        order: PPMD_ORDER,
+        memory_mib: ppmd_memory_mib(sample.len() as u64),
+    };
+    Ok(if trial.sample(&sample)? < lzma.sample(&sample)? {
+        ppmd
+    } else {
+        lzma
+    })
 }
 
 impl Encoder {
@@ -57,6 +120,7 @@ impl Encoder {
         match self {
             Self::Zstd(_) => 1,
             Self::Xz(_) => 2,
+            Self::Ppmd { .. } => PPMD_TAG,
         }
     }
 
@@ -87,6 +151,20 @@ impl Encoder {
                 let mut encoder = liblzma::write::XzEncoder::new_stream(output, stream);
                 write_payload(&mut encoder)?;
                 Ok(encoder.finish()?)
+            }
+            Self::Ppmd { order, memory_mib } => {
+                // Stream parameters: order (1 byte) and model memory in MiB (4 bytes, LE).
+                // The range coder emits single bytes: buffer them.
+                let mut output = io::BufWriter::with_capacity(256 << 10, output);
+                output.write_all(&[order as u8])?;
+                output.write_all(&memory_mib.to_le_bytes())?;
+                let mut encoder = ppmd_rust::Ppmd7Encoder::new(output, order, memory_mib << 20)
+                    .map_err(|error| anyhow::anyhow!("starting PPMd encoder: {error:?}"))?;
+                write_payload(&mut encoder)?;
+                encoder
+                    .finish(true)?
+                    .into_inner()
+                    .map_err(|error| error.into_error().into())
             }
         }
     }
@@ -185,6 +263,13 @@ pub fn create(archive: &Path, sources: &[Source], options: &Options) -> Result<(
         filter.is_none() && matches!(encoder, Encoder::Xz(_)),
     )?;
     let raw_size = plan.raw_size;
+    // Maximum without an explicit LZMA2 level picks PPMd or LZMA2 from the payload itself.
+    let encoder =
+        if filter.is_none() && matches!(encoder, Encoder::Xz(_)) && options.level.is_none() {
+            choose_maximum(&mut plan, encoder)?
+        } else {
+            encoder
+        };
     let mut compressed = tempfile::tempfile().context("creating compressed archive spool")?;
     let (tag, digest) = if let Some(filter) = filter {
         let mut digest = None;
@@ -381,8 +466,7 @@ fn read_body(mut input: impl Read) -> Result<tree::Tree> {
         "invalid compressed archive size"
     );
 
-    let mut spool =
-        HashWriter::new(tempfile::tempfile().context("creating decoded archive spool")?);
+    let mut spool = HashWriter::new(tree::Spool::new(raw_size)?);
     let mut compressed = BufReader::with_capacity(64 << 10, (&mut input).take(compressed_size));
     let mut filtered_table_size = None;
     let written = match header[0] {
@@ -396,6 +480,32 @@ fn read_body(mut input: impl Read) -> Result<tree::Tree> {
             let stream = Stream::new_stream_decoder(MAX_XZ_DECODER_MEMORY, 0)?;
             let mut decoder = liblzma::bufread::XzDecoder::new_stream(&mut compressed, stream);
             copy_bounded(&mut decoder, &mut spool, raw_size)?
+        }
+        PPMD_TAG => {
+            let mut parameters = [0; 5];
+            compressed
+                .read_exact(&mut parameters)
+                .context("reading PPMd stream parameters")?;
+            let order = u32::from(parameters[0]);
+            let memory_mib = u32::from_le_bytes(parameters[1..].try_into()?);
+            ensure!(
+                (ppmd_rust::PPMD7_MIN_ORDER..=ppmd_rust::PPMD7_MAX_ORDER).contains(&order),
+                "invalid PPMd model order"
+            );
+            ensure!(
+                (1..=MAX_PPMD_MEMORY_MIB).contains(&memory_mib),
+                "PPMd model memory exceeds the ZipWiz limit of {MAX_PPMD_MEMORY_MIB} MiB"
+            );
+            let mut decoder =
+                ppmd_rust::Ppmd7Decoder::new(&mut compressed, order, memory_mib << 20)
+                    .map_err(|error| anyhow::anyhow!("starting PPMd decoder: {error:?}"))?;
+            let copied = io::copy(&mut (&mut decoder).take(raw_size), &mut spool)?;
+            // The writer ends the stream with an end marker; reading on must find it.
+            ensure!(
+                decoder.read(&mut [0])? == 0,
+                "decoded archive exceeds its declared size"
+            );
+            copied
         }
         numeric::TAG => {
             let mut decoder =
@@ -453,6 +563,25 @@ pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Option
     let verified = read_archive(archive, options)?;
     check_destination(dest)?;
     verified.extract(dest, members)
+}
+
+/// Decode and verify once, let the caller check the listing, then extract. Returns the listing
+/// in path order. Equivalent to `list` followed by `extract`, at the cost of one decode
+/// instead of two (a PPMd payload with a 1 GiB model takes ~2.3 s to decode for curl).
+pub fn extract_checked(
+    archive: &Path,
+    dest: &Path,
+    members: &[String],
+    options: &Options,
+    check: impl FnOnce(&[Entry]) -> Result<()>,
+) -> Result<Vec<Entry>> {
+    check_destination(dest)?;
+    let verified = read_archive(archive, options)?;
+    let entries = verified.entries();
+    check(&entries)?;
+    check_destination(dest)?;
+    verified.extract(dest, members)?;
+    Ok(entries)
 }
 
 fn check_destination(dest: &Path) -> Result<()> {

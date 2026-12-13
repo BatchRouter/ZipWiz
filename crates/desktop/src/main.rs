@@ -2,6 +2,7 @@
 
 mod app;
 mod browse;
+mod defaults;
 mod forms;
 mod icons;
 mod jobs;

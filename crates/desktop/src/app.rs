@@ -612,6 +612,7 @@ impl Desktop {
         let mut open_recent = None;
         let mut action = None;
         let mut icon_size = self.icon_size;
+        let mut make_default = false;
         ui.add_enabled_ui(available, |ui| {
             ui.horizontal_wrapped(|ui| {
                 for (page, icon, title, tint) in [
@@ -679,20 +680,37 @@ impl Desktop {
                     true,
                     false,
                 )
-                .on_hover_text("Change toolbar icon size");
+                .on_hover_text("Icon size and default app");
                 egui::Popup::menu(&view).show(|ui| {
-                    ui.set_min_width(145.0);
+                    ui.set_min_width(210.0);
                     ui.label(nav_label("Toolbar icon size"));
                     for size in IconSize::ALL {
                         if ui.radio_value(&mut icon_size, size, size.label()).clicked() {
                             ui.close();
                         }
                     }
+                    ui.separator();
+                    if ui
+                        .button("Make ZipWiz the default for archives")
+                        .on_hover_text(
+                            "Open .zip, .7z, .rar, .tar, .gz, .xz, .zst and .zwz files with ZipWiz",
+                        )
+                        .clicked()
+                    {
+                        make_default = true;
+                        ui.close();
+                    }
                 });
             });
         });
         if icon_size != self.icon_size {
             self.set_icon_size(icon_size);
+        }
+        if make_default {
+            self.notice = Some(match crate::defaults::make_default() {
+                Ok(message) => Notice::Info(message),
+                Err(error) => Notice::Error(format!("{error:#}")),
+            });
         }
         if let Some(path) = open_recent {
             self.open(path, ctx);

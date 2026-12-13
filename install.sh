@@ -5,12 +5,14 @@ fail() { printf 'ZipWiz install: %s\n' "$*" >&2; exit 1; }
 version=
 mode=full
 uninstall=no
+default_app=no
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --cli) mode=cli; shift ;;
+        --default-app) default_app=yes; shift ;;
         --uninstall) uninstall=yes; shift ;;
         --version) [ "$#" -ge 2 ] || fail 'Missing release tag.'; version=$2; shift 2 ;;
-        *) fail 'Usage: sh install.sh [--cli] [--version v0.2.0] [--uninstall]' ;;
+        *) fail 'Usage: sh install.sh [--cli] [--default-app] [--version v0.2.0] [--uninstall]' ;;
     esac
 done
 if [ -n "$version" ]; then
@@ -195,4 +197,17 @@ if [ "$mode" = full ]; then
     fi
 fi
 mime_update
+if [ "$default_app" = yes ] && [ "$mode" = full ]; then
+    # Keep in step with the MimeType line of com.batchrouter.ZipWiz.desktop.
+    if [ "$system" = linux ] && command -v xdg-mime >/dev/null 2>&1; then
+        xdg-mime default com.batchrouter.ZipWiz.desktop application/x-zipwiz application/zip \
+            application/x-7z-compressed application/vnd.rar application/x-rar application/x-rar-compressed \
+            application/x-tar application/x-compressed-tar application/gzip application/x-gzip \
+            application/x-bzip2 application/x-bzip-compressed-tar application/x-xz \
+            application/x-xz-compressed-tar application/zstd application/x-zstd-compressed-tar \
+            && printf 'ZipWiz now opens archives by default.\n'
+    else
+        printf 'Open ZipWiz and choose View, then Make ZipWiz the default for archives.\n'
+    fi
+fi
 printf 'ZipWiz is installed. Run "%s/zwz" --help or add "%s" to PATH.\n' "$bin" "$bin"

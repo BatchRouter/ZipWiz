@@ -42,7 +42,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Enable Windows runner protection
-        if: runner.os == 'Windows'
+        # The build job scans and verifies only the x64 packages under Defender; the ARM64
+        # packages get their own Defender scan and protected ARM64 verification jobs below.
+        # With protection on, the hosted ARM64 runner repeatedly froze mid-build.
+        if: matrix.platform == 'windows-x64'
         shell: pwsh
         run: '& packaging/windows/prepare-defender.ps1'
       - name: Set the physical macOS test directory

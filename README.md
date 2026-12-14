@@ -14,7 +14,7 @@ ZipWiz samples the selected files before packing them. The example predicts a 30
 
 The desktop packages include the app, the `zwz` command and the bundled 7-Zip helper. Choose your platform below or get a native installer or standalone CLI archive from [Downloads](https://batchrouter.github.io/ZipWiz/#download). [Installation, checksums and removal](docs/install.md)
 
-**Windows with Scoop** installs the portable app and CLI. Use the native setup wizard for Explorer context-menu integration.
+**Windows with Scoop** installs the portable app and CLI. Use the native setup wizard for Explorer context-menu integration. The Windows executables and setup wizard are unsigned, so SmartScreen may show a prompt when you run a downloaded file. Each release lists SHA-256 checksums so you can verify it first.
 
 ```powershell
 scoop install https://raw.githubusercontent.com/BatchRouter/StartWiz/main/bucket/zipwiz.json

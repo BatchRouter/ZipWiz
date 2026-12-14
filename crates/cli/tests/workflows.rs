@@ -402,8 +402,10 @@ fn malformed_invocations_have_a_usage_exit_status() {
         &["update", "demo.zwz"][..],
         &["split", "demo.zwz", "volume.json", "--part-size", "0"][..],
         &["--password", "list", "demo.zwz", "--password-stdin"][..],
+        &["formats", "--password-stdin", "--json"][..],
     ] {
         let output = run(scratch.path(), args, None);
+        assert!(output.stdout.is_empty(), "{args:?}");
         assert_eq!(
             output.status.code(),
             Some(2),

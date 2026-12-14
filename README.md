@@ -47,6 +47,8 @@ You should see `verified sample.zwz` and get `restored/sample/hello.txt` and `re
 
 ## Features
 
+**Desktop preferences in development.** Open Settings from the toolbar or the More menu, or press Ctrl+, (Command+, on Mac). Search for `preset` to choose Quick, Standard or Maximum for new archives. Archive creation also remembers your preferred format. Search for `extensions` to find the file association controls.
+
 | Job | What you can do |
 | --- | --- |
 | Browse and extract | Sort or filter the file list and restore individual members. Start operations in Explorer, Finder, Nautilus or Dolphin where supported. [Desktop guide](docs/desktop.md) · [File-manager setup](docs/install.md) |

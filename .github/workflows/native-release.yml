@@ -256,7 +256,8 @@ jobs:
   release:
     name: Publish checked packages
     needs: checks
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    # A manual run on a release tag can publish too, so a run lost to a runner fault can be repeated.
+    if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

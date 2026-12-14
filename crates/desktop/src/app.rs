@@ -17,20 +17,11 @@ use wiz_ui::{Button, Palette, Product};
 use zipwiz_model::progress::{self, Progress};
 use zipwiz_model::{Capability, Options};
 
-/// The ZipWiz palette shared with the website and the other Wiz apps.
-const ZIPWIZ: Palette = Product::ZipWiz.palette();
-pub(crate) const INK: Color32 = ZIPWIZ.bg;
-pub(crate) const PANEL: Color32 = ZIPWIZ.panel;
-pub(crate) const SURFACE: Color32 = ZIPWIZ.surface;
-pub(crate) const LINE: Color32 = ZIPWIZ.line;
-pub(crate) const TEXT: Color32 = ZIPWIZ.text;
-pub(crate) const MUTED: Color32 = ZIPWIZ.muted;
-pub(crate) const AQUAMARINE: Color32 = ZIPWIZ.accent;
-pub(crate) const LIGHT_TEAL: Color32 = Color32::from_rgb(164, 216, 209);
 pub(crate) const OCHRE: Color32 = Color32::from_rgb(240, 197, 125);
 pub(crate) const ERROR: Color32 = Color32::from_rgb(255, 164, 169);
+const SUCCESS: Color32 = Color32::from_rgb(87, 220, 202);
 
-/// The shared Wiz look in the ZipWiz palette, with the websites' Inter font.
+/// Use the shared Wiz look with ZipWiz as the default theme.
 fn configure(ctx: &egui::Context) {
     wiz_ui::configure_product(ctx, Product::ZipWiz);
     ctx.global_style_mut(|style| {
@@ -44,8 +35,6 @@ pub(crate) fn icon_button(
     ui: &mut Ui,
     icon: Icon,
     label: RichText,
-    // Kept for call sites; the shared buttons colour their icons themselves.
-    _tint: Color32,
     enabled: bool,
     primary: bool,
 ) -> egui::Response {
@@ -64,10 +53,10 @@ fn mark(ui: &mut Ui, icon: Icon, size: f32, foreground: Color32, accent: Color32
 }
 
 /// The frame every dialog and the progress card share: centred, rounded, with room to breathe.
-fn dialog_frame() -> Frame {
+fn dialog_frame(palette: Palette) -> Frame {
     Frame::new()
-        .fill(PANEL)
-        .stroke(Stroke::new(1.0_f32, LINE))
+        .fill(palette.panel)
+        .stroke(Stroke::new(1.0_f32, palette.line))
         .corner_radius(14)
         .inner_margin(Margin::same(22))
         .shadow(egui::Shadow {
@@ -79,10 +68,17 @@ fn dialog_frame() -> Frame {
 }
 
 fn dialog_heading(ui: &mut Ui, icon: Icon, title: &str) {
+    let palette = wiz_ui::palette(ui.ctx());
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(30.0, 30.0), egui::Sense::hover());
-        ui.painter().rect_filled(rect, 8, SURFACE);
-        icons::paint(ui.painter(), rect.shrink(6.0), icon, AQUAMARINE, AQUAMARINE);
+        ui.painter().rect_filled(rect, 8, palette.surface);
+        icons::paint(
+            ui.painter(),
+            rect.shrink(6.0),
+            icon,
+            palette.accent,
+            palette.accent,
+        );
         ui.add_space(4.0);
         ui.label(wiz_ui::fonts::heading(ui.ctx(), title));
     });
@@ -134,14 +130,14 @@ fn progress_detail(snapshot: progress::Snapshot, phase_elapsed: Duration) -> Str
     parts.join("  ·  ")
 }
 
-fn nav_label(text: &'static str) -> RichText {
-    RichText::new(text).small().color(MUTED).strong()
+fn nav_label(palette: Palette, text: &'static str) -> RichText {
+    RichText::new(text).small().color(palette.muted).strong()
 }
 
-fn section_card(fill: Color32) -> Frame {
+fn section_card(palette: Palette) -> Frame {
     Frame::new()
-        .fill(fill)
-        .stroke(Stroke::new(1.0_f32, LINE))
+        .fill(palette.surface)
+        .stroke(Stroke::new(1.0_f32, palette.line))
         .corner_radius(8)
         .inner_margin(Margin::same(12))
 }
@@ -542,7 +538,7 @@ impl Desktop {
                         Button::quiet(Icon::Settings, "Manage"),
                         |ui| {
                             ui.set_min_width(190.0);
-                            ui.label(nav_label("Selected members"));
+                            ui.label(nav_label(wiz_ui::palette(ui.ctx()), "Selected members"));
                             let mut chosen = None;
                             for (button, item, enabled) in [
                                 (
@@ -635,6 +631,7 @@ impl Desktop {
     }
 
     fn contents(&mut self, ui: &mut Ui, ctx: &egui::Context) {
+        let palette = wiz_ui::palette(ctx);
         if let Some(browser) = &mut self.browser {
             let name = browser
                 .loaded
@@ -645,7 +642,7 @@ impl Desktop {
             let (files, bytes) = browser.totals();
             let selection = browser.selection_count();
             ui.horizontal_wrapped(|ui| {
-                mark(ui, Icon::Archive, 18.0, LIGHT_TEAL, AQUAMARINE);
+                mark(ui, Icon::Archive, 18.0, palette.muted, palette.accent);
                 ui.add(
                     egui::Label::new(RichText::new(name.as_ref()).size(17.0).strong()).truncate(),
                 )
@@ -656,13 +653,13 @@ impl Desktop {
                         display_bytes(bytes)
                     ))
                     .small()
-                    .color(MUTED),
+                    .color(palette.muted),
                 );
                 if selection > 0 {
                     ui.label(
                         RichText::new(format!("{selection} selected"))
                             .small()
-                            .color(AQUAMARINE),
+                            .color(palette.accent),
                     );
                 }
                 if let Some(reason) = browser.loaded.edit_blocked.as_deref() {
@@ -689,27 +686,27 @@ impl Desktop {
         let hovered = self.busy.is_none() && ctx.input(|input| !input.raw.hovered_files.is_empty());
         let enabled = self.busy.is_none() && self.dialog.is_none();
         ui.add_space(5.0);
-        let frame = section_card(SURFACE);
+        let frame = section_card(palette);
         let frame = if hovered {
-            frame.stroke(Stroke::new(1.0_f32, AQUAMARINE))
+            frame.stroke(Stroke::new(1.0_f32, palette.accent))
         } else {
             frame
         };
         frame.show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.horizontal(|ui| {
-                mark(ui, Icon::Archive, 31.0, LIGHT_TEAL, AQUAMARINE);
+                mark(ui, Icon::Archive, 31.0, palette.muted, palette.accent);
                 ui.vertical(|ui| {
                     ui.heading(RichText::new("Drop files or folders here").size(21.0).strong());
-                    ui.label(RichText::new("Drop one archive to open it. Drop source files or folders to create an archive.").color(MUTED));
+                    ui.label(RichText::new("Drop one archive to open it. Drop source files or folders to create an archive.").color(palette.muted));
                 });
             });
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
-                if icon_button(ui, Icon::Open, RichText::new("Open archive…"), LIGHT_TEAL, enabled, false).clicked() {
+                if icon_button(ui, Icon::Open, RichText::new("Open archive…"), enabled, false).clicked() {
                     self.handle(Action::Open, ctx);
                 }
-                if icon_button(ui, Icon::Create, RichText::new("Create archive…").strong(), AQUAMARINE, enabled, true).clicked() {
+                if icon_button(ui, Icon::Create, RichText::new("Create archive…").strong(), enabled, true).clicked() {
                     self.handle(Action::Create, ctx);
                 }
             });
@@ -717,8 +714,9 @@ impl Desktop {
     }
 
     fn recovery(&mut self, ui: &mut Ui) {
+        let palette = wiz_ui::palette(ui.ctx());
         ui.horizontal(|ui| {
-            mark(ui, Icon::Recovery, 24.0, OCHRE, LIGHT_TEAL);
+            mark(ui, Icon::Recovery, 24.0, OCHRE, palette.muted);
             ui.heading(RichText::new("Volumes & recovery").size(23.0).strong());
         });
         ui.add_space(5.0);
@@ -752,21 +750,14 @@ impl Desktop {
         ];
         let mut group = |ui: &mut Ui, offset| {
             for &(mode, icon, title, description) in &tools[offset..offset + 2] {
-                section_card(SURFACE).show(ui, |ui| {
+                section_card(palette).show(ui, |ui| {
                     ui.set_min_width(ui.available_width());
-                    if icon_button(
-                        ui,
-                        icon,
-                        RichText::new(title).strong(),
-                        OCHRE,
-                        enabled,
-                        false,
-                    )
-                    .clicked()
+                    if icon_button(ui, icon, RichText::new(title).strong(), enabled, false)
+                        .clicked()
                     {
                         action = Some(mode);
                     }
-                    ui.label(RichText::new(description).small().color(MUTED));
+                    ui.label(RichText::new(description).small().color(palette.muted));
                 });
             }
         };
@@ -794,37 +785,42 @@ impl Desktop {
     }
 
     fn footer(&mut self, ui: &mut Ui) {
+        let palette = wiz_ui::palette(ui.ctx());
         let mut reveal = None;
         ui.horizontal_wrapped(|ui| {
             if let Some(busy) = &self.busy {
                 let snapshot = busy.progress.snapshot();
                 ui.spinner();
-                ui.label(RichText::new(busy.label).small().color(AQUAMARINE).strong());
+                ui.label(
+                    RichText::new(busy.label)
+                        .small()
+                        .color(palette.accent)
+                        .strong(),
+                );
                 if let Some(fraction) = snapshot.fraction() {
                     ui.add(
                         egui::ProgressBar::new(fraction)
                             .desired_width(160.0)
                             .desired_height(8.0)
-                            .fill(AQUAMARINE),
+                            .fill(palette.accent),
                     );
                     ui.label(
                         RichText::new(format!("{:.0}%", fraction * 100.0))
                             .small()
-                            .color(MUTED),
+                            .color(palette.muted),
                     );
                 }
                 return;
             }
             match &self.notice {
                 Some(Notice::Info(message)) => {
-                    mark(ui, Icon::Check, 13.0, AQUAMARINE, AQUAMARINE);
-                    ui.label(RichText::new(message).small().color(AQUAMARINE));
+                    mark(ui, Icon::Check, 13.0, SUCCESS, SUCCESS);
+                    ui.label(RichText::new(message).small().color(SUCCESS));
                 }
                 Some(Notice::Saved(message, path)) => {
-                    mark(ui, Icon::Check, 13.0, AQUAMARINE, AQUAMARINE);
+                    mark(ui, Icon::Check, 13.0, SUCCESS, SUCCESS);
                     ui.add(
-                        egui::Label::new(RichText::new(message).small().color(AQUAMARINE))
-                            .truncate(),
+                        egui::Label::new(RichText::new(message).small().color(SUCCESS)).truncate(),
                     )
                     .on_hover_text(path.display().to_string());
                     if ui.link(RichText::new("Show in folder").small()).clicked() {
@@ -838,7 +834,7 @@ impl Desktop {
                     .on_hover_text(message);
                 }
                 None => {
-                    ui.label(RichText::new("Ready").small().color(MUTED));
+                    ui.label(RichText::new("Ready").small().color(palette.muted));
                 }
             }
         });
@@ -857,6 +853,7 @@ impl Desktop {
 
     /// A centred card with the phase, a bar, bytes, speed, time left and a Cancel button.
     fn show_progress(&mut self, ctx: &egui::Context) {
+        let palette = wiz_ui::palette(ctx);
         let Some(busy) = &mut self.busy else {
             return;
         };
@@ -870,7 +867,7 @@ impl Desktop {
         let cancelling = busy.progress.is_cancelled();
         let mut cancel = false;
         egui::Modal::new(egui::Id::new("zipwiz-progress"))
-            .frame(dialog_frame())
+            .frame(dialog_frame(palette))
             .show(ctx, |ui| {
                 ui.set_width(420.0);
                 dialog_heading(ui, busy.icon, busy.label);
@@ -883,14 +880,14 @@ impl Desktop {
                 ui.horizontal(|ui| {
                     ui.label(
                         RichText::new(if phase.is_empty() { "Starting" } else { phase })
-                            .color(MUTED),
+                            .color(palette.muted),
                     );
                     if let Some(fraction) = snapshot.fraction() {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.label(
                                 RichText::new(format!("{:.0}%", fraction * 100.0))
                                     .strong()
-                                    .color(TEXT),
+                                    .color(palette.text),
                             );
                         });
                     }
@@ -900,12 +897,12 @@ impl Desktop {
                     Some(fraction) => egui::ProgressBar::new(fraction),
                     None => egui::ProgressBar::new(0.0).animate(true),
                 };
-                ui.add(bar.desired_height(10.0).fill(AQUAMARINE));
+                ui.add(bar.desired_height(10.0).fill(palette.accent));
                 ui.add_space(6.0);
                 ui.label(
                     RichText::new(progress_detail(snapshot, busy.phase.1.elapsed()))
                         .small()
-                        .color(MUTED),
+                        .color(palette.muted),
                 );
                 ui.add_space(14.0);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -921,6 +918,7 @@ impl Desktop {
     }
 
     fn show_dialog(&mut self, ctx: &egui::Context) {
+        let palette = wiz_ui::palette(ctx);
         let Some(mut dialog) = self.dialog.take() else {
             return;
         };
@@ -930,7 +928,7 @@ impl Desktop {
         let width = (ctx.content_rect().width() - 64.0).clamp(300.0, 520.0);
         let height = (ctx.content_rect().height() - 190.0).clamp(160.0, 560.0);
         let modal = egui::Modal::new(egui::Id::new("zipwiz-dialog"))
-            .frame(dialog_frame())
+            .frame(dialog_frame(palette))
             .show(ctx, |ui| {
                 ui.set_width(width);
                 dialog_heading(ui, dialog.icon(), dialog.title());
@@ -953,7 +951,7 @@ impl Desktop {
                         cancelled = ui.button("Cancel").clicked();
                     });
                     if let Some(busy) = &self.busy {
-                        ui.label(RichText::new(busy.label).small().color(MUTED));
+                        ui.label(RichText::new(busy.label).small().color(palette.muted));
                         ui.spinner();
                     }
                 });
@@ -1083,28 +1081,29 @@ impl eframe::App for Desktop {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
         }
 
+        let palette = wiz_ui::palette(&ctx);
         let narrow = ui.available_width() < 660.0;
         self.header(ui, &ctx);
         egui::Panel::top("zipwiz_tabs")
             .show_separator_line(false)
             .frame(
                 Frame::new()
-                    .fill(INK)
+                    .fill(palette.bg)
                     .inner_margin(Margin::symmetric(14, 6)),
             )
             .show_inside(ui, |ui| self.tabs(ui, narrow));
         egui::Panel::bottom("zipwiz_status")
             .frame(
                 Frame::new()
-                    .fill(PANEL)
-                    .stroke(Stroke::new(1.0_f32, LINE))
+                    .fill(palette.panel)
+                    .stroke(Stroke::new(1.0_f32, palette.line))
                     .inner_margin(Margin::symmetric(12, 4)),
             )
             .show_inside(ui, |ui| self.footer(ui));
         egui::CentralPanel::default()
             .frame(
                 Frame::new()
-                    .fill(INK)
+                    .fill(palette.bg)
                     .inner_margin(Margin::symmetric(10, 6)),
             )
             .show_inside(ui, |ui| match self.page {

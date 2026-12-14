@@ -463,6 +463,10 @@ impl Desktop {
 
     /// The shared Wiz header: the ZipWiz mark and name, archive actions, then menus.
     fn header(&mut self, ui: &mut Ui, ctx: &egui::Context) {
+        // Leave room for both groups before the right-aligned menus are laid out.
+        // The breakpoints include the shared header's margins and product name.
+        let width = ui.available_width();
+        let show_full_menu_bar = width >= 960.0;
         let available = self.dialog.is_none() && self.busy.is_none();
         let browser = self.browser.as_ref();
         let selection = browser.map_or(0, Browser::selection_count);
@@ -475,43 +479,126 @@ impl Desktop {
         } else {
             "Extract selected members to a new folder • Ctrl/⌘ E"
         };
+        let archive_actions = [
+            (
+                Icon::Create,
+                "Create",
+                Action::Create,
+                true,
+                "New archive • Ctrl/⌘ N",
+            ),
+            (
+                Icon::Open,
+                "Open",
+                Action::Open,
+                true,
+                "Open an archive • Ctrl/⌘ O",
+            ),
+            (
+                Icon::Extract,
+                "Extract",
+                Action::Extract,
+                can_extract,
+                extract_hint,
+            ),
+            (
+                Icon::Add,
+                "Add",
+                Action::Add,
+                writable,
+                "Add files to the open archive",
+            ),
+            (
+                Icon::Test,
+                "Test",
+                Action::Test,
+                has_archive,
+                "Verify archive integrity • Ctrl/⌘ T",
+            ),
+        ];
+        let direct_count = if width >= 720.0 {
+            archive_actions.len()
+        } else {
+            3 // Create, Open, and Extract stay on the bar at the minimum window width.
+        };
+        let (direct, overflow) = archive_actions.split_at(direct_count);
+        let manage = |ui: &mut Ui| {
+            ui.label(nav_label("Selected members"));
+            let mut action = None;
+            for (icon, label, chosen, enabled) in [
+                (
+                    Icon::Edit,
+                    "Rename…",
+                    Action::Rename,
+                    writable && selection == 1,
+                ),
+                (Icon::Edit, "Edit…", Action::Edit, can_edit),
+                (
+                    Icon::Trash,
+                    "Delete…",
+                    Action::Delete,
+                    writable && selection != 0,
+                ),
+            ] {
+                if ui
+                    .add_enabled(enabled, Button::quiet(icon, label))
+                    .clicked()
+                {
+                    action = Some(chosen);
+                    ui.close();
+                }
+            }
+            ui.separator();
+            if ui.add(Button::quiet(Icon::Lock, "Password…")).clicked() {
+                action = Some(Action::Password);
+                ui.close();
+            }
+            action
+        };
+        let view = |ui: &mut Ui| {
+            let clicked = ui
+                .add(Button::quiet(
+                    Icon::Archive,
+                    "Make ZipWiz the default for archives",
+                ))
+                .on_hover_text(
+                    "Open .zip, .7z, .rar, .tar, .gz, .xz, .zst and .zwz files with ZipWiz",
+                )
+                .clicked();
+            if clicked {
+                ui.close();
+            }
+            clicked
+        };
+        let recent = |ui: &mut Ui| {
+            let mut open = None;
+            for path in &self.recent {
+                let name = path
+                    .file_name()
+                    .unwrap_or(path.as_os_str())
+                    .to_string_lossy();
+                if ui
+                    .add(Button::quiet(Icon::Archive, &name))
+                    .on_hover_text(path.display().to_string())
+                    .clicked()
+                {
+                    open = Some(path.clone());
+                    ui.close();
+                }
+            }
+            open
+        };
         let mut action = None;
         let mut open_recent = None;
         let mut make_default = false;
         wiz_ui::Header::new(Product::ZipWiz).show_inside(ui, |bar| {
             bar.leading(|ui| {
-                for (button, chosen, enabled, hint) in [
-                    (
-                        Button::primary(Icon::Create, "Create"),
-                        Action::Create,
-                        true,
-                        "New archive • Ctrl/⌘ N",
-                    ),
-                    (
-                        Button::secondary(Icon::Open, "Open"),
-                        Action::Open,
-                        true,
-                        "Open an archive • Ctrl/⌘ O",
-                    ),
-                    (
-                        Button::secondary(Icon::Extract, "Extract"),
-                        Action::Extract,
-                        can_extract,
-                        extract_hint,
-                    ),
-                    (
-                        Button::secondary(Icon::Add, "Add"),
-                        Action::Add,
-                        writable,
-                        "Add files to the open archive",
-                    ),
-                    (
-                        Button::secondary(Icon::Test, "Test"),
-                        Action::Test,
-                        has_archive,
-                        "Verify archive integrity • Ctrl/⌘ T",
-                    ),
-                ] {
+                for &(icon, label, chosen, enabled, hint) in direct {
+                    let button = if matches!(chosen, Action::Create) {
+                        Button::primary(icon, label)
+                    } else {
+                        Button::secondary(icon, label)
+                    };
                     if ui
                         .add_enabled(available && enabled, button)
                         .on_hover_text(hint)
@@ -523,75 +610,62 @@ impl Desktop {
             });
             bar.trailing(|ui| {
                 ui.add_enabled_ui(available, |ui| {
-                    // Right to left: View is rightmost.
-                    wiz_ui::button::menu(ui, Button::quiet(Icon::View, "View"), |ui| {
-                        ui.set_min_width(250.0);
-                        if ui
-                            .add(Button::quiet(Icon::Archive, "Make ZipWiz the default for archives"))
-                            .on_hover_text(
-                                "Open .zip, .7z, .rar, .tar, .gz, .xz, .zst and .zwz files with ZipWiz",
-                            )
-                            .clicked()
-                        {
-                            make_default = true;
-                            ui.close();
-                        }
-                    });
-                    let (_, chosen) = wiz_ui::button::menu(
-                        ui,
-                        Button::quiet(Icon::Settings, "Manage"),
-                        |ui| {
-                            ui.set_min_width(190.0);
-                            ui.label(nav_label("Selected members"));
-                            let mut chosen = None;
-                            for (button, item, enabled) in [
-                                (
-                                    Button::quiet(Icon::Edit, "Rename…"),
-                                    Action::Rename,
-                                    writable && selection == 1,
-                                ),
-                                (Button::quiet(Icon::Edit, "Edit…"), Action::Edit, can_edit),
-                                (
-                                    Button::quiet(Icon::Trash, "Delete…"),
-                                    Action::Delete,
-                                    writable && selection != 0,
-                                ),
-                            ] {
-                                if ui.add_enabled(enabled, button).clicked() {
-                                    chosen = Some(item);
-                                    ui.close();
-                                }
-                            }
-                            ui.separator();
-                            if ui.add(Button::quiet(Icon::Lock, "Password…")).clicked() {
-                                chosen = Some(Action::Password);
-                                ui.close();
-                            }
-                            chosen
-                        },
-                    );
-                    if let Some(Some(chosen)) = chosen {
-                        action = Some(chosen);
-                    }
-                    ui.add_enabled_ui(!self.recent.is_empty(), |ui| {
-                        wiz_ui::button::menu(ui, Button::quiet(Icon::Recent, "Recent"), |ui| {
-                            ui.set_min_width(190.0);
-                            for path in &self.recent {
-                                let name = path
-                                    .file_name()
-                                    .unwrap_or(path.as_os_str())
-                                    .to_string_lossy();
-                                if ui
-                                    .add(Button::quiet(Icon::Archive, &name))
-                                    .on_hover_text(path.display().to_string())
-                                    .clicked()
-                                {
-                                    open_recent = Some(path.clone());
-                                    ui.close();
-                                }
-                            }
+                    if show_full_menu_bar {
+                        // Right to left: View is rightmost.
+                        let (_, default) =
+                            wiz_ui::button::menu(ui, Button::quiet(Icon::View, "View"), |ui| {
+                                ui.set_min_width(250.0);
+                                view(ui)
+                            });
+                        make_default = default.unwrap_or(false);
+                        let (_, chosen) = wiz_ui::button::menu(
+                            ui,
+                            Button::quiet(Icon::Settings, "Manage"),
+                            |ui| {
+                                ui.set_min_width(190.0);
+                                manage(ui)
+                            },
+                        );
+                        action = chosen.flatten().or(action);
+                        ui.add_enabled_ui(!self.recent.is_empty(), |ui| {
+                            let (_, chosen) = wiz_ui::button::menu(
+                                ui,
+                                Button::quiet(Icon::Recent, "Recent"),
+                                |ui| {
+                                    ui.set_min_width(190.0);
+                                    recent(ui)
+                                },
+                            );
+                            open_recent = chosen.flatten();
                         });
-                    });
+                    } else {
+                        wiz_ui::button::menu(ui, Button::quiet(Icon::More, "More"), |ui| {
+                            egui::ScrollArea::vertical()
+                                .max_height((ctx.content_rect().height() - 72.0).max(0.0))
+                                .show(ui, |ui| {
+                                    for &(icon, label, chosen, enabled, hint) in overflow {
+                                        if ui
+                                            .add_enabled(enabled, Button::quiet(icon, label))
+                                            .on_hover_text(hint)
+                                            .clicked()
+                                        {
+                                            action = Some(chosen);
+                                            ui.close();
+                                        }
+                                    }
+                                    if !overflow.is_empty() {
+                                        ui.separator();
+                                    }
+                                    action = manage(ui).or(action);
+                                    make_default = view(ui);
+                                    if !self.recent.is_empty() {
+                                        ui.separator();
+                                        ui.label(nav_label("Recent archives"));
+                                        open_recent = recent(ui);
+                                    }
+                                });
+                        });
+                    }
                 });
             });
         });
@@ -1117,6 +1191,133 @@ impl eframe::App for Desktop {
         }
         if self.busy.is_some() || self.estimate.is_some() {
             ctx.request_repaint_after(Duration::from_millis(100));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn header_frame(
+        desktop: &mut Desktop,
+        ctx: &egui::Context,
+        width: f32,
+        events: Vec<egui::Event>,
+    ) -> Vec<(String, egui::accesskit::Rect)> {
+        let output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(width, 430.0),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| desktop.header(ui, ctx),
+        );
+        output
+            .platform_output
+            .accesskit_update
+            .expect("accessibility tree")
+            .nodes
+            .into_iter()
+            .filter(|(_, node)| node.role() == egui::accesskit::Role::Button)
+            .filter_map(|(_, node)| Some((node.label()?.to_owned(), node.bounds()?)))
+            .collect()
+    }
+
+    #[test]
+    fn header_buttons_fit_at_supported_widths() {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut desktop = Desktop::new(&ctx, Launch::Empty);
+        desktop.recent.push_back(PathBuf::from("example.zwz"));
+
+        for (width, expected) in [
+            (490.0, &["Create", "Open", "Extract", "More"][..]),
+            (651.0, &["Create", "Open", "Extract", "More"]),
+            (652.0, &["Create", "Open", "Extract", "More"]),
+            (719.0, &["Create", "Open", "Extract", "More"]),
+            (720.0, &["Create", "Open", "Extract", "Add", "Test", "More"]),
+            (879.0, &["Create", "Open", "Extract", "Add", "Test", "More"]),
+            (959.0, &["Create", "Open", "Extract", "Add", "Test", "More"]),
+            (
+                960.0,
+                &[
+                    "Create", "Open", "Extract", "Add", "Test", "Recent", "Manage", "View",
+                ],
+            ),
+            (
+                1110.0,
+                &[
+                    "Create", "Open", "Extract", "Add", "Test", "Recent", "Manage", "View",
+                ],
+            ),
+        ] {
+            let mut buttons = header_frame(&mut desktop, &ctx, width, Vec::new());
+            buttons.sort_by(|(_, a), (_, b)| a.x0.total_cmp(&b.x0));
+            let labels: Vec<_> = buttons.iter().map(|(label, _)| label.as_str()).collect();
+            assert_eq!(labels, expected, "width {width}");
+            for (label, bounds) in &buttons {
+                assert!(
+                    bounds.x0 >= 16.0 && bounds.x1 <= f64::from(width) - 16.0,
+                    "{label} exceeds the header at width {width}: {bounds:?}"
+                );
+            }
+            for pair in buttons.windows(2) {
+                assert!(
+                    pair[0].1.x1 <= pair[1].1.x0,
+                    "{} and {} overlap at width {width}",
+                    pair[0].0,
+                    pair[1].0
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn more_keeps_archive_actions_and_each_menu_available() {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut desktop = Desktop::new(&ctx, Launch::Empty);
+        desktop.recent.push_back(PathBuf::from("example.zwz"));
+
+        let width = 490.0;
+        let buttons = header_frame(&mut desktop, &ctx, width, Vec::new());
+        let (_, more) = buttons.iter().find(|(label, _)| label == "More").unwrap();
+        let pos = egui::pos2(
+            ((more.x0 + more.x1) * 0.5) as f32,
+            ((more.y0 + more.y1) * 0.5) as f32,
+        );
+        let click = |pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        header_frame(
+            &mut desktop,
+            &ctx,
+            width,
+            vec![egui::Event::PointerMoved(pos), click(true)],
+        );
+        header_frame(&mut desktop, &ctx, width, vec![click(false)]);
+        let buttons = header_frame(&mut desktop, &ctx, width, Vec::new());
+        for expected in [
+            "Add",
+            "Test",
+            "Rename…",
+            "Edit…",
+            "Delete…",
+            "Password…",
+            "Make ZipWiz the default for archives",
+            "example.zwz",
+        ] {
+            assert!(
+                buttons.iter().any(|(label, _)| label == expected),
+                "More is missing {expected}"
+            );
         }
     }
 }

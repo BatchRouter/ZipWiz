@@ -9,9 +9,11 @@ repository.workspace = true
 anyhow = "1"
 eframe = { version = "0.34.3", default-features = false, features = ["accesskit", "default_fonts", "glow", "wayland", "x11"] }
 rfd = "0.17.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 tempfile = "3"
 time = "0.3"
-wiz-ui = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "a73752333149668c028697c6b90a8690a52d8202" }
+wiz-ui = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "8d3eef315a2ce2290914d4a3a4e3bb9397371275" }
 zipwiz-engine = { path = "../engine" }
 zipwiz-model = { path = "../model" }
 zipwiz-recovery = { path = "../recovery" }

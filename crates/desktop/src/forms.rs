@@ -2,6 +2,7 @@ use crate::app::{AQUAMARINE, ERROR, LIGHT_TEAL, LINE, MUTED, OCHRE, SURFACE, ico
 use crate::browse::display_bytes;
 use crate::icons::Icon;
 use crate::jobs::{ArchiveStamp, Job, WorkingCopy, reveal_directory};
+use crate::settings::CreateDefaults;
 use eframe::egui::{self, RichText};
 use std::path::{Path, PathBuf};
 use zipwiz_model::{Capability, Options, Preset};
@@ -149,11 +150,15 @@ pub(crate) struct CreateForm {
 }
 
 impl CreateForm {
-    pub(crate) fn new(inputs: Vec<PathBuf>) -> Self {
+    pub(crate) fn new(inputs: Vec<PathBuf>, defaults: &CreateDefaults) -> Self {
         Self {
             inputs,
-            format: "zwz".into(),
-            effort: 1,
+            format: defaults.format.clone(),
+            effort: match defaults.preset {
+                Preset::Quick => 0,
+                Preset::Standard => 1,
+                Preset::Maximum => 2,
+            },
             password: String::new(),
             estimate: None,
             estimate_error: None,
@@ -173,7 +178,7 @@ impl CreateForm {
         }
     }
 
-    fn options(&self) -> Options {
+    pub(crate) fn options(&self) -> Options {
         let preset = match self.effort {
             0 => Preset::Quick,
             2 => Preset::Maximum,
@@ -423,7 +428,7 @@ fn add_suffix(path: PathBuf, extension: &str) -> PathBuf {
     }
 }
 
-fn format_label(format: &str) -> String {
+pub(crate) fn format_label(format: &str) -> String {
     if format == "zwz" {
         "ZipWiz (.zwz)".into()
     } else {
@@ -975,9 +980,12 @@ impl DropForm {
         FormAction::None
     }
 
-    fn primary(&self, ui: &mut egui::Ui) -> FormAction {
+    fn primary(&self, ui: &mut egui::Ui, defaults: &CreateDefaults) -> FormAction {
         if primary_button(ui, Icon::Create, "Create new archive", true) {
-            return FormAction::Replace(Dialog::Create(CreateForm::new(self.paths.clone())));
+            return FormAction::Replace(Dialog::Create(CreateForm::new(
+                self.paths.clone(),
+                defaults,
+            )));
         }
         if icon_button(
             ui,
@@ -1046,10 +1054,15 @@ impl Dialog {
     }
 
     /// Draw the dialog's main action, right-aligned in its footer.
-    pub(crate) fn primary(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+    pub(crate) fn primary(
+        &mut self,
+        ui: &mut egui::Ui,
+        can_start: bool,
+        defaults: &CreateDefaults,
+    ) -> FormAction {
         match self {
             Self::Open(form) => form.primary(ui, can_start),
-            Self::Dropped(form) => form.primary(ui),
+            Self::Dropped(form) => form.primary(ui, defaults),
             Self::Create(form) => form.primary(ui, can_start),
             Self::Extract(form) => form.primary(ui, can_start),
             Self::Change(form) => form.primary(ui, can_start),

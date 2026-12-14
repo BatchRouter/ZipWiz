@@ -6,6 +6,7 @@ use crate::forms::{
 };
 use crate::icons::{self, Icon};
 use crate::jobs::{self, Job, Output};
+use crate::settings::{self, CreateDefaults};
 use anyhow::Result;
 use eframe::egui::{self, Color32, Frame, Key, Margin, RichText, Stroke, Ui, vec2};
 use std::collections::VecDeque;
@@ -13,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::{Duration, Instant};
+use wiz_ui::settings::SettingsState;
 use wiz_ui::{Button, Palette, Product};
 use zipwiz_model::progress::{self, Progress};
 use zipwiz_model::{Capability, Options};
@@ -186,6 +188,14 @@ struct Busy {
 /// Jobs shorter than this finish without flashing the progress card.
 const PROGRESS_DELAY: Duration = Duration::from_millis(250);
 
+const SETTINGS_HINT: &str = "Open Settings • Ctrl/⌘ ,";
+
+#[derive(Default)]
+struct Preferences {
+    nav: SettingsState,
+    notice: Option<Result<String, String>>,
+}
+
 pub(crate) struct Desktop {
     browser: Option<Browser>,
     page: Page,
@@ -196,27 +206,55 @@ pub(crate) struct Desktop {
     pending_archive: Option<PathBuf>,
     recent: VecDeque<PathBuf>,
     capabilities: Vec<Capability>,
+    settings: Option<Preferences>,
+    settings_path: Option<PathBuf>,
+    create_defaults: CreateDefaults,
 }
 
 impl Desktop {
     pub(crate) fn new(ctx: &egui::Context, launch: Launch) -> Self {
+        Self::with_settings_path(ctx, launch, settings::path())
+    }
+
+    fn with_settings_path(
+        ctx: &egui::Context,
+        launch: Launch,
+        settings_path: Option<PathBuf>,
+    ) -> Self {
         configure(ctx);
+        let capabilities = zipwiz_engine::capabilities();
+        let mut notice = None;
+        let create_defaults =
+            settings_path
+                .as_deref()
+                .map_or_else(CreateDefaults::default, |path| {
+                    match CreateDefaults::load(path, &capabilities) {
+                        Ok(defaults) => defaults,
+                        Err(error) => {
+                            notice = Some(Notice::Error(format!(
+                                "Could not load creation defaults: {error:#}"
+                            )));
+                            CreateDefaults::default()
+                        }
+                    }
+                });
         let mut desktop = Self {
             browser: None,
             page: Page::Contents,
             dialog: None,
             busy: None,
             estimate: None,
-            notice: None,
+            notice,
             pending_archive: None,
             recent: VecDeque::new(),
-            capabilities: zipwiz_engine::capabilities(),
+            capabilities,
+            settings: None,
+            settings_path,
+            create_defaults,
         };
         match launch {
             Launch::Open(path) => desktop.open(path, ctx),
-            Launch::Compress(paths) => {
-                desktop.dialog = Some(Dialog::Create(CreateForm::new(paths)))
-            }
+            Launch::Compress(paths) => desktop.create(paths),
             Launch::Extract(paths) => {
                 desktop.dialog = Some(Dialog::Extract(ExtractForm::new(
                     paths,
@@ -227,6 +265,13 @@ impl Desktop {
             _ => {}
         }
         desktop
+    }
+
+    fn create(&mut self, paths: Vec<PathBuf>) {
+        self.dialog = Some(Dialog::Create(CreateForm::new(
+            paths,
+            &self.create_defaults,
+        )));
     }
 
     fn start(&mut self, job: Job, ctx: &egui::Context) {
@@ -386,7 +431,7 @@ impl Desktop {
                     self.open(path, ctx);
                 }
             }
-            Action::Create => self.dialog = Some(Dialog::Create(CreateForm::new(vec![]))),
+            Action::Create => self.create(vec![]),
             Action::Password => {
                 let archive = self.pending_archive.clone().or_else(|| {
                     self.browser
@@ -555,21 +600,6 @@ impl Desktop {
             }
             action
         };
-        let view = |ui: &mut Ui| {
-            let clicked = ui
-                .add(Button::quiet(
-                    Icon::Archive,
-                    "Make ZipWiz the default for archives",
-                ))
-                .on_hover_text(
-                    "Open .zip, .7z, .rar, .tar, .gz, .xz, .zst and .zwz files with ZipWiz",
-                )
-                .clicked();
-            if clicked {
-                ui.close();
-            }
-            clicked
-        };
         let recent = |ui: &mut Ui| {
             let mut open = None;
             for path in &self.recent {
@@ -590,7 +620,7 @@ impl Desktop {
         };
         let mut action = None;
         let mut open_recent = None;
-        let mut make_default = false;
+        let mut open_settings = false;
         wiz_ui::Header::new(Product::ZipWiz).show_inside(ui, |bar| {
             bar.leading(|ui| {
                 for &(icon, label, chosen, enabled, hint) in direct {
@@ -611,21 +641,15 @@ impl Desktop {
             bar.trailing(|ui| {
                 ui.add_enabled_ui(available, |ui| {
                     if show_full_menu_bar {
-                        // Right to left: View is rightmost.
-                        let (_, default) =
-                            wiz_ui::button::menu(ui, Button::quiet(Icon::View, "View"), |ui| {
-                                ui.set_min_width(250.0);
-                                view(ui)
-                            });
-                        make_default = default.unwrap_or(false);
-                        let (_, chosen) = wiz_ui::button::menu(
-                            ui,
-                            Button::quiet(Icon::Settings, "Manage"),
-                            |ui| {
+                        open_settings = ui
+                            .add(Button::quiet(Icon::Settings, "Settings"))
+                            .on_hover_text(SETTINGS_HINT)
+                            .clicked();
+                        let (_, chosen) =
+                            wiz_ui::button::menu(ui, Button::quiet(Icon::Folder, "Manage"), |ui| {
                                 ui.set_min_width(190.0);
                                 manage(ui)
-                            },
-                        );
+                            });
                         action = chosen.flatten().or(action);
                         ui.add_enabled_ui(!self.recent.is_empty(), |ui| {
                             let (_, chosen) = wiz_ui::button::menu(
@@ -643,6 +667,15 @@ impl Desktop {
                             egui::ScrollArea::vertical()
                                 .max_height((ctx.content_rect().height() - 72.0).max(0.0))
                                 .show(ui, |ui| {
+                                    if ui
+                                        .add(Button::quiet(Icon::Settings, "Settings"))
+                                        .on_hover_text(SETTINGS_HINT)
+                                        .clicked()
+                                    {
+                                        open_settings = true;
+                                        ui.close();
+                                    }
+                                    ui.separator();
                                     for &(icon, label, chosen, enabled, hint) in overflow {
                                         if ui
                                             .add_enabled(enabled, Button::quiet(icon, label))
@@ -657,7 +690,6 @@ impl Desktop {
                                         ui.separator();
                                     }
                                     action = manage(ui).or(action);
-                                    make_default = view(ui);
                                     if !self.recent.is_empty() {
                                         ui.separator();
                                         ui.label(nav_label("Recent archives"));
@@ -669,17 +701,81 @@ impl Desktop {
                 });
             });
         });
-        if make_default {
-            self.notice = Some(match crate::defaults::make_default() {
-                Ok(message) => Notice::Info(message),
-                Err(error) => Notice::Error(format!("{error:#}")),
-            });
+        if open_settings {
+            self.settings = Some(Preferences::default());
         }
         if let Some(path) = open_recent {
             self.open(path, ctx);
         }
         if let Some(action) = action {
             self.handle(action, ctx);
+        }
+    }
+
+    fn show_settings(&mut self, ctx: &egui::Context) {
+        let Some(preferences) = &mut self.settings else {
+            return;
+        };
+        let screen = ctx.content_rect();
+        let width = (screen.width() - 56.0).clamp(0.0, 880.0);
+        let height = (screen.height() - 56.0).clamp(0.0, 640.0);
+        let mut draft = self.create_defaults.clone();
+        let response = egui::Modal::new(egui::Id::new("zipwiz-settings"))
+            .frame(dialog_frame().inner_margin(Margin::same(18)))
+            .show(ctx, |ui| {
+                ui.set_width(width);
+                ui.set_height(height);
+                let close = ui
+                    .horizontal(|ui| {
+                        ui.label(wiz_ui::fonts::heading(ui.ctx(), "Settings").size(22.0));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.button("Close").clicked()
+                        })
+                        .inner
+                    })
+                    .inner;
+                ui.add_space(6.0);
+                let footer = wiz_ui::CONTROL_HEIGHT * 2.0 + 4.0;
+                let body = vec2(
+                    ui.available_width(),
+                    (ui.available_height() - footer).max(0.0),
+                );
+                let make_default = ui
+                    .allocate_ui_with_layout(body, egui::Layout::top_down(egui::Align::Min), |ui| {
+                        settings::show(ui, &mut preferences.nav, &self.capabilities, &mut draft)
+                    })
+                    .inner;
+                if make_default {
+                    preferences.notice =
+                        Some(crate::defaults::make_default().map_err(|error| format!("{error:#}")));
+                }
+                if draft != self.create_defaults {
+                    let result = self
+                        .settings_path
+                        .as_deref()
+                        .ok_or_else(|| {
+                            anyhow::anyhow!("No user configuration directory is available")
+                        })
+                        .and_then(|path| draft.save(path));
+                    preferences.notice = Some(match result {
+                        Ok(()) => {
+                            self.create_defaults = draft;
+                            Ok("Creation defaults saved".into())
+                        }
+                        Err(error) => Err(format!("Could not save creation defaults: {error:#}")),
+                    });
+                }
+                if let Some(notice) = &preferences.notice {
+                    ui.add_space(4.0);
+                    match notice {
+                        Ok(message) => ui.colored_label(MUTED, message),
+                        Err(error) => ui.colored_label(ERROR, error),
+                    };
+                }
+                close
+            });
+        if response.inner || response.should_close() {
+            self.settings = None;
         }
     }
 
@@ -1020,7 +1116,7 @@ impl Desktop {
                 ui.add_space(14.0);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.add_enabled_ui(enabled, |ui| {
-                        let primary = dialog.primary(ui, enabled);
+                        let primary = dialog.primary(ui, enabled, &self.create_defaults);
                         if !matches!(primary, FormAction::None) {
                             action = primary;
                         }
@@ -1100,7 +1196,7 @@ impl Desktop {
                 paths,
             }));
         } else {
-            self.dialog = Some(Dialog::Create(CreateForm::new(paths)));
+            self.create(paths);
         }
     }
 
@@ -1120,6 +1216,13 @@ impl Desktop {
 
     fn shortcuts(&mut self, ctx: &egui::Context) {
         if self.busy.is_some() || self.dialog.is_some() {
+            return;
+        }
+        if ctx.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, Key::Comma)) {
+            self.settings.get_or_insert_with(Preferences::default);
+            return;
+        }
+        if self.settings.is_some() {
             return;
         }
         let action = ctx.input_mut(|input| {
@@ -1151,7 +1254,9 @@ impl eframe::App for Desktop {
         let ctx = ui.ctx().clone();
         self.update_task(&ctx);
         self.update_estimate();
-        self.handle_drop(&ctx);
+        if self.settings.is_none() {
+            self.handle_drop(&ctx);
+        }
         self.shortcuts(&ctx);
         if self.busy.is_some() && ctx.input(|input| input.viewport().close_requested()) {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
@@ -1185,6 +1290,7 @@ impl eframe::App for Desktop {
                 Page::Contents => self.contents(ui, &ctx),
                 Page::Recovery => self.recovery(ui),
             });
+        self.show_settings(&ctx);
         self.show_dialog(&ctx);
         if self.dialog.is_none() {
             self.show_progress(&ctx);
@@ -1198,6 +1304,101 @@ impl eframe::App for Desktop {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn persisted_creation_defaults_are_used_by_launch_create_and_drop() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        CreateDefaults {
+            format: "zip".into(),
+            preset: zipwiz_model::Preset::Maximum,
+        }
+        .save(&path)
+        .unwrap();
+        let ctx = egui::Context::default();
+        let mut desktop = Desktop::with_settings_path(
+            &ctx,
+            Launch::Compress(vec![PathBuf::from("example.txt")]),
+            Some(path),
+        );
+        let assert_defaults = |desktop: &Desktop| {
+            let Some(Dialog::Create(form)) = &desktop.dialog else {
+                panic!("expected Create")
+            };
+            let options = form.options();
+            assert_eq!(options.format.as_deref(), Some("zip"));
+            assert_eq!(options.preset, zipwiz_model::Preset::Maximum);
+        };
+        assert_defaults(&desktop);
+        desktop.handle(Action::Create, &ctx);
+        assert_defaults(&desktop);
+        desktop.prepare_dropped(vec![PathBuf::from("another.txt")]);
+        assert_defaults(&desktop);
+    }
+
+    #[test]
+    fn command_comma_opens_settings_and_escape_returns_to_the_previous_view() {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut desktop = Desktop::with_settings_path(&ctx, Launch::Empty, None);
+        desktop.page = Page::Recovery;
+        let screen = Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            vec2(490.0, 430.0),
+        ));
+        let key = |key, modifiers| egui::RawInput {
+            screen_rect: screen,
+            events: vec![egui::Event::Key {
+                key,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers,
+            }],
+            ..Default::default()
+        };
+        let _ = ctx.run_ui(key(Key::Comma, egui::Modifiers::COMMAND), |_| {
+            desktop.shortcuts(&ctx);
+            desktop.show_settings(&ctx);
+        });
+        assert!(desktop.settings.is_some());
+        let output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: screen,
+                ..Default::default()
+            },
+            |_| {
+                desktop.show_settings(&ctx);
+            },
+        );
+        let tree = output
+            .platform_output
+            .accesskit_update
+            .expect("accessibility tree");
+        for label in [
+            "Close",
+            "Search settings",
+            "Archive creation",
+            "File associations",
+        ] {
+            let bounds = tree
+                .nodes
+                .iter()
+                .find(|(_, node)| node.label() == Some(label))
+                .and_then(|(_, node)| node.bounds())
+                .unwrap_or_else(|| panic!("settings dialog is missing {label}"));
+            assert!(
+                bounds.x0 >= 0.0 && bounds.y0 >= 0.0 && bounds.x1 <= 490.0 && bounds.y1 <= 430.0,
+                "{label} exceeds the minimum window: {bounds:?}"
+            );
+        }
+        let _ = ctx.run_ui(key(Key::Escape, egui::Modifiers::NONE), |_| {
+            desktop.shortcuts(&ctx);
+            desktop.show_settings(&ctx);
+        });
+        assert!(desktop.settings.is_none());
+        assert!(desktop.page == Page::Recovery);
+    }
 
     fn header_frame(
         desktop: &mut Desktop,
@@ -1231,7 +1432,7 @@ mod tests {
     fn header_buttons_fit_at_supported_widths() {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        let mut desktop = Desktop::new(&ctx, Launch::Empty);
+        let mut desktop = Desktop::with_settings_path(&ctx, Launch::Empty, None);
         desktop.recent.push_back(PathBuf::from("example.zwz"));
 
         for (width, expected) in [
@@ -1245,13 +1446,13 @@ mod tests {
             (
                 960.0,
                 &[
-                    "Create", "Open", "Extract", "Add", "Test", "Recent", "Manage", "View",
+                    "Create", "Open", "Extract", "Add", "Test", "Recent", "Manage", "Settings",
                 ],
             ),
             (
                 1110.0,
                 &[
-                    "Create", "Open", "Extract", "Add", "Test", "Recent", "Manage", "View",
+                    "Create", "Open", "Extract", "Add", "Test", "Recent", "Manage", "Settings",
                 ],
             ),
         ] {
@@ -1280,7 +1481,7 @@ mod tests {
     fn more_keeps_archive_actions_and_each_menu_available() {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        let mut desktop = Desktop::new(&ctx, Launch::Empty);
+        let mut desktop = Desktop::with_settings_path(&ctx, Launch::Empty, None);
         desktop.recent.push_back(PathBuf::from("example.zwz"));
 
         let width = 490.0;
@@ -1311,7 +1512,7 @@ mod tests {
             "Edit…",
             "Delete…",
             "Password…",
-            "Make ZipWiz the default for archives",
+            "Settings",
             "example.zwz",
         ] {
             assert!(

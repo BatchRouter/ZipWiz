@@ -181,7 +181,7 @@ fn visit(archive: &Path, options: &Options, action: Action<'_>) -> Result<Vec<En
         Format::SevenZip => seven::visit(archive, options, action),
         Format::Tar => streams::visit_tar(archive, options, action),
         Format::Stream(compression) => streams::visit_stream(archive, options, action, compression),
-        Format::Vendor(format) => vendor::visit(archive, options, action, format),
+        Format::Vendor(format) => vendor::visit(archive, options, action, format, &mut |_| Ok(())),
         Format::CompressedTar(_) => {
             unreachable!("compressed streams are detected by the stream reader")
         }
@@ -198,6 +198,35 @@ pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Option
         zipwiz_model::member_path(member)?;
     }
     visit(archive, options, Action::Extract { dest, members }).map(|_| ())
+}
+
+/// Restore after `check` approves the archive listing, and return that listing. Formats read
+/// through 7-Zip are listed once, and `check` runs before any member is written; listing a
+/// large archive through 7-Zip costs as much as a small restore. Other formats are listed first.
+pub fn extract_checked(
+    archive: &Path,
+    dest: &Path,
+    members: &[String],
+    options: &Options,
+    mut check: impl FnMut(&[Entry]) -> Result<()>,
+) -> Result<Vec<Entry>> {
+    if let Format::Vendor(format) = signature(archive)? {
+        common::require_empty(dest)?;
+        for member in members {
+            zipwiz_model::member_path(member)?;
+        }
+        return vendor::visit(
+            archive,
+            options,
+            Action::Extract { dest, members },
+            format,
+            &mut check,
+        );
+    }
+    let entries = list(archive, options)?;
+    check(&entries)?;
+    extract(archive, dest, members, options)?;
+    Ok(entries)
 }
 
 pub fn test(archive: &Path, options: &Options) -> Result<()> {

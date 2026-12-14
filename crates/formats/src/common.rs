@@ -191,10 +191,21 @@ pub(crate) fn copy_exact(
     mut writer: impl Write,
     expected: u64,
 ) -> Result<()> {
-    let actual = io::copy(
-        &mut progress::Reader(reader.by_ref().take(expected)),
-        &mut writer,
-    )?;
+    // Copy in chunks of up to 1 MiB: io::copy's 8 KiB buffer was a measurable cost on large
+    // members, and sizing the buffer to the member keeps small files cheap.
+    let mut limited = progress::Reader(reader.by_ref().take(expected));
+    let mut buffer = vec![0; expected.clamp(1, 1 << 20) as usize];
+    let mut actual = 0u64;
+    loop {
+        let read = match limited.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(read) => read,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error.into()),
+        };
+        writer.write_all(&buffer[..read])?;
+        actual += read as u64;
+    }
     ensure!(
         actual == expected,
         "member is shorter than its declared length"

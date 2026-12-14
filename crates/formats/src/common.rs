@@ -165,6 +165,17 @@ impl Action<'_> {
         .with_context(|| format!("reading archive member {:?}", entry.name))
     }
 
+    /// Create the output file for a selected member, or `None` when this action writes nothing
+    /// for it.
+    pub(crate) fn output(self, entry: &Entry) -> Result<Option<File>> {
+        match self {
+            Self::Extract { dest, members } if selected(&entry.name, members) => {
+                Ok(Some(new_output(dest, &entry.name)?))
+            }
+            _ => Ok(None),
+        }
+    }
+
     pub(crate) fn checked_selection(self, catalog: &Catalog) -> Result<()> {
         if let Self::Extract { members, .. } = self {
             for member in members {

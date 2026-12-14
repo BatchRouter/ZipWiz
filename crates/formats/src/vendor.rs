@@ -244,11 +244,12 @@ fn probe_seven(path: PathBuf) -> Option<Tool> {
 
 /// The 7-Zip reader, probed once per process. Each probe starts 7-Zip, and an open,
 /// test or restore used to probe two or three times. A changed `ZIPWIZ_7Z` probes again.
+type SevenCache = Option<(Option<std::ffi::OsString>, Option<Tool>)>;
+static SEVEN_CACHE: std::sync::Mutex<SevenCache> = std::sync::Mutex::new(None);
+
 fn seven_tool() -> Option<Tool> {
-    static CACHE: std::sync::Mutex<Option<(Option<std::ffi::OsString>, Option<Tool>)>> =
-        std::sync::Mutex::new(None);
     let setting = env::var_os("ZIPWIZ_7Z");
-    let mut cache = CACHE
+    let mut cache = SEVEN_CACHE
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some((cached_setting, tool)) = cache.as_ref()
@@ -261,9 +262,29 @@ fn seven_tool() -> Option<Tool> {
     tool
 }
 
+/// The 7-Zip that `seven_tool` will most likely choose, found without starting it: the cached
+/// choice, or the first candidate it would probe.
+fn likely_seven() -> Option<PathBuf> {
+    let setting = env::var_os("ZIPWIZ_7Z");
+    if let Ok(cache) = SEVEN_CACHE.try_lock()
+        && let Some((cached_setting, tool)) = cache.as_ref()
+        && *cached_setting == setting
+    {
+        return tool.as_ref().map(|tool| tool.path.clone());
+    }
+    seven_candidates().into_iter().find(|path| executable(path))
+}
+
 fn probe_seven_tool() -> Option<Tool> {
+    seven_candidates()
+        .into_iter()
+        .filter_map(probe_seven)
+        .find(|tool| !tool.handlers.is_empty())
+}
+
+fn seven_candidates() -> Vec<PathBuf> {
     if let Some(path) = explicit("ZIPWIZ_7Z") {
-        return probe_seven(path);
+        return vec![path];
     }
     let exe = if cfg!(windows) { "7z.exe" } else { "7zz" };
     let mut candidates = Vec::new();
@@ -298,9 +319,6 @@ fn probe_seven_tool() -> Option<Tool> {
         &["7zz", "7z"]
     }));
     candidates
-        .into_iter()
-        .filter_map(probe_seven)
-        .find(|tool| !tool.handlers.is_empty())
 }
 
 fn probe_rar(path: PathBuf) -> Option<PathBuf> {
@@ -532,6 +550,35 @@ pub(crate) fn visit(
     check: &mut dyn FnMut(&[Entry]) -> Result<()>,
 ) -> Result<Vec<Entry>> {
     common::no_password(options)?;
+    let archive_path = path.canonicalize()?;
+    let archive_arg = archive_path
+        .to_str()
+        .context("non-UTF-8 archive filename is unsupported by this backend")?;
+    let kind = format!("-t{}", format.handler());
+    let listing_args: Vec<String> = ["l", "-slt", "-ba", "-sccUTF-8", "-bd", &kind, "--"]
+        .into_iter()
+        .chain([archive_arg])
+        .map(str::to_owned)
+        .collect();
+    // Probing 7-Zip, listing the archive and starting a full restore's decode each start 7-Zip,
+    // which costs tens of milliseconds on Windows. Start the listing and the decode with the tool
+    // the probe will most likely choose while it runs, and use them only if it chooses that tool.
+    // The decode writes only into its pipe, which is read once the listing is approved.
+    let guess = likely_seven();
+    let early_listing = guess.clone().map(|exe| {
+        let args = listing_args.clone();
+        std::thread::spawn(move || {
+            inventory(&exe, &args.iter().map(String::as_str).collect::<Vec<_>>())
+        })
+    });
+    let mut early = Early(None);
+    if let Action::Extract { members, .. } = action
+        && members.is_empty()
+        && let Some(exe) = &guess
+    {
+        let args = extract_args(&kind, archive_arg, &[]);
+        early.0 = command(exe).args(args).stdout(Stdio::piped()).spawn().ok();
+    }
     let reader = seven_tool()
         .filter(|tool| tool.supports(format))
         .with_context(|| {
@@ -540,24 +587,16 @@ pub(crate) fn visit(
                 format.name()
             )
         })?;
-    let archive_path = path.canonicalize()?;
-    let archive_arg = archive_path
-        .to_str()
-        .context("non-UTF-8 archive filename is unsupported by this backend")?;
-    let kind = format!("-t{}", format.handler());
-    let listing = inventory(
-        &reader.path,
-        &[
-            "l",
-            "-slt",
-            "-ba",
-            "-sccUTF-8",
-            "-bd",
-            &kind,
-            "--",
-            archive_arg,
-        ],
-    )?;
+    let listing = match early_listing {
+        Some(job) if guess.as_deref() == Some(reader.path.as_path()) => job
+            .join()
+            .unwrap_or_else(|_| Err(anyhow::anyhow!("archive listing stopped unexpectedly")))?,
+        _ => {
+            early.stop();
+            let args: Vec<&str> = listing_args.iter().map(String::as_str).collect();
+            inventory(&reader.path, &args)?
+        }
+    };
     let entries = parse_listing(&listing, action)?;
     // The caller approves the listing before anything is tested or written.
     check(
@@ -579,18 +618,46 @@ pub(crate) fn visit(
             create_folders(&folders, action)?;
         } else {
             let tool = &reader.path;
-            stream_members(
-                tool,
-                &kind,
-                archive_arg,
-                &entries,
-                &wanted,
-                &folders,
-                action,
-            )?;
+            let lists = (&entries[..], &wanted[..], &folders[..]);
+            stream_members(tool, &kind, archive_arg, lists, &mut early, action)?;
         }
     }
     Ok(entries.into_iter().map(|item| item.entry).collect())
+}
+
+/// A full restore's 7-Zip decode, started before its listing was approved. It writes only into
+/// its pipe, which nothing reads until then. Dropping it unused stops 7-Zip.
+struct Early(Option<Child>);
+
+impl Early {
+    fn take(&mut self) -> Option<Child> {
+        self.0.take()
+    }
+
+    fn stop(&mut self) {
+        if let Some(mut child) = self.0.take() {
+            stop(&mut child);
+        }
+    }
+}
+
+impl Drop for Early {
+    fn drop(&mut self) {
+        if let Some(child) = &mut self.0 {
+            stop(child);
+        }
+    }
+}
+
+/// `7z x` arguments that write the archive's members, or only `include`, to stdout.
+fn extract_args(kind: &str, archive_arg: &str, include: &[&Listed]) -> Vec<String> {
+    let mut args: Vec<String> = ["x", "-so", "-spd", "-r-", "-bso0", "-bsp0", "-bd", kind]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    args.extend(include.iter().map(|item| format!("-i!{}", item.argument)));
+    args.extend(["--".to_owned(), archive_arg.to_owned()]);
+    args
 }
 
 fn create_folders(folders: &[&Listed], action: Action<'_>) -> Result<()> {
@@ -613,9 +680,8 @@ fn stream_members(
     exe: &Path,
     kind: &str,
     archive_arg: &str,
-    entries: &[Listed],
-    wanted: &[&Listed],
-    folders: &[&Listed],
+    (entries, wanted, folders): (&[Listed], &[&Listed], &[&Listed]),
+    early: &mut Early,
     action: Action<'_>,
 ) -> Result<()> {
     let files = entries.iter().filter(|item| !item.entry.is_dir).count();
@@ -625,14 +691,7 @@ fn stream_members(
     } else {
         entries.iter().filter(|item| !item.entry.is_dir).collect()
     };
-    let mut args: Vec<String> = ["x", "-so", "-spd", "-r-", "-bso0", "-bsp0", "-bd", kind]
-        .into_iter()
-        .map(str::to_owned)
-        .collect();
-    if filtered {
-        args.extend(wanted.iter().map(|item| format!("-i!{}", item.argument)));
-    }
-    args.extend(["--".to_owned(), archive_arg.to_owned()]);
+    let args = extract_args(kind, archive_arg, if filtered { wanted } else { &[] });
     // One large member: 7-Zip's stdout is the output file created here at the checked path, so
     // the bytes skip the pipe and the copy through this process. 7-Zip still opens no path.
     // Measured on one 384 MiB RAR member: Linux 0.41 s -> 0.23 s. On Windows with Defender the
@@ -642,10 +701,20 @@ fn stream_members(
         && only.entry.size > PARALLEL_MEMBER_BYTES
         && let Some(file) = action.output(&only.entry)?
     {
+        early.stop();
         create_folders(folders, action)?;
         return stream_to_file(exe, &args, only, file);
     }
-    let mut child = command(exe).args(&args).stdout(Stdio::piped()).spawn()?;
+    // An early decode was started with exactly these arguments: only for a full restore.
+    let mut child = match early.take() {
+        Some(child) if !filtered => child,
+        unused => {
+            if let Some(mut child) = unused {
+                stop(&mut child);
+            }
+            command(exe).args(&args).stdout(Stdio::piped()).spawn()?
+        }
+    };
     let mut stdout = child.stdout.take().context("missing member stream")?;
     // Folders are made while the members stream in: on some file systems a folder costs as much
     // as hundreds of small files. A writer makes any parent folder it needs itself.

@@ -88,7 +88,12 @@ jobs:
         timeout-minutes: 25
         shell: bash
         run: |
-          cargo test --locked --release --workspace --all-targets --target "$ZW_TARGET"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            # A watchdog per test program: a hang fails in minutes and names the test.
+            pwsh -NoProfile -File packaging/windows/test-with-watchdog.ps1 -Target "$ZW_TARGET"
+          else
+            cargo test --locked --release --workspace --all-targets --target "$ZW_TARGET"
+          fi
           cargo build --locked --release --target "$ZW_TARGET" -p zipwiz-cli -p zipwiz-desktop
           python_command=python3
           cli="target/$ZW_TARGET/release/zwz"

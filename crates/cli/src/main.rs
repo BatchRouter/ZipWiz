@@ -26,24 +26,35 @@ fn main() -> ExitCode {
             )
             .exit();
     }
+    if (cli.password || cli.password_stdin) && !cli.command.accepts_password() {
+        Cli::command()
+            .error(
+                ErrorKind::ArgumentConflict,
+                "this command does not use an archive password",
+            )
+            .exit();
+    }
     let stdout = io::stdout();
     let result = run(cli, &mut stdout.lock());
     match result {
         Ok(()) => ExitCode::SUCCESS,
-        Err(error)
-            if error.chain().any(|cause| {
-                cause
-                    .downcast_ref::<io::Error>()
-                    .is_some_and(|error| error.kind() == io::ErrorKind::BrokenPipe)
-            }) =>
-        {
-            ExitCode::SUCCESS
-        }
+        Err(error) if broken_pipe(&error) => ExitCode::SUCCESS,
         Err(error) => {
             let _ = writeln!(io::stderr().lock(), "{}: {error:#}", env!("CARGO_BIN_NAME"));
             ExitCode::FAILURE
         }
     }
+}
+
+fn broken_pipe(error: &anyhow::Error) -> bool {
+    error.chain().any(|cause| {
+        cause
+            .downcast_ref::<io::Error>()
+            .is_some_and(|error| error.kind() == io::ErrorKind::BrokenPipe)
+            || cause
+                .downcast_ref::<serde_json::Error>()
+                .is_some_and(|error| error.io_error_kind() == Some(io::ErrorKind::BrokenPipe))
+    })
 }
 
 fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
@@ -56,9 +67,6 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
         json,
         command,
     } = cli;
-    if (password || password_stdin) && !command.accepts_password() {
-        bail!("this command does not use an archive password");
-    }
     let options = Options {
         preset: preset.into(),
         password: archive_password(password, password_stdin)?,
@@ -385,6 +393,24 @@ fn write_json(out: &mut impl Write, value: &(impl Serialize + ?Sized)) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recognizes_a_closed_output_pipe_during_json_serialization() {
+        struct ClosedPipe;
+
+        impl Write for ClosedPipe {
+            fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+                Err(io::ErrorKind::BrokenPipe.into())
+            }
+
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+
+        let error = write_json(&mut ClosedPipe, &["result"]).unwrap_err();
+        assert!(broken_pipe(&error));
+    }
 
     #[test]
     fn password_line_preserves_spaces_and_only_removes_the_line_ending() {

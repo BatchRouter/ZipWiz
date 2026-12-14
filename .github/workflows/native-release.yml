@@ -42,7 +42,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Enable Windows runner protection
-        if: runner.os == 'Windows'
+        # The build job scans and verifies only the x64 packages under Defender; the ARM64
+        # packages get their own Defender scan and protected ARM64 verification jobs below.
+        # With protection on, the hosted ARM64 runner repeatedly froze mid-build.
+        if: matrix.platform == 'windows-x64'
         shell: pwsh
         run: '& packaging/windows/prepare-defender.ps1'
       - name: Set the physical macOS test directory
@@ -253,7 +256,8 @@ jobs:
   release:
     name: Publish checked packages
     needs: checks
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    # A manual run on a release tag can publish too, so a run lost to a runner fault can be repeated.
+    if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

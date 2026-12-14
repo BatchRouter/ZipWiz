@@ -190,6 +190,7 @@ fn stop(child: &mut Child) {
     let _ = child.wait();
 }
 
+#[derive(Clone)]
 struct Tool {
     path: PathBuf,
     handlers: Vec<String>,
@@ -242,7 +243,26 @@ fn probe_seven(path: PathBuf) -> Option<Tool> {
     Some(Tool { path, handlers })
 }
 
+/// The 7-Zip reader, probed once per process. Each probe starts 7-Zip, and an open,
+/// test or restore used to probe two or three times. A changed `ZIPWIZ_7Z` probes again.
 fn seven_tool() -> Option<Tool> {
+    static CACHE: std::sync::Mutex<Option<(Option<std::ffi::OsString>, Option<Tool>)>> =
+        std::sync::Mutex::new(None);
+    let setting = env::var_os("ZIPWIZ_7Z");
+    let mut cache = CACHE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((cached_setting, tool)) = cache.as_ref()
+        && *cached_setting == setting
+    {
+        return tool.clone();
+    }
+    let tool = probe_seven_tool();
+    *cache = Some((setting, tool.clone()));
+    tool
+}
+
+fn probe_seven_tool() -> Option<Tool> {
     if let Some(path) = explicit("ZIPWIZ_7Z") {
         return probe_seven(path);
     }
@@ -489,6 +509,7 @@ pub(crate) fn visit(
     options: &Options,
     action: Action<'_>,
     format: Format,
+    check: &mut dyn FnMut(&[Entry]) -> Result<()>,
 ) -> Result<Vec<Entry>> {
     common::no_password(options)?;
     let reader = seven_tool()
@@ -518,6 +539,13 @@ pub(crate) fn visit(
         ],
     )?;
     let entries = parse_listing(&listing, action)?;
+    // The caller approves the listing before anything is tested or written.
+    check(
+        &entries
+            .iter()
+            .map(|item| item.entry.clone())
+            .collect::<Vec<_>>(),
+    )?;
     if matches!(action, Action::Test) {
         test_with_progress(&reader.path, &kind, archive_arg)?;
     }
@@ -572,21 +600,7 @@ fn stream_members(
     args.extend(["--".to_owned(), archive_arg.to_owned()]);
     let mut child = command(exe).args(&args).stdout(Stdio::piped()).spawn()?;
     let mut stdout = child.stdout.take().context("missing member stream")?;
-    let result = (|| -> Result<()> {
-        for item in &streamed {
-            let member = (&mut stdout).take(item.entry.size);
-            if action.wants(&item.entry.name) {
-                action.content(&item.entry, member)?;
-            } else {
-                common::copy_exact(member, io::sink(), item.entry.size)?;
-            }
-        }
-        ensure!(
-            stdout.read(&mut [0])? == 0,
-            "7-Zip produced more member data than the archive listing declared"
-        );
-        Ok(())
-    })();
+    let result = write_members(&mut stdout, &streamed, action);
     if let Err(error) = result {
         stop(&mut child);
         return Err(error);
@@ -600,6 +614,86 @@ fn stream_members(
 
 /// Phase name for a test that 7-Zip performs and reports as a percentage.
 pub const CHECKING_MEMBERS: &str = "Checking every member";
+
+/// Members up to this size are read into memory and written by a pool of threads; larger ones
+/// are written straight from the stream.
+const PARALLEL_MEMBER_BYTES: u64 = 4 << 20;
+/// Writer threads, and members that may wait for one.
+const WRITERS: usize = 8;
+const QUEUED_MEMBERS: usize = 64;
+
+/// Split 7-Zip's member stream into files. One thread reads the stream in order; creating and
+/// writing small files runs on several threads, which is where many-file archives spend their
+/// time. The first error stops the reader and is returned.
+fn write_members(stdout: &mut impl Read, streamed: &[&Listed], action: Action<'_>) -> Result<()> {
+    use std::sync::{Mutex, mpsc};
+    let failure: Mutex<Option<anyhow::Error>> = Mutex::new(None);
+    let failed = || failure.lock().map(|slot| slot.is_some()).unwrap_or(true);
+    let fail = |error: anyhow::Error| {
+        if let Ok(mut slot) = failure.lock()
+            && slot.is_none()
+        {
+            *slot = Some(error);
+        }
+    };
+    let (sender, receiver) = mpsc::sync_channel::<(&Listed, Vec<u8>)>(QUEUED_MEMBERS);
+    let receiver = Mutex::new(receiver);
+    std::thread::scope(|scope| {
+        for _ in 0..WRITERS {
+            scope.spawn(|| {
+                loop {
+                    let next = receiver.lock().ok().and_then(|queue| queue.recv().ok());
+                    let Some((item, data)) = next else { break };
+                    if failed() {
+                        continue;
+                    }
+                    if let Err(error) = action.content(&item.entry, &data[..]) {
+                        fail(error);
+                    }
+                }
+            });
+        }
+        let read = (|| -> Result<()> {
+            for item in streamed {
+                if failed() {
+                    return Ok(());
+                }
+                let size = item.entry.size;
+                let mut member = (&mut *stdout).take(size);
+                if !action.wants(&item.entry.name) {
+                    common::copy_exact(member, io::sink(), size)?;
+                } else if size <= PARALLEL_MEMBER_BYTES {
+                    let mut data = Vec::with_capacity(size as usize);
+                    member.read_to_end(&mut data)?;
+                    ensure!(
+                        data.len() as u64 == size,
+                        "member is shorter than its declared length: {:?}",
+                        item.entry.name
+                    );
+                    if sender.send((item, data)).is_err() {
+                        return Ok(());
+                    }
+                } else {
+                    action.content(&item.entry, member)?;
+                }
+            }
+            ensure!(
+                stdout.read(&mut [0])? == 0,
+                "7-Zip produced more member data than the archive listing declared"
+            );
+            Ok(())
+        })();
+        drop(sender);
+        if let Err(error) = read {
+            fail(error);
+        }
+    });
+    match failure.into_inner() {
+        Ok(None) => Ok(()),
+        Ok(Some(error)) => Err(error),
+        Err(_) => bail!("a member writer stopped unexpectedly"),
+    }
+}
 
 /// Run `7z t` and report its own percentage as progress. A cancel stops 7-Zip within a
 /// moment even while it prints nothing, because this thread polls instead of reading.

@@ -308,10 +308,20 @@ pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Option
             })?
         }
         Backend::Foreign => {
-            let entries = backend.list(&path, options)?;
-            check_members(&entries, members)?;
-            progress::phase("Extracting", selected_bytes(&entries, members));
-            backend.extract(&path, scratch.path(), members, options)?;
+            // One listing: the same checks as `list` + `check_members` run before any write.
+            let mut entries = zipwiz_formats::extract_checked(
+                &path,
+                scratch.path(),
+                members,
+                options,
+                |entries| {
+                    validate_entries(entries)?;
+                    check_members(entries, members)?;
+                    progress::phase("Extracting", selected_bytes(entries, members));
+                    Ok(())
+                },
+            )?;
+            entries.sort_unstable_by(|a, b| a.name.cmp(&b.name));
             entries
         }
     };

@@ -18,7 +18,7 @@ from urllib.request import Request, urlopen
 
 from site_research_views import LAB_VIEWS, render_lab_view, snapshot_path
 
-TAG = "v0.3.1"
+TAG = "v0.3.2"
 RELEASE = "https://github.com/BatchRouter/ZipWiz"
 API = f"https://api.github.com/repos/BatchRouter/ZipWiz/releases/tags/{TAG}"
 HEADERS = {"User-Agent": "ZipWiz Pages verification", "Accept-Encoding": "identity"}

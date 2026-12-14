@@ -1,5 +1,23 @@
 # ZipWiz CLI performance
 
+## RAR and other 7-Zip-format restores (after 0.3.1)
+
+**Setup.** The same Ryzen 5 3600 and NVMe SSD as below. Linux runs are Ubuntu in WSL2 on ext4; Windows runs have Defender on. Archives: the curl tree (4,050 files) as solid and non-solid RAR5, and one 384 MiB file. Each figure is the best of 7 runs on Linux, and the median of 3–5 interleaved runs with a 10 s pause between runs on Windows, so Defender is not still scanning the previous output. Every restore matched 7-Zip's own output byte for byte.
+
+| Linux restore | ZipWiz 0.3.1 | ZipWiz now | 7-Zip 26.06 |
+|---|---:|---:|---:|
+| Solid RAR, 4,050 files | 0.301 s | **0.240 s** | 0.256 s |
+| Non-solid RAR, 4,050 files | 0.280 s | **0.253 s** | 0.286 s |
+| One 384 MiB file | 0.412 s | 0.232 s | **0.223 s** |
+
+What changed:
+- **One large member** is written by 7-Zip straight into the output file ZipWiz opens at the checked path, instead of through a pipe. 7-Zip still opens no path itself. The remaining 7 ms is the listing ZipWiz reads and approves before writing anything.
+- **Folders are created while members stream in.** On this file system one `mkdir` takes about 0.47 ms, as long as writing dozens of small files.
+- **7-Zip starts once, in parallel.** Checking which formats 7-Zip supports, listing the archive and, for a full restore, starting the decode used to run one after another, and each start costs 30–40 ms on Windows. They now start together with the tool the check will most likely choose. The early decode writes only into a pipe that ZipWiz reads after approving the listing, so nothing reaches the disk before that, and a rejected listing stops it.
+- **Name checks are cheaper.** Plain-ASCII names skip Unicode normalization, which gives the same key (a test proves it), and listing records no longer build a hash map each.
+
+**Windows.** Small-file restores did not change: ZipWiz 2.5–2.9 s, 7-Zip 2.6–2.7 s and WinRAR 1.25 s. A test program that only writes the same 4,050 files from memory also needs 2.2–2.4 s, with 1, 8 or 16 threads, from either install folder, and with the work split across processes. WinRAR's `Rar.exe` is signed by its publisher; 7-Zip and ZipWiz are unsigned. [CopyWiz's tests](https://github.com/BatchRouter/CopyWiz/blob/main/FINDINGS.md) trace this gap to how Defender treats the writing program, not to how files are written. Giving 7-Zip the output file directly was slower on Windows (0.45 s against 0.37 s through the pipe), so Windows keeps the pipe. With 7-Zip started in parallel, the 384 MiB file restores in **0.306 s against 7-Zip's 0.316 s** (0.3.1: 0.356 s; medians of 5 interleaved runs).
+
 ## ZipWiz 0.2.0
 
 **Setup.** Windows 11, Ryzen 5 3600, NVMe SSD, Defender on.

@@ -126,8 +126,26 @@ pub(crate) fn canonical_target(path: &Path) -> Result<PathBuf> {
 }
 
 fn portable_key(name: &str) -> String {
-    // Use canonical normalization plus a conservative case-insensitive key.
+    // ASCII is already normalized, and each ASCII character upper-cases to one ASCII character,
+    // so this gives the same key as the Unicode path at a fraction of the cost.
+    if name.is_ascii() {
+        return name.to_ascii_uppercase();
+    }
+    unicode_key(name)
+}
+
+/// Canonical normalization plus a conservative case-insensitive key.
+fn unicode_key(name: &str) -> String {
     name.nfc().flat_map(char::to_uppercase).nfc().collect()
+}
+
+#[cfg(test)]
+#[test]
+fn ascii_keys_match_the_unicode_key() {
+    let every: String = (0u8..128).map(char::from).collect();
+    for name in [every.as_str(), "src/Lib/main.rs", "ÅNGSTRÖM", "a/b"] {
+        assert_eq!(portable_key(name), unicode_key(name), "{name:?}");
+    }
 }
 
 pub(crate) fn is_within(path: &Path, root: &Path) -> bool {

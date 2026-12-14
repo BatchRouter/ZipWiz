@@ -408,6 +408,54 @@ fn vendor_members_split_from_one_stream() -> Result<()> {
     Ok(())
 }
 
+/// Outside Windows, a single large member is restored by giving 7-Zip its output file as stdout.
+/// The file must match byte for byte, and empty folders must still be created, for full and
+/// selected restores.
+#[test]
+fn single_large_vendor_member_goes_straight_to_its_file() -> Result<()> {
+    let Some(executable) = env::var_os("ZIPWIZ_7Z").map(PathBuf::from) else {
+        return Ok(());
+    };
+    let scratch = tempfile::tempdir()?;
+    let tree = scratch.path().join("tree");
+    let big: Vec<u8> = (0..6_000_000u32)
+        .map(|i| (i.wrapping_mul(2_654_435_761) >> 24) as u8)
+        .collect();
+    fs::create_dir_all(tree.join("data"))?;
+    fs::create_dir_all(tree.join("empty"))?;
+    fs::write(tree.join("data/big.bin"), &big)?;
+    let archive = scratch.path().join("tree.wim");
+    let result = Command::new(&executable)
+        .args(["a", "-twim", "-r", "--"])
+        .arg(&archive)
+        .arg("*")
+        .current_dir(&tree)
+        .output()?;
+    ensure!(result.status.success(), "7-Zip could not create WIM");
+    if !capabilities().iter().any(|c| c.format == "wim" && c.read) {
+        return Ok(());
+    }
+
+    let all = tempfile::tempdir()?;
+    extract(&archive, all.path(), &[], &Options::default())?;
+    assert_eq!(fs::read(all.path().join("data/big.bin"))?, big);
+    assert!(all.path().join("empty").is_dir(), "empty folder restored");
+
+    let one = tempfile::tempdir()?;
+    extract(
+        &archive,
+        one.path(),
+        &["data/big.bin".to_owned()],
+        &Options::default(),
+    )?;
+    assert_eq!(fs::read(one.path().join("data/big.bin"))?, big);
+    assert!(
+        !one.path().join("empty").exists(),
+        "empty folder was not selected"
+    );
+    Ok(())
+}
+
 #[test]
 fn builtin_metadata_and_edit_admission() -> Result<()> {
     use std::time::{Duration, SystemTime};

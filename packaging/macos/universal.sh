@@ -54,6 +54,11 @@ if arch -x86_64 /usr/bin/true 2>/dev/null; then
 fi
 ln -s /Applications "$stage/payload/Applications"
 ln -s 'ZipWiz.app/Contents/Resources/Finder Quick Actions' "$stage/payload/Finder Quick Actions"
-hdiutil create -ov -volname ZipWiz -srcfolder "$stage/payload" -fs HFS+ -format UDZO \
-    "$output/zipwiz-macos-universal.dmg"
+# Hosted macOS runners sometimes refuse hdiutil with "Resource busy"; retry before failing.
+for attempt in 1 2 3 4 5; do
+    hdiutil create -ov -volname ZipWiz -srcfolder "$stage/payload" -fs HFS+ -format UDZO \
+        "$output/zipwiz-macos-universal.dmg" && break
+    [ "$attempt" -lt 5 ] || exit 1
+    sleep $((attempt * 3))
+done
 hdiutil verify "$output/zipwiz-macos-universal.dmg"

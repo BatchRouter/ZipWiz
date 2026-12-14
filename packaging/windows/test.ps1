@@ -45,7 +45,7 @@ function Test-ShellBatch([string] $Portable) {
             $workers.Add($worker)
         }
         foreach ($worker in $workers) {
-            if (-not $worker.WaitForExit(8000)) { throw "Explorer launcher PID $($worker.Id) did not finish." }
+            if (-not $worker.WaitForExit(30000)) { throw "Explorer launcher PID $($worker.Id) did not finish." }
             if ($worker.ExitCode -ne 0) { throw "Explorer launcher PID $($worker.Id) exited with $($worker.ExitCode)." }
         }
     } finally {

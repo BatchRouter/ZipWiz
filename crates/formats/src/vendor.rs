@@ -1,7 +1,6 @@
 use crate::common::{self, Action, Catalog};
 use anyhow::{Context, Result, bail, ensure};
 use std::{
-    collections::HashMap,
     env,
     fs::{self, File},
     io::{self, Read, Write},
@@ -373,8 +372,29 @@ pub(crate) fn capabilities() -> Vec<Capability> {
     formats
 }
 
-fn property_set(record: &str) -> Result<HashMap<&str, &str>> {
-    let mut result = HashMap::new();
+/// The fields of one listing record. A record has a few dozen fields at most, so a list is
+/// faster to build and search than a hash map.
+struct Fields<'a>(Vec<(&'a str, &'a str)>);
+
+impl<'a> Fields<'a> {
+    fn get(&self, key: &str) -> Option<&&'a str> {
+        self.0
+            .iter()
+            .find(|(name, _)| *name == key)
+            .map(|(_, value)| value)
+    }
+
+    fn contains_key(&self, key: &str) -> bool {
+        self.get(key).is_some()
+    }
+
+    fn insert(&mut self, key: &'a str, value: &'a str) {
+        self.0.push((key, value));
+    }
+}
+
+fn property_set(record: &str) -> Result<Fields<'_>> {
+    let mut result = Fields(Vec::with_capacity(32));
     for line in record.lines() {
         let (key, value) = line
             .split_once(" = ")
@@ -550,20 +570,34 @@ pub(crate) fn visit(
         test_with_progress(&reader.path, &kind, archive_arg)?;
     }
     if matches!(action, Action::Extract { .. }) {
-        for item in &entries {
-            if item.entry.is_dir {
-                action.directory(&item.entry)?;
-            }
-        }
+        let folders: Vec<&Listed> = entries.iter().filter(|item| item.entry.is_dir).collect();
         let wanted: Vec<&Listed> = entries
             .iter()
             .filter(|item| !item.entry.is_dir && action.wants(&item.entry.name))
             .collect();
-        if !wanted.is_empty() {
-            stream_members(&reader.path, &kind, archive_arg, &entries, &wanted, action)?;
+        if wanted.is_empty() {
+            create_folders(&folders, action)?;
+        } else {
+            let tool = &reader.path;
+            stream_members(
+                tool,
+                &kind,
+                archive_arg,
+                &entries,
+                &wanted,
+                &folders,
+                action,
+            )?;
         }
     }
     Ok(entries.into_iter().map(|item| item.entry).collect())
+}
+
+fn create_folders(folders: &[&Listed], action: Action<'_>) -> Result<()> {
+    for item in folders {
+        action.directory(&item.entry)?;
+    }
+    Ok(())
 }
 
 /// Members named on the command line one by one; beyond this, stream every file and skip the rest.
@@ -581,6 +615,7 @@ fn stream_members(
     archive_arg: &str,
     entries: &[Listed],
     wanted: &[&Listed],
+    folders: &[&Listed],
     action: Action<'_>,
 ) -> Result<()> {
     let files = entries.iter().filter(|item| !item.entry.is_dir).count();
@@ -598,9 +633,30 @@ fn stream_members(
         args.extend(wanted.iter().map(|item| format!("-i!{}", item.argument)));
     }
     args.extend(["--".to_owned(), archive_arg.to_owned()]);
+    // One large member: 7-Zip's stdout is the output file created here at the checked path, so
+    // the bytes skip the pipe and the copy through this process. 7-Zip still opens no path.
+    // Measured on one 384 MiB RAR member: Linux 0.41 s -> 0.23 s. On Windows with Defender the
+    // pipe stays faster (0.37 s against 0.45 s), so Windows keeps it.
+    if cfg!(not(windows))
+        && let [only] = streamed.as_slice()
+        && only.entry.size > PARALLEL_MEMBER_BYTES
+        && let Some(file) = action.output(&only.entry)?
+    {
+        create_folders(folders, action)?;
+        return stream_to_file(exe, &args, only, file);
+    }
     let mut child = command(exe).args(&args).stdout(Stdio::piped()).spawn()?;
     let mut stdout = child.stdout.take().context("missing member stream")?;
-    let result = write_members(&mut stdout, &streamed, action);
+    // Folders are made while the members stream in: on some file systems a folder costs as much
+    // as hundreds of small files. A writer makes any parent folder it needs itself.
+    let (folders_made, result) = std::thread::scope(|scope| {
+        let folders_made = scope.spawn(move || create_folders(folders, action));
+        let result = write_members(&mut stdout, &streamed, action);
+        (folders_made.join(), result)
+    });
+    let result = result.and_then(|()| {
+        folders_made.unwrap_or_else(|_| bail!("folder creation stopped unexpectedly"))
+    });
     if let Err(error) = result {
         stop(&mut child);
         return Err(error);
@@ -608,6 +664,50 @@ fn stream_members(
     ensure!(
         child.wait()?.success(),
         "7-Zip could not extract the archive members"
+    );
+    Ok(())
+}
+
+/// Let 7-Zip write one member straight into the file created for it. The file's growing size is
+/// the progress, and a cancel stops 7-Zip within a few milliseconds.
+fn stream_to_file(exe: &Path, args: &[String], item: &Listed, file: File) -> Result<()> {
+    let written = file.try_clone()?;
+    let mut child = command(exe).args(args).stdout(Stdio::from(file)).spawn()?;
+    use std::time::{Duration, Instant};
+    // Notice 7-Zip finishing within a millisecond, since that wait adds to the restore. Read the
+    // file's size for progress less often: on Windows, frequent size queries slow 7-Zip's writes.
+    const SIZE_EVERY: Duration = Duration::from_millis(50);
+    let mut reported = 0;
+    let mut sized = Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait()? {
+            break status;
+        }
+        let progress = if sized.elapsed() >= SIZE_EVERY {
+            sized = Instant::now();
+            let size = written.metadata()?.len();
+            let step = size.saturating_sub(reported);
+            reported = reported.max(size);
+            progress::advance(step)
+        } else {
+            progress::checkpoint()
+        };
+        if let Err(error) = progress {
+            stop(&mut child);
+            return Err(error.into());
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    };
+    let size = written.metadata()?.len();
+    progress::advance(size.saturating_sub(reported))?;
+    ensure!(
+        status.success(),
+        "7-Zip could not extract the archive members"
+    );
+    ensure!(
+        size == item.entry.size,
+        "member length differs from the archive listing: {:?}",
+        item.entry.name
     );
     Ok(())
 }

@@ -37,6 +37,8 @@ foreach ($program in $programs) {
     $process = Start-Process -FilePath $program.Path -ArgumentList '--test-threads=1' `
         -WorkingDirectory $program.Package -NoNewWindow -PassThru `
         -RedirectStandardOutput $output -RedirectStandardError $errors
+    # Keep the process handle open, or ExitCode reads empty once the process has exited.
+    $null = $process.Handle
     $clock = [Diagnostics.Stopwatch]::StartNew()
     if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
         & taskkill.exe /T /F /PID $process.Id | Out-Null

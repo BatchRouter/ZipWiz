@@ -635,7 +635,10 @@ fn stream_members(
     args.extend(["--".to_owned(), archive_arg.to_owned()]);
     // One large member: 7-Zip's stdout is the output file created here at the checked path, so
     // the bytes skip the pipe and the copy through this process. 7-Zip still opens no path.
-    if let [only] = streamed.as_slice()
+    // Measured on one 384 MiB RAR member: Linux 0.41 s -> 0.23 s. On Windows with Defender the
+    // pipe stays faster (0.37 s against 0.45 s), so Windows keeps it.
+    if cfg!(not(windows))
+        && let [only] = streamed.as_slice()
         && only.entry.size > PARALLEL_MEMBER_BYTES
         && let Some(file) = action.output(&only.entry)?
     {
@@ -670,27 +673,39 @@ fn stream_members(
 fn stream_to_file(exe: &Path, args: &[String], item: &Listed, file: File) -> Result<()> {
     let written = file.try_clone()?;
     let mut child = command(exe).args(args).stdout(Stdio::from(file)).spawn()?;
+    use std::time::{Duration, Instant};
+    // Notice 7-Zip finishing within a millisecond, since that wait adds to the restore. Read the
+    // file's size for progress less often: on Windows, frequent size queries slow 7-Zip's writes.
+    const SIZE_EVERY: Duration = Duration::from_millis(50);
     let mut reported = 0;
+    let mut sized = Instant::now();
     let status = loop {
-        let status = child.try_wait()?;
-        let size = written.metadata()?.len();
-        if let Err(error) = progress::advance(size.saturating_sub(reported)) {
+        if let Some(status) = child.try_wait()? {
+            break status;
+        }
+        let progress = if sized.elapsed() >= SIZE_EVERY {
+            sized = Instant::now();
+            let size = written.metadata()?.len();
+            let step = size.saturating_sub(reported);
+            reported = reported.max(size);
+            progress::advance(step)
+        } else {
+            progress::checkpoint()
+        };
+        if let Err(error) = progress {
             stop(&mut child);
             return Err(error.into());
         }
-        reported = reported.max(size);
-        if let Some(status) = status {
-            break status;
-        }
-        // A short wait: the time between 7-Zip finishing and this loop noticing adds to the restore.
-        std::thread::sleep(std::time::Duration::from_millis(1));
+        std::thread::sleep(Duration::from_millis(1));
     };
+    let size = written.metadata()?.len();
+    progress::advance(size.saturating_sub(reported))?;
     ensure!(
         status.success(),
         "7-Zip could not extract the archive members"
     );
     ensure!(
-        written.metadata()?.len() == item.entry.size,
+        size == item.entry.size,
         "member length differs from the archive listing: {:?}",
         item.entry.name
     );

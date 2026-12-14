@@ -408,8 +408,9 @@ fn vendor_members_split_from_one_stream() -> Result<()> {
     Ok(())
 }
 
-/// A single large member is restored by giving 7-Zip its output file as stdout. The file must
-/// match byte for byte, and empty folders must still be created, for full and selected restores.
+/// Outside Windows, a single large member is restored by giving 7-Zip its output file as stdout.
+/// The file must match byte for byte, and empty folders must still be created, for full and
+/// selected restores.
 #[test]
 fn single_large_vendor_member_goes_straight_to_its_file() -> Result<()> {
     let Some(executable) = env::var_os("ZIPWIZ_7Z").map(PathBuf::from) else {

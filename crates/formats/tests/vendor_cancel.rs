@@ -1,5 +1,5 @@
-//! A cancel must stop a vendor restore that streams one large member straight into its file.
-//! This is its own test binary because the progress session is process-wide.
+//! A cancel must stop a vendor restore of one large member, which goes straight into its file
+//! outside Windows. This is its own test binary because the progress session is process-wide.
 
 use anyhow::{Result, ensure};
 use std::{env, fs, path::PathBuf, process::Command};

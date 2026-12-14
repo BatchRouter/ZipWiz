@@ -5,7 +5,7 @@ use std::{
     fs::{self, File},
     io::{self, Read, Write},
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
+    process::{Child, ChildStdout, Command, Stdio},
 };
 use zipwiz_model::{Capability, Entry, Options, Source, progress};
 
@@ -578,6 +578,9 @@ pub(crate) fn visit(
     {
         let args = extract_args(&kind, archive_arg, &[]);
         early.0 = command(exe).args(args).stdout(Stdio::piped()).spawn().ok();
+        if let Some(stdout) = early.0.as_ref().and_then(|child| child.stdout.as_ref()) {
+            widen_pipe(stdout);
+        }
     }
     let reader = seven_tool()
         .filter(|tool| tool.supports(format))
@@ -692,11 +695,12 @@ fn stream_members(
         entries.iter().filter(|item| !item.entry.is_dir).collect()
     };
     let args = extract_args(kind, archive_arg, if filtered { wanted } else { &[] });
-    // One large member: 7-Zip's stdout is the output file created here at the checked path, so
-    // the bytes skip the pipe and the copy through this process. 7-Zip still opens no path.
-    // Measured on one 384 MiB RAR member: Linux 0.41 s -> 0.23 s. On Windows with Defender the
-    // pipe stays faster (0.37 s against 0.45 s), so Windows keeps it.
-    if cfg!(not(windows))
+    // One large member on macOS: 7-Zip's stdout is the output file created here at the checked
+    // path, so the bytes skip the pipe and the copy through this process. 7-Zip still opens no
+    // path. Windows keeps the pipe, which measured faster with Defender (0.37 s against 0.45 s
+    // for one 384 MiB member). Linux keeps the pipe too: widened and spliced, it overlaps the
+    // listing and beat writing the file directly.
+    if cfg!(not(any(windows, target_os = "linux")))
         && let [only] = streamed.as_slice()
         && only.entry.size > PARALLEL_MEMBER_BYTES
         && let Some(file) = action.output(&only.entry)?
@@ -716,6 +720,7 @@ fn stream_members(
         }
     };
     let mut stdout = child.stdout.take().context("missing member stream")?;
+    widen_pipe(&stdout);
     // Folders are made while the members stream in: on some file systems a folder costs as much
     // as hundreds of small files. A writer makes any parent folder it needs itself.
     let (folders_made, result) = std::thread::scope(|scope| {
@@ -791,10 +796,50 @@ const PARALLEL_MEMBER_BYTES: u64 = 4 << 20;
 const WRITERS: usize = 8;
 const QUEUED_MEMBERS: usize = 64;
 
+/// Let 7-Zip run further ahead of the reader. Linux's default 64 KiB pipe nearly doubled the
+/// time to stream one 384 MiB member (0.42 s against 0.24 s with 1 MiB). A larger size is a
+/// request: the system may refuse it, and the default still works.
+fn widen_pipe(stdout: &ChildStdout) {
+    #[cfg(target_os = "linux")]
+    let _ = rustix::pipe::fcntl_setpipe_size(stdout, 1 << 20);
+    #[cfg(not(target_os = "linux"))]
+    let _ = stdout;
+}
+
+/// Write a member too large to hold in memory straight from the stream. On Linux the kernel
+/// moves the bytes from 7-Zip's pipe into the file without copying them through this process.
+fn write_large(stdout: &mut ChildStdout, item: &Listed, action: Action<'_>) -> Result<()> {
+    #[cfg(target_os = "linux")]
+    if let Some(file) = action.output(&item.entry)? {
+        return splice_member(stdout, &file, item.entry.size)
+            .with_context(|| format!("reading archive member {:?}", item.entry.name));
+    }
+    action.content(&item.entry, stdout.take(item.entry.size))
+}
+
+#[cfg(target_os = "linux")]
+fn splice_member(stdout: &ChildStdout, file: &File, size: u64) -> Result<()> {
+    use rustix::pipe::{SpliceFlags, splice};
+    const STEP: u64 = 1 << 20;
+    let mut left = size;
+    while left > 0 {
+        let step = left.min(STEP) as usize;
+        let moved = match splice(stdout, None, file, None, step, SpliceFlags::MOVE) {
+            Ok(moved) => moved as u64,
+            Err(rustix::io::Errno::INTR) => continue,
+            Err(error) => return Err(io::Error::from(error).into()),
+        };
+        ensure!(moved > 0, "member is shorter than its declared length");
+        left -= moved;
+        progress::advance(moved)?;
+    }
+    Ok(())
+}
+
 /// Split 7-Zip's member stream into files. One thread reads the stream in order; creating and
 /// writing small files runs on several threads, which is where many-file archives spend their
 /// time. The first error stops the reader and is returned.
-fn write_members(stdout: &mut impl Read, streamed: &[&Listed], action: Action<'_>) -> Result<()> {
+fn write_members(stdout: &mut ChildStdout, streamed: &[&Listed], action: Action<'_>) -> Result<()> {
     use std::sync::{Mutex, mpsc};
     let failure: Mutex<Option<anyhow::Error>> = Mutex::new(None);
     let failed = || failure.lock().map(|slot| slot.is_some()).unwrap_or(true);
@@ -828,12 +873,11 @@ fn write_members(stdout: &mut impl Read, streamed: &[&Listed], action: Action<'_
                     return Ok(());
                 }
                 let size = item.entry.size;
-                let mut member = (&mut *stdout).take(size);
                 if !action.wants(&item.entry.name) {
-                    common::copy_exact(member, io::sink(), size)?;
+                    common::copy_exact((&mut *stdout).take(size), io::sink(), size)?;
                 } else if size <= PARALLEL_MEMBER_BYTES {
                     let mut data = Vec::with_capacity(size as usize);
-                    member.read_to_end(&mut data)?;
+                    (&mut *stdout).take(size).read_to_end(&mut data)?;
                     ensure!(
                         data.len() as u64 == size,
                         "member is shorter than its declared length: {:?}",
@@ -843,7 +887,7 @@ fn write_members(stdout: &mut impl Read, streamed: &[&Listed], action: Action<'_
                         return Ok(());
                     }
                 } else {
-                    action.content(&item.entry, member)?;
+                    write_large(stdout, item, action)?;
                 }
             }
             ensure!(

@@ -5495,6 +5495,7 @@ dependencies = [
  "flate2",
  "getrandom",
  "lzma-rust2 0.26.1",
+ "rustix 1.1.6",
  "sevenz-rust2",
  "tar",
  "tempfile",

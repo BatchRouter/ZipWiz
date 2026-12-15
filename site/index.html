@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0e1a20">
-  <link rel="icon" href="assets/zipwiz.png" type="image/png">
+  <link rel="icon" type="image/svg+xml" href="assets/zipwiz.svg">
   <link rel="stylesheet" href="assets/site.css">
   <script src="assets/site.js" defer></script>
   <!-- wiz:assets -->
@@ -58,6 +58,7 @@
   }
   </script>
   <!-- /wiz:seo -->
+  <link rel="stylesheet" href="assets/evidence.css">
 </head>
 <body>
   <!-- wiz:header -->
@@ -65,7 +66,7 @@
     <a class="wiz-skip" href="#main">Skip to content</a>
     <nav class="wiz-frame wiz-nav" aria-label="Main navigation">
       <a class="wiz-brand" href="./">
-        <img src="./assets/zipwiz.png" width="32" height="32" alt="">
+        <img src="./assets/zipwiz.svg" width="32" height="32" alt="">
         <span>ZipWiz</span>
       </a>
       <div class="wiz-nav-links">
@@ -365,6 +366,23 @@ zwz extract sample.zwz restored</code></pre>
       </div>
       <a class="button secondary" href="research/">Open research and results</a>
     </section>
+      <div class="shell">
+        <figure class="wiz-evidence" data-wiz-product="zipwiz" aria-labelledby="zipwiz-size-chart">
+          <figcaption>
+            <h3 id="zipwiz-size-chart">Archive size savings by fixture</h3>
+            <p>ZipWiz 0.2.0 Maximum versus the smallest measured 7-Zip or WinRAR archive for each fixture. Windows 11 medians from three shuffled rounds.</p>
+          </figcaption>
+          <div class="wiz-evidence-panel">
+            <dl class="wiz-evidence-rows">
+              <div class="wiz-evidence-row" data-emphasis><dt>curl source <small>7-Zip PPMd · sorted by type</small></dt><dd>1.7% smaller</dd><dd class="wiz-evidence-bar" style="--bar:10.85%" aria-hidden="true"></dd></div>
+              <div class="wiz-evidence-row" data-emphasis><dt>Nushell source <small>7-Zip PPMd</small></dt><dd>1.7% smaller</dd><dd class="wiz-evidence-bar" style="--bar:10.68%" aria-hidden="true"></dd></div>
+              <div class="wiz-evidence-row" data-emphasis><dt>ripgrep source <small>7-Zip PPMd</small></dt><dd>3.8% smaller</dd><dd class="wiz-evidence-bar" style="--bar:23.76%" aria-hidden="true"></dd></div>
+              <div class="wiz-evidence-row" data-emphasis><dt>Hamburg weather <small>WinRAR 5 · maximum solid compression</small></dt><dd>15.2% smaller</dd><dd class="wiz-evidence-bar" style="--bar:94.77%" aria-hidden="true"></dd></div>
+            </dl>
+          </div>
+          <p class="wiz-evidence-note">Every restored path and file was checked against the source. These bars compare archive sizes. The linked tables report create and restore times separately. <a href="https://github.com/BatchRouter/ZipWiz/blob/v0.3.3/docs/performance.md#zipwiz-020">Archive bytes, timings and test method</a></p>
+        </figure>
+      </div>
   </main>
 
   <!-- wiz:footer -->
@@ -391,6 +409,10 @@ zwz extract sample.zwz restored</code></pre>
             <li><a href="https://batchrouter.github.io/WatchWiz/">WatchWiz</a></li>
             <li><a href="https://batchrouter.github.io/BenchWiz/">BenchWiz</a></li>
             <li><a href="https://batchrouter.github.io/DocWiz/">DocWiz</a></li>
+            <li><a href="https://batchrouter.github.io/ShellWiz/">ShellWiz</a></li>
+            <li><a href="https://batchrouter.github.io/FileWiz/">FileWiz</a></li>
+            <li><a href="https://batchrouter.github.io/KeyWiz/">KeyWiz</a></li>
+            <li><a href="https://batchrouter.github.io/DesignWiz/">DesignWiz</a></li>
           </ul>
         </nav>
         <nav class="wiz-project-links" aria-label="Project links">

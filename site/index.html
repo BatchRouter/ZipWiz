@@ -26,12 +26,12 @@
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="ZipWiz desktop archive manager showing the file list inside the sample Workshop.zwz archive.">
+  <meta property="og:image:alt" content="ZipWiz desktop archive manager showing the file list inside the sample Workshop-demo.zwz archive.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="ZipWiz | Open, Create and Check Archives">
   <meta name="twitter:description" content="Browse archive contents, choose a compression preset and verify archives with the ZipWiz desktop app or CLI for Windows, macOS and Linux.">
   <meta name="twitter:image" content="https://batchrouter.github.io/ZipWiz/assets/social-card.png">
-  <meta name="twitter:image:alt" content="ZipWiz desktop archive manager showing the file list inside the sample Workshop.zwz archive.">
+  <meta name="twitter:image:alt" content="ZipWiz desktop archive manager showing the file list inside the sample Workshop-demo.zwz archive.">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -96,11 +96,11 @@
 
       <figure class="screenshot archive-shot">
         <picture>
-          <source media="(max-width: 38rem)" srcset="assets/zipwiz-desktop-compact.png" width="490" height="430">
+          <source media="(max-width: 38rem)" srcset="assets/zipwiz-desktop-compact.png" width="490" height="520">
           <img src="assets/zipwiz-desktop.png" width="1110" height="710" fetchpriority="high"
-               alt="ZipWiz on Windows with icon tools above the Workshop.zwz file table and Measurements.csv selected.">
+               alt="ZipWiz on Windows with icon tools above the Workshop-demo.zwz file table and Plan.txt selected.">
         </picture>
-        <figcaption>Workshop.zwz in ZipWiz for Windows <a href="assets/zipwiz-desktop.png" aria-label="View full size archive browser screenshot">View full size</a></figcaption>
+        <figcaption>Workshop-demo.zwz in ZipWiz for Windows <a href="assets/zipwiz-desktop.png" aria-label="View full size archive browser screenshot">View full size</a></figcaption>
       </figure>
     </section>
 
@@ -144,7 +144,7 @@
         </div>
         <figure class="screenshot effort-shot">
           <picture>
-            <source media="(max-width: 38rem)" srcset="assets/zipwiz-create-compact.png" width="490" height="430">
+            <source media="(max-width: 38rem)" srcset="assets/zipwiz-create-compact.png" width="490" height="520">
             <img src="assets/zipwiz-create.png" width="1110" height="710" loading="lazy" decoding="async"
                  alt="ZipWiz Create archive dialog with Standard compression selected and a sampled payload size and codec time estimate.">
           </picture>
@@ -366,23 +366,23 @@ zwz extract sample.zwz restored</code></pre>
       </div>
       <a class="button secondary" href="research/">Open research and results</a>
     </section>
-      <div class="shell">
-        <figure class="wiz-evidence" data-wiz-product="zipwiz" aria-labelledby="zipwiz-size-chart">
-          <figcaption>
-            <h3 id="zipwiz-size-chart">Archive size savings by fixture</h3>
-            <p>ZipWiz 0.2.0 Maximum versus the smallest measured 7-Zip or WinRAR archive for each fixture. Windows 11 medians from three shuffled rounds.</p>
-          </figcaption>
-          <div class="wiz-evidence-panel">
-            <dl class="wiz-evidence-rows">
-              <div class="wiz-evidence-row" data-emphasis><dt>curl source <small>7-Zip PPMd · sorted by type</small></dt><dd>1.7% smaller</dd><dd class="wiz-evidence-bar" style="--bar:10.85%" aria-hidden="true"></dd></div>
-              <div class="wiz-evidence-row" data-emphasis><dt>Nushell source <small>7-Zip PPMd</small></dt><dd>1.7% smaller</dd><dd class="wiz-evidence-bar" style="--bar:10.68%" aria-hidden="true"></dd></div>
-              <div class="wiz-evidence-row" data-emphasis><dt>ripgrep source <small>7-Zip PPMd</small></dt><dd>3.8% smaller</dd><dd class="wiz-evidence-bar" style="--bar:23.76%" aria-hidden="true"></dd></div>
-              <div class="wiz-evidence-row" data-emphasis><dt>Hamburg weather <small>WinRAR 5 · maximum solid compression</small></dt><dd>15.2% smaller</dd><dd class="wiz-evidence-bar" style="--bar:94.77%" aria-hidden="true"></dd></div>
-            </dl>
-          </div>
-          <p class="wiz-evidence-note">Every restored path and file was checked against the source. These bars compare archive sizes. The linked tables report create and restore times separately. <a href="https://github.com/BatchRouter/ZipWiz/blob/v0.3.5/docs/performance.md#zipwiz-020">Archive bytes, timings and test method</a></p>
-        </figure>
-      </div>
+    <div class="shell benchmark-summary">
+      <figure class="wiz-evidence" data-wiz-product="zipwiz" aria-labelledby="zipwiz-size-chart">
+        <figcaption>
+          <h3 id="zipwiz-size-chart">Archive size savings by fixture</h3>
+          <p>ZipWiz 0.2.0 Maximum versus the smallest measured 7-Zip or WinRAR archive for each fixture. Windows 11 medians from three shuffled rounds.</p>
+        </figcaption>
+        <div class="wiz-evidence-panel">
+          <dl class="wiz-evidence-rows">
+            <div class="wiz-evidence-row" data-emphasis><dt>curl source <small>7-Zip PPMd · sorted by type</small></dt><dd>1.7% smaller</dd><dd class="wiz-evidence-bar" style="--bar:10.85%" aria-hidden="true"></dd></div>
+            <div class="wiz-evidence-row" data-emphasis><dt>Nushell source <small>7-Zip PPMd</small></dt><dd>1.7% smaller</dd><dd class="wiz-evidence-bar" style="--bar:10.68%" aria-hidden="true"></dd></div>
+            <div class="wiz-evidence-row" data-emphasis><dt>ripgrep source <small>7-Zip PPMd</small></dt><dd>3.8% smaller</dd><dd class="wiz-evidence-bar" style="--bar:23.76%" aria-hidden="true"></dd></div>
+            <div class="wiz-evidence-row" data-emphasis><dt>Hamburg weather <small>WinRAR 5 · maximum solid compression</small></dt><dd>15.2% smaller</dd><dd class="wiz-evidence-bar" style="--bar:94.77%" aria-hidden="true"></dd></div>
+          </dl>
+        </div>
+        <p class="wiz-evidence-note">Every restored path and file was checked against the source. These bars compare archive sizes. The linked tables report create and restore times separately. <a href="https://github.com/BatchRouter/ZipWiz/blob/v0.3.5/docs/performance.md#zipwiz-020">Archive bytes, timings and test method</a></p>
+      </figure>
+    </div>
   </main>
 
   <!-- wiz:footer -->

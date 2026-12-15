@@ -186,6 +186,7 @@ pub(crate) struct Desktop {
     browser: Option<Browser>,
     page: Page,
     dialog: Option<Dialog>,
+    settings: Option<crate::settings::Settings>,
     busy: Option<Busy>,
     estimate: Option<Receiver<Result<zipwiz_engine::Estimate>>>,
     notice: Option<Notice>,
@@ -201,6 +202,7 @@ impl Desktop {
             browser: None,
             page: Page::Contents,
             dialog: None,
+            settings: None,
             busy: None,
             estimate: None,
             notice: None,
@@ -459,7 +461,8 @@ impl Desktop {
 
     /// The shared Wiz header: the ZipWiz mark and name, archive actions, then menus.
     fn header(&mut self, ui: &mut Ui, ctx: &egui::Context) {
-        let available = self.dialog.is_none() && self.busy.is_none();
+        let compact = ui.available_width() < 850.0;
+        let available = self.dialog.is_none() && self.settings.is_none() && self.busy.is_none();
         let browser = self.browser.as_ref();
         let selection = browser.map_or(0, Browser::selection_count);
         let writable = browser.is_some_and(|browser| browser.loaded.edit_blocked.is_none());
@@ -509,7 +512,10 @@ impl Desktop {
                     ),
                 ] {
                     if ui
-                        .add_enabled(available && enabled, button)
+                        .add_enabled(
+                            available && enabled,
+                            if compact { button.icon_only() } else { button },
+                        )
                         .on_hover_text(hint)
                         .clicked()
                     {
@@ -519,8 +525,15 @@ impl Desktop {
             });
             bar.trailing(|ui| {
                 ui.add_enabled_ui(available, |ui| {
-                    // Right to left: View is rightmost.
-                    wiz_ui::button::menu(ui, Button::quiet(Icon::View, "View"), |ui| {
+                    if ui
+                        .add(Button::icon(Icon::Settings, "Settings"))
+                        .on_hover_text("Settings · Ctrl/⌘ + ,")
+                        .clicked()
+                    {
+                        self.settings = Some(crate::settings::Settings::default());
+                    }
+                    let view = Button::quiet(Icon::View, "View");
+                    wiz_ui::button::menu(ui, if compact { view.icon_only() } else { view }, |ui| {
                         ui.set_min_width(250.0);
                         if ui
                             .add(Button::quiet(Icon::Archive, "Make ZipWiz the default for archives"))
@@ -533,9 +546,10 @@ impl Desktop {
                             ui.close();
                         }
                     });
+                    let manage = Button::quiet(Icon::Settings, "Manage");
                     let (_, chosen) = wiz_ui::button::menu(
                         ui,
-                        Button::quiet(Icon::Settings, "Manage"),
+                        if compact { manage.icon_only() } else { manage },
                         |ui| {
                             ui.set_min_width(190.0);
                             ui.label(nav_label(wiz_ui::palette(ui.ctx()), "Selected members"));
@@ -570,7 +584,8 @@ impl Desktop {
                         action = Some(chosen);
                     }
                     ui.add_enabled_ui(!self.recent.is_empty(), |ui| {
-                        wiz_ui::button::menu(ui, Button::quiet(Icon::Recent, "Recent"), |ui| {
+                        let recent = Button::quiet(Icon::Recent, "Recent");
+                        wiz_ui::button::menu(ui, if compact { recent.icon_only() } else { recent }, |ui| {
                             ui.set_min_width(190.0);
                             for path in &self.recent {
                                 let name = path
@@ -592,10 +607,7 @@ impl Desktop {
             });
         });
         if make_default {
-            self.notice = Some(match crate::defaults::make_default() {
-                Ok(message) => Notice::Info(message),
-                Err(error) => Notice::Error(format!("{error:#}")),
-            });
+            self.make_default();
         }
         if let Some(path) = open_recent {
             self.open(path, ctx);
@@ -607,7 +619,7 @@ impl Desktop {
 
     /// Switch between the archive contents and the volume and recovery tools.
     fn tabs(&mut self, ui: &mut Ui, narrow: bool) {
-        let available = self.dialog.is_none() && self.busy.is_none();
+        let available = self.dialog.is_none() && self.settings.is_none() && self.busy.is_none();
         ui.add_enabled_ui(available, |ui| {
             ui.horizontal(|ui| {
                 let recovery = if narrow {
@@ -980,7 +992,7 @@ impl Desktop {
     }
 
     fn handle_drop(&mut self, ctx: &egui::Context) {
-        if self.busy.is_some() {
+        if self.busy.is_some() || self.settings.is_some() {
             return;
         }
         let paths: Vec<PathBuf> = ctx.input(|input| {
@@ -1043,7 +1055,11 @@ impl Desktop {
     }
 
     fn shortcuts(&mut self, ctx: &egui::Context) {
-        if self.busy.is_some() || self.dialog.is_some() {
+        if self.busy.is_some() || self.dialog.is_some() || self.settings.is_some() {
+            return;
+        }
+        if ctx.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, Key::Comma)) {
+            self.settings = Some(crate::settings::Settings::default());
             return;
         }
         let action = ctx.input_mut(|input| {
@@ -1067,6 +1083,13 @@ impl Desktop {
         {
             self.handle(Action::Delete, ctx);
         }
+    }
+
+    fn make_default(&mut self) {
+        self.notice = Some(match crate::defaults::make_default() {
+            Ok(message) => Notice::Info(message),
+            Err(error) => Notice::Error(format!("{error:#}")),
+        });
     }
 }
 
@@ -1111,6 +1134,15 @@ impl eframe::App for Desktop {
                 Page::Recovery => self.recovery(ui),
             });
         self.show_dialog(&ctx);
+        if let Some(settings) = &mut self.settings {
+            let (close, make_default) = settings.show(&ctx);
+            if close || make_default {
+                self.settings = None;
+            }
+            if make_default {
+                self.make_default();
+            }
+        }
         if self.dialog.is_none() {
             self.show_progress(&ctx);
         }

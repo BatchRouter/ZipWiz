@@ -18,11 +18,11 @@ from urllib.request import Request, urlopen
 
 from site_research_views import LAB_VIEWS, render_lab_view, snapshot_path
 
-TAG = "v0.3.3"
+TAG = "v0.3.4"
 RELEASE = "https://github.com/BatchRouter/ZipWiz"
 API = f"https://api.github.com/repos/BatchRouter/ZipWiz/releases/tags/{TAG}"
 HEADERS = {"User-Agent": "ZipWiz Pages verification", "Accept-Encoding": "identity"}
-SOURCE_REV = "1e02b0714e8d450ca97a6040712682d359471355"
+SOURCE_REV = "4aec531fa3bf68ed3100cd606852d47ee9681fb4"
 RAW_SOURCE = "https://raw.githubusercontent.com/BatchRouter/ZipWiz"
 SCOOP_MANIFEST = "https://raw.githubusercontent.com/BatchRouter/StartWiz/main/bucket/zipwiz.json"
 PAGES_INSTALLER = "https://batchrouter.github.io/ZipWiz/install.sh"

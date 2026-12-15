@@ -1,32 +1,36 @@
-# ZipWiz
+<h1><img src=".github/wiz-mark.svg" width="42" height="42" alt=""> ZipWiz</h1>
 
-ZipWiz is a free archive manager from [BatchRouter](https://batchrouter.com). Browse and extract selected files, or pack, test and restore archives with the desktop app and `zwz` command on Windows, macOS and Linux.
-
-[Install](#installation) · [Desktop guide](docs/desktop.md) · [Website](https://batchrouter.github.io/ZipWiz/) · [Wiz suite](https://batchrouter.github.io/StartWiz/)
-
-![ZipWiz Create archive dialog on Windows. The selected files use Standard compression, with an estimated 302.8 KiB payload and 44 ms codec time. The Quick and Maximum presets are also visible.](docs/media/readme.png)
-
-ZipWiz samples the selected files before packing them. The example predicts a 302.8 KiB payload at Standard. Choose **Quick** for less compression effort, **Standard** for a balance, or **Maximum** to spend more time on a potentially smaller archive.
+Pack, browse, test, or restore an archive from the desktop or with the `zwz` command.
 
 <a id="installation"></a>
 
 ## Install
 
-The desktop packages include the app, the `zwz` command and the bundled 7-Zip helper. Choose your platform below or get a native installer or standalone CLI archive from [Downloads](https://batchrouter.github.io/ZipWiz/#download). [Installation, checksums and removal](docs/install.md)
-
-**Windows with Scoop** installs the portable app and CLI. Use the native setup wizard for Explorer context-menu integration. The Windows executables and setup wizard are unsigned, so SmartScreen may show a prompt when you run a downloaded file. Each release lists SHA-256 checksums so you can verify it first.
+**Windows x64 or ARM64 · PowerShell with [Scoop](https://scoop.sh/)**
 
 ```powershell
 scoop install https://raw.githubusercontent.com/BatchRouter/StartWiz/main/bucket/zipwiz.json
 ```
 
-**Linux and macOS with a POSIX-compatible shell and curl** install the desktop app and CLI for your account. The installer checks the package checksum. [Checksum-first installer commands](https://batchrouter.github.io/ZipWiz/#install-commands)
+**Linux and macOS · Terminal with curl**
 
 ```sh
-installer=$(curl -q -fsSL --proto '=https' --proto-redir '=https' https://batchrouter.github.io/ZipWiz/install.sh) && [ -n "$installer" ] && sh -c "$installer" sh --version v0.1.0
+installer=$(curl -q -fsSL --proto '=https' --proto-redir '=https' https://batchrouter.github.io/ZipWiz/install.sh) && [ -n "$installer" ] && sh -c "$installer" sh --version v0.3.3
 ```
 
-Run `zwz --version` after installation. You can run `~/.local/bin/zwz --version` on Linux or macOS if `~/.local/bin` is outside your PATH. Stable Rust and native build tools can also install the CLI with `cargo install --locked --git https://github.com/BatchRouter/ZipWiz.git --tag v0.1.0 zipwiz-cli`.
+The desktop packages include the app, the `zwz` command and the bundled 7-Zip helper. Get a native installer or standalone CLI archive from [Downloads](https://batchrouter.github.io/ZipWiz/#download). [Installation, checksums and removal](docs/install.md)
+
+**Scoop** installs the portable app and CLI. Use the native setup wizard for Explorer context-menu integration. The Windows executables and setup wizard are unsigned, so SmartScreen may show a prompt when you run a downloaded file. Each release lists SHA-256 checksums so you can verify it first.
+
+**Shell installer** install the desktop app and CLI for your account. The installer checks the package checksum. [Checksum-first installer commands](https://batchrouter.github.io/ZipWiz/#installer-verification)
+
+Run `zwz --version` after installation. You can run `~/.local/bin/zwz --version` on Linux or macOS if `~/.local/bin` is outside your PATH. Stable Rust and native build tools can also install the CLI with `cargo install --locked --git https://github.com/BatchRouter/ZipWiz.git --tag v0.3.3 zipwiz-cli`.
+
+[Website](https://batchrouter.github.io/ZipWiz/) · [Downloads](https://github.com/BatchRouter/ZipWiz/releases) · [Docs](https://batchrouter.github.io/DocWiz/zipwiz/) · [Contribute](CONTRIBUTING.md)
+
+![ZipWiz desktop opening Workshop.zwz with its folder tree and archive entries](site/assets/zipwiz-desktop.png)
+
+Browse an archive’s folders before choosing which files to extract. When you create an archive, ZipWiz samples your selection to estimate size and compression time. Choose **Quick** for less compression effort, **Standard** for a balance, or **Maximum** to spend more time on a potentially smaller archive.
 
 <a id="create-your-first-archive"></a>
 

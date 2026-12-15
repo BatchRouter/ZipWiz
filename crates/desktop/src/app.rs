@@ -192,6 +192,8 @@ pub(crate) struct Desktop {
     title_bar: TitleBarPreference,
     #[cfg(windows)]
     window_frame: Option<wiz_ui::WindowFrame>,
+    #[cfg(windows)]
+    border: Option<wiz_ui::WindowBorder>,
     #[cfg(target_os = "macos")]
     integrated_title_bar: bool,
     busy: Option<Busy>,
@@ -223,6 +225,8 @@ impl Desktop {
             settings: None,
             #[cfg(windows)]
             window_frame,
+            #[cfg(windows)]
+            border: wiz_ui::WindowBorder::install(creation),
             #[cfg(target_os = "macos")]
             integrated_title_bar: !title_bar.use_system,
             title_bar,
@@ -1150,6 +1154,10 @@ impl Desktop {
 
 impl eframe::App for Desktop {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+        #[cfg(windows)]
+        if let Some(border) = &mut self.border {
+            border.update(ui.ctx());
+        }
         let ctx = ui.ctx().clone();
         self.update_task(&ctx);
         self.update_estimate();

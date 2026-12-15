@@ -7,7 +7,7 @@ ZipWiz ships as a desktop app and a separate `zwz` command. Get the package for 
 Install current stable Rust and Cargo plus your platform's native build tools. Use the C++ Build Tools with a Windows SDK on Windows, the Xcode command line tools on macOS, or your distribution's C toolchain on Linux. Build and install the command from the published release tag.
 
 ```sh
-cargo install --locked --git https://github.com/BatchRouter/ZipWiz.git --tag v0.3.3 zipwiz-cli
+cargo install --locked --git https://github.com/BatchRouter/ZipWiz.git --tag v0.3.5 zipwiz-cli
 zwz --version
 ```
 
@@ -61,7 +61,7 @@ Remove a DMG-installed copy by moving `ZipWiz.app` to Trash. If you copied its Q
 With curl installed, run the official installer for your account on Linux or macOS. It checks the downloaded package's SHA-256 before installing the desktop app and CLI.
 
 ```sh
-installer=$(curl -q -fsSL --proto '=https' --proto-redir '=https' https://batchrouter.github.io/ZipWiz/install.sh) && [ -n "$installer" ] && sh -c "$installer" sh --version v0.3.3
+installer=$(curl -q -fsSL --proto '=https' --proto-redir '=https' https://batchrouter.github.io/ZipWiz/install.sh) && [ -n "$installer" ] && sh -c "$installer" sh --version v0.3.5
 ```
 
 The [verification commands](https://batchrouter.github.io/ZipWiz/#installer-verification) also check the installer itself against the release's pinned SHA-256 before running it. Use sha256sum on Linux or shasum on macOS.
@@ -71,7 +71,7 @@ Download `install.sh` and `SHA256SUMS` from the release. Verify the downloaded s
 ```sh
 sh ./install.sh
 sh ./install.sh --cli
-sh ./install.sh --version v0.3.3
+sh ./install.sh --version v0.3.5
 ```
 
 The full install adds desktop integration and links `zwz` into `~/.local/bin`. On macOS, the full installer uses `~/Applications` and adds the Finder Quick Actions. The `--cli` option installs the standalone command. Add `~/.local/bin` to your shell’s `PATH` if needed. Run `sh ./install.sh --uninstall` to remove files managed by the shell installer.

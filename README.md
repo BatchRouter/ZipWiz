@@ -15,7 +15,7 @@ scoop install https://raw.githubusercontent.com/BatchRouter/StartWiz/main/bucket
 **Linux and macOS · Terminal with curl**
 
 ```sh
-installer=$(curl -q -fsSL --proto '=https' --proto-redir '=https' https://batchrouter.github.io/ZipWiz/install.sh) && [ -n "$installer" ] && sh -c "$installer" sh --version v0.3.3
+installer=$(curl -q -fsSL --proto '=https' --proto-redir '=https' https://batchrouter.github.io/ZipWiz/install.sh) && [ -n "$installer" ] && sh -c "$installer" sh --version v0.3.5
 ```
 
 The desktop packages include the app, the `zwz` command and the bundled 7-Zip helper. Get a native installer or standalone CLI archive from [Downloads](https://batchrouter.github.io/ZipWiz/#download). [Installation, checksums and removal](docs/install.md)
@@ -24,7 +24,7 @@ The desktop packages include the app, the `zwz` command and the bundled 7-Zip he
 
 **Shell installer** install the desktop app and CLI for your account. The installer checks the package checksum. [Checksum-first installer commands](https://batchrouter.github.io/ZipWiz/#installer-verification)
 
-Run `zwz --version` after installation. You can run `~/.local/bin/zwz --version` on Linux or macOS if `~/.local/bin` is outside your PATH. Stable Rust and native build tools can also install the CLI with `cargo install --locked --git https://github.com/BatchRouter/ZipWiz.git --tag v0.3.3 zipwiz-cli`.
+Run `zwz --version` after installation. You can run `~/.local/bin/zwz --version` on Linux or macOS if `~/.local/bin` is outside your PATH. Stable Rust and native build tools can also install the CLI with `cargo install --locked --git https://github.com/BatchRouter/ZipWiz.git --tag v0.3.5 zipwiz-cli`.
 
 [Website](https://batchrouter.github.io/ZipWiz/) · [Downloads](https://github.com/BatchRouter/ZipWiz/releases) · [Docs](https://batchrouter.github.io/DocWiz/zipwiz/) · [Contribute](CONTRIBUTING.md)
 

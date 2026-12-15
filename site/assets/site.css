@@ -208,7 +208,6 @@ th[scope="row"] { font-weight: 640; }
 .measurement-results .read-method summary { color: var(--highlight); font-weight: 670; }
 
 @media (min-width: 49.01rem) {
-  .archive-shot img { aspect-ratio: 2 / 1; object-fit: cover; object-position: center top; }
   .hero h1 { max-width: 15ch; }
 }
 @media (max-width: 49rem) {

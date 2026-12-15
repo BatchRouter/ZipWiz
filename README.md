@@ -6,6 +6,14 @@
 
 ## Install
 
+**[Download the universal installer for ZipWiz (.ewz)](https://github.com/BatchRouter/StartWiz/releases/latest/download/ZipWiz-Setup.ewz)**
+
+Windows x64 and ARM64 · macOS Intel and Apple Silicon · Linux x64 and ARM64.
+
+Open the file with [ExeWiz](https://github.com/BatchRouter/ExeWiz). StartWiz opens with ZipWiz selected and downloads it after you confirm. You can also use a native download below. [Installer SHA-256 checksums](https://github.com/BatchRouter/StartWiz/releases/latest/download/SHA256SUMS)
+
+---
+
 **Windows x64 or ARM64 · PowerShell with [Scoop](https://scoop.sh/)**
 
 ```powershell
@@ -15,7 +23,7 @@ scoop install https://raw.githubusercontent.com/BatchRouter/StartWiz/main/bucket
 **Linux and macOS · Terminal with curl**
 
 ```sh
-installer=$(curl -q -fsSL --proto '=https' --proto-redir '=https' https://batchrouter.github.io/ZipWiz/install.sh) && [ -n "$installer" ] && sh -c "$installer" sh --version v0.3.6
+installer=$(curl -q -fsSL --proto '=https' --proto-redir '=https' https://batchrouter.github.io/ZipWiz/install.sh) && [ -n "$installer" ] && sh -c "$installer" sh --version v0.3.7
 ```
 
 The desktop packages include the app, the `zwz` command and the bundled 7-Zip helper. Get a native installer or standalone CLI archive from [Downloads](https://batchrouter.github.io/ZipWiz/#download). [Installation, checksums and removal](docs/install.md)
@@ -24,7 +32,7 @@ The desktop packages include the app, the `zwz` command and the bundled 7-Zip he
 
 **Shell installer** install the desktop app and CLI for your account. The installer checks the package checksum. [Checksum-first installer commands](https://batchrouter.github.io/ZipWiz/#installer-verification)
 
-Run `zwz --version` after installation. You can run `~/.local/bin/zwz --version` on Linux or macOS if `~/.local/bin` is outside your PATH. Stable Rust and native build tools can also install the CLI with `cargo install --locked --git https://github.com/BatchRouter/ZipWiz.git --tag v0.3.6 zipwiz-cli`.
+Run `zwz --version` after installation. You can run `~/.local/bin/zwz --version` on Linux or macOS if `~/.local/bin` is outside your PATH. Stable Rust and native build tools can also install the CLI with `cargo install --locked --git https://github.com/BatchRouter/ZipWiz.git --tag v0.3.7 zipwiz-cli`.
 
 [Website](https://batchrouter.github.io/ZipWiz/) · [Downloads](https://github.com/BatchRouter/ZipWiz/releases) · [Docs](https://batchrouter.github.io/DocWiz/zipwiz/) · [Contribute](CONTRIBUTING.md)
 

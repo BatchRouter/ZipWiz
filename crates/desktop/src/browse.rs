@@ -734,11 +734,7 @@ fn draw_row(
         size,
         modified: date_cell,
     } = columns(rect);
-    let icon_color = if visuals.dark_mode {
-        Color32::from_rgb(164, 216, 209)
-    } else {
-        Color32::from_rgb(34, 104, 94)
-    };
+    let icon_color = wiz_ui::palette(ui.ctx()).muted;
     let folder_color = if visuals.dark_mode {
         Color32::from_rgb(227, 188, 115)
     } else {

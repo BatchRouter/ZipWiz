@@ -1,6 +1,6 @@
-<h1><img src=".github/wiz-mark.svg" width="42" height="42" alt=""> ZipWiz</h1>
-
-Pack, browse, test, or restore an archive from the desktop or with the `zwz` command.
+<p align="center"><img src=".github/wiz-mark.svg" width="96" height="96" alt=""></p>
+<h1 align="center">ZipWiz</h1>
+<p align="center">Pack, browse, test, or restore an archive from the desktop or with the <code>zwz</code> command.</p>
 
 <a id="installation"></a>
 

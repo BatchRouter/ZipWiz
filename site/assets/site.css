@@ -115,6 +115,7 @@ th[scope="row"] { font-weight: 640; }
 .verify-grid code { color: #bfebe4; margin-top: .28rem; }
 .research-call { grid-template-columns: minmax(0, 1fr) auto; gap: 1.35rem 3rem; }
 .research-call h2 { max-width: 20ch; }
+.benchmark-summary { padding-block-end: clamp(2.625rem, 6vw, 5rem); }
 .footer { border-top: 1px solid #26444b; background: #101e24; }
 .footer-inner { padding-block: .8rem; }
 .footer-links { color: var(--soft); }

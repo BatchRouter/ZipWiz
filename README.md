@@ -28,7 +28,7 @@ Run `zwz --version` after installation. You can run `~/.local/bin/zwz --version`
 
 [Website](https://batchrouter.github.io/ZipWiz/) · [Downloads](https://github.com/BatchRouter/ZipWiz/releases) · [Docs](https://batchrouter.github.io/DocWiz/zipwiz/) · [Contribute](CONTRIBUTING.md)
 
-![ZipWiz desktop opening Workshop.zwz with its folder tree and archive entries](site/assets/zipwiz-desktop.png)
+![ZipWiz desktop opening Workshop-demo.zwz with three folders and Plan.txt selected](site/assets/zipwiz-desktop.png)
 
 Browse an archive’s folders before choosing which files to extract. When you create an archive, ZipWiz samples your selection to estimate size and compression time. Choose **Quick** for less compression effort, **Standard** for a balance, or **Maximum** to spend more time on a potentially smaller archive.
 

@@ -1,3 +1,5 @@
+<p align="center"><img src="../../assets/zipwiz.svg" width="64" height="64" alt="ZipWiz"></p>
+
 # ZipWiz: where a new lossless archive can win
 
 BatchRouter research proposal · 12 December 2026

@@ -1169,12 +1169,12 @@ impl eframe::App for Desktop {
                     .inner_margin(Margin::symmetric(14, 6)),
             )
             .show_inside(ui, |ui| self.toolbar(ui, &ctx));
+        // The panel separator is the top rule. The window owns the outer edge.
         egui::Panel::bottom("zipwiz_status")
             .frame(
                 Frame::new()
                     .fill(palette.panel)
-                    .stroke(Stroke::new(1.0_f32, palette.line))
-                    .inner_margin(Margin::symmetric(12, 4)),
+                    .inner_margin(Margin::symmetric(13, 5)),
             )
             .show_inside(ui, |ui| self.footer(ui));
         egui::CentralPanel::default()

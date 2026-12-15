@@ -86,12 +86,24 @@ fn main() -> ExitCode {
         }
         _ => {}
     }
+    let title_bar = settings::TitleBarPreference::load();
     let viewport = egui::ViewportBuilder::default()
         .with_app_id(APP_ID)
         .with_title("ZipWiz")
+        .with_decorations(true)
         .with_active(std::env::var_os("EFRAME_SCREENSHOT_TO").is_none())
         .with_inner_size([1110.0, 710.0])
         .with_min_inner_size([490.0, 430.0]);
+    #[cfg(target_os = "macos")]
+    let viewport = if title_bar.use_system {
+        viewport
+    } else {
+        viewport
+            .with_fullsize_content_view(true)
+            .with_titlebar_shown(false)
+            .with_title_shown(false)
+            .with_titlebar_buttons_shown(true)
+    };
     let viewport = match eframe::icon_data::from_png_bytes(include_bytes!(
         "../../../site/assets/zipwiz.png"
     )) {
@@ -106,7 +118,7 @@ fn main() -> ExitCode {
     match eframe::run_native(
         "ZipWiz",
         options,
-        Box::new(move |creation| Ok(Box::new(app::Desktop::new(&creation.egui_ctx, launch)))),
+        Box::new(move |creation| Ok(Box::new(app::Desktop::new(creation, launch, title_bar)))),
     ) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {

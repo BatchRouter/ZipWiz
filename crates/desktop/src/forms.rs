@@ -1,4 +1,4 @@
-use crate::app::{AQUAMARINE, ERROR, LIGHT_TEAL, LINE, MUTED, OCHRE, SURFACE, icon_button};
+use crate::app::{ERROR, OCHRE, icon_button};
 use crate::browse::display_bytes;
 use crate::icons::Icon;
 use crate::jobs::{ArchiveStamp, Job, WorkingCopy, reveal_directory};
@@ -67,15 +67,7 @@ fn has_password(value: &str) -> Option<String> {
 fn choose_inputs(ui: &mut egui::Ui, inputs: &mut Vec<PathBuf>) -> bool {
     let mut changed = false;
     ui.horizontal_wrapped(|ui| {
-        if icon_button(
-            ui,
-            Icon::Add,
-            RichText::new("Add files…"),
-            LIGHT_TEAL,
-            true,
-            false,
-        )
-        .clicked()
+        if icon_button(ui, Icon::Add, RichText::new("Add files…"), true, false).clicked()
             && let Some(paths) = rfd::FileDialog::new()
                 .set_title("Choose files")
                 .pick_files()
@@ -87,15 +79,7 @@ fn choose_inputs(ui: &mut egui::Ui, inputs: &mut Vec<PathBuf>) -> bool {
                 }
             }
         }
-        if icon_button(
-            ui,
-            Icon::Folder,
-            RichText::new("Add folder…"),
-            OCHRE,
-            true,
-            false,
-        )
-        .clicked()
+        if icon_button(ui, Icon::Folder, RichText::new("Add folder…"), true, false).clicked()
             && let Some(path) = rfd::FileDialog::new()
                 .set_title("Choose folder")
                 .pick_folder()
@@ -135,7 +119,7 @@ fn choose_inputs(ui: &mut egui::Ui, inputs: &mut Vec<PathBuf>) -> bool {
 
 fn show_path(ui: &mut egui::Ui, path: Option<&Path>, placeholder: &str) {
     let label = path.map_or_else(|| placeholder.to_owned(), |path| path.display().to_string());
-    ui.label(RichText::new(label).color(MUTED));
+    ui.label(RichText::new(label).color(wiz_ui::palette(ui.ctx()).muted));
 }
 
 pub(crate) struct CreateForm {
@@ -283,6 +267,7 @@ impl CreateForm {
             ("Standard", "Balance archive size and creation time"),
             ("Maximum", "Spend more effort reducing archive size"),
         ];
+        let palette = wiz_ui::palette(ui.ctx());
         ui.label(RichText::new("Compression effort").strong());
         let before = self.effort;
         ui.scope(|ui| {
@@ -292,7 +277,7 @@ impl CreateForm {
                 egui::Slider::new(&mut self.effort, 0..=2)
                     .show_value(false)
                     .trailing_fill(true)
-                    .text(RichText::new(position).color(AQUAMARINE).strong()),
+                    .text(RichText::new(position).color(palette.accent).strong()),
             )
             .on_hover_text("Compression effort. Use the arrow keys or choose a preset below.");
         });
@@ -300,7 +285,7 @@ impl CreateForm {
             for (position, (name, description)) in (0u8..=2).zip(PRESETS) {
                 let selected = position == self.effort;
                 let label = if selected {
-                    RichText::new(name).color(AQUAMARINE).strong()
+                    RichText::new(name).color(palette.accent).strong()
                 } else {
                     RichText::new(name)
                 };
@@ -319,26 +304,27 @@ impl CreateForm {
     }
 
     fn estimate_summary(&self, ui: &mut egui::Ui) {
+        let palette = wiz_ui::palette(ui.ctx());
         let Some(estimate) = &self.estimate else {
             let (message, color) = if let Some(error) = &self.estimate_error {
                 (error.as_str(), ERROR)
             } else if self.format == "zwz" {
                 (
                     "Estimated size and codec time use a bounded sample of your files.",
-                    MUTED,
+                    palette.muted,
                 )
             } else {
                 (
                     "Sample estimates are available for the native .zwz format.",
-                    MUTED,
+                    palette.muted,
                 )
             };
             ui.label(RichText::new(message).small().color(color));
             return;
         };
         egui::Frame::new()
-            .fill(SURFACE)
-            .stroke(egui::Stroke::new(1.0_f32, LINE))
+            .fill(palette.surface)
+            .stroke(egui::Stroke::new(1.0_f32, palette.line))
             .corner_radius(6)
             .inner_margin(egui::Margin::symmetric(8, 5))
             .show(ui, |ui| {
@@ -354,7 +340,7 @@ impl CreateForm {
                                 "≈ {} payload",
                                 display_bytes(estimate.estimated_bytes)
                             ))
-                            .color(AQUAMARINE)
+                            .color(palette.accent)
                             .strong(),
                         );
                         ui.label(format!(
@@ -371,14 +357,16 @@ impl CreateForm {
                         display_bytes(estimate.input_bytes)
                     ))
                     .small()
-                    .color(MUTED),
+                    .color(palette.muted),
                 );
                 egui::CollapsingHeader::new(
-                    RichText::new("Estimate details").small().color(LIGHT_TEAL),
+                    RichText::new("Estimate details")
+                        .small()
+                        .color(palette.accent),
                 )
                 .show(ui, |ui| {
                     for note in &estimate.notes {
-                        ui.label(RichText::new(note).small().color(MUTED));
+                        ui.label(RichText::new(note).small().color(palette.muted));
                     }
                 });
             });
@@ -396,15 +384,7 @@ fn source_folder(inputs: &[PathBuf]) -> Option<PathBuf> {
 
 /// The main action of a dialog, drawn in the same place and style in every dialog.
 pub(crate) fn primary_button(ui: &mut egui::Ui, icon: Icon, label: &str, enabled: bool) -> bool {
-    icon_button(
-        ui,
-        icon,
-        RichText::new(label).strong(),
-        AQUAMARINE,
-        enabled,
-        true,
-    )
-    .clicked()
+    icon_button(ui, icon, RichText::new(label).strong(), enabled, true).clicked()
 }
 
 fn add_suffix(path: PathBuf, extension: &str) -> PathBuf {
@@ -481,13 +461,13 @@ impl ExtractForm {
             for archive in self.archives.iter().take(5) {
                 ui.label(
                     RichText::new(parent.join(extract_name(archive)).display().to_string())
-                        .color(MUTED),
+                        .color(wiz_ui::palette(ui.ctx()).muted),
                 );
             }
             if self.archives.len() > 5 {
                 ui.label(
                     RichText::new(format!("And {} further folders.", self.archives.len() - 5))
-                        .color(MUTED),
+                        .color(wiz_ui::palette(ui.ctx()).muted),
                 );
             }
         }
@@ -600,7 +580,7 @@ impl ChangeForm {
                 .max_height(125.0)
                 .show(ui, |ui| {
                     for member in &self.remove {
-                        ui.label(RichText::new(member).color(MUTED));
+                        ui.label(RichText::new(member).color(wiz_ui::palette(ui.ctx()).muted));
                     }
                 });
         }
@@ -760,7 +740,7 @@ impl EditForm {
         if self.working.is_some() {
             ui.label(
                 RichText::new("Closing this dialog discards the temporary working copy.")
-                    .color(MUTED),
+                    .color(wiz_ui::palette(ui.ctx()).muted),
             );
         }
         FormAction::None
@@ -862,7 +842,7 @@ impl RecoveryForm {
     }
 
     fn show(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
-        ui.label(RichText::new(self.mode.description()).color(MUTED));
+        ui.label(RichText::new(self.mode.description()).color(wiz_ui::palette(ui.ctx()).muted));
         if ui
             .button(format!(
                 "Choose {}…",
@@ -926,7 +906,7 @@ impl RecoveryForm {
             });
         }
         if self.mode == RecoveryMode::Split {
-            ui.checkbox(&mut self.parity, "Include parity parts");
+            wiz_ui::checkbox(ui, &mut self.parity, "Include parity parts");
         }
         let _ = can_start;
         FormAction::None
@@ -983,7 +963,6 @@ impl DropForm {
             ui,
             Icon::Add,
             RichText::new("Add to open archive"),
-            LIGHT_TEAL,
             true,
             false,
         )

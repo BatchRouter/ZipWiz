@@ -47,6 +47,8 @@ You should see `verified sample.zwz` and get `restored/sample/hello.txt` and `re
 
 ## Features
 
+The desktop app follows the palette selected in [ShellWiz](https://github.com/BatchRouter/ShellWiz) under **Personalization → Themes**. Changes apply while the app is open. Without a shared preference, or with **Use each app’s original colors** enabled, ZipWiz uses its own palette.
+
 | Job | What you can do |
 | --- | --- |
 | Browse and extract | Sort or filter the file list and restore individual members. Start operations in Explorer, Finder, Nautilus or Dolphin where supported. [Desktop guide](docs/desktop.md) · [File-manager setup](docs/install.md) |

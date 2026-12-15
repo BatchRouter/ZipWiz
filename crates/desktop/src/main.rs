@@ -6,6 +6,7 @@ mod defaults;
 mod forms;
 mod icons;
 mod jobs;
+mod settings;
 
 use eframe::egui;
 use std::ffi::OsString;

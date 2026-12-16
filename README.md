@@ -12,6 +12,8 @@ Windows x64 and ARM64 · macOS Intel and Apple Silicon · Linux x64 and ARM64.
 
 Open the file with [ExeWiz](https://github.com/BatchRouter/ExeWiz). StartWiz opens with ZipWiz selected and downloads it after you confirm. You can also use a native download below. [Installer SHA-256 checksums](https://github.com/BatchRouter/StartWiz/releases/latest/download/SHA256SUMS)
 
+[Download offline app (.ewz)](https://github.com/BatchRouter/StartWiz/releases/download/v0.3.0/ZipWiz.ewz). Run the downloaded app with [ExeWiz 0.5.0](https://batchrouter.github.io/ExeWiz/#download). [Offline app SHA-256](https://github.com/BatchRouter/StartWiz/releases/download/v0.3.0/SHA256SUMS)
+
 ---
 
 **Windows x64 or ARM64 · PowerShell with [Scoop](https://scoop.sh/)**

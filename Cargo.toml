@@ -10,3 +10,7 @@ repository = "https://github.com/BatchRouter/ZipWiz"
 
 [profile.release]
 strip = true
+# Whole-program optimization: zwz.exe 9.2 MB -> 5.3 MB on Windows x64 with the same speed and
+# byte-identical archives (curl fixture, Standard and Maximum).
+lto = "fat"
+codegen-units = 1

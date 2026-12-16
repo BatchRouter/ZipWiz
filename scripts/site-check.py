@@ -84,7 +84,12 @@ class Page(HTMLParser):
 
 def asset_names(home: Page) -> set[str]:
     prefix = f"{RELEASE}/releases/download/{TAG}/"
-    downloads = [link for link in home.links if "/releases/download/" in link]
+    downloads = {link for link in home.links if "/releases/download/" in link}
+    bundle = "https://github.com/BatchRouter/StartWiz/releases/download/v0.3.0/"
+    offline = {bundle + "ZipWiz.ewz", bundle + "SHA256SUMS"}
+    if not offline.issubset(downloads):
+        raise ValueError("The offline ZipWiz app and its checksums must both pin StartWiz v0.3.0")
+    downloads -= offline
     if any(not link.startswith(prefix) for link in downloads):
         raise ValueError(f"Every product download must pin {TAG}")
     return {link.removeprefix(prefix) for link in downloads}

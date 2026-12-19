@@ -84,7 +84,7 @@ class Page(HTMLParser):
 
 def asset_names(home: Page) -> set[str]:
     prefix = f"{RELEASE}/releases/download/{TAG}/"
-    downloads = [link for link in home.links if "/releases/download/" in link]
+    downloads = {link for link in home.links if "/releases/download/" in link}
     if any(not link.startswith(prefix) for link in downloads):
         raise ValueError(f"Every product download must pin {TAG}")
     return {link.removeprefix(prefix) for link in downloads}

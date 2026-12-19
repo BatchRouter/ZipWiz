@@ -6,11 +6,12 @@
 
 ## Install
 
-**[Download the universal installer for ZipWiz (.ewz)](https://github.com/BatchRouter/StartWiz/releases/latest/download/ZipWiz-Setup.ewz)**
+**[Download the universal installer for ZipWiz (.ewz)](https://github.com/BatchRouter/StartWiz/releases/latest/download/StartWiz-Setup.ewz)**
 
 Windows x64 and ARM64 · macOS Intel and Apple Silicon · Linux x64 and ARM64.
 
-Open the file with [ExeWiz](https://github.com/BatchRouter/ExeWiz). StartWiz opens with ZipWiz selected and downloads it after you confirm. You can also use a native download below. [Installer SHA-256 checksums](https://github.com/BatchRouter/StartWiz/releases/latest/download/SHA256SUMS)
+Open the file with [ExeWiz](https://batchrouter.github.io/ExeWiz/). In StartWiz, tick ZipWiz and choose Install. You can also use a native download below. [Installer SHA-256 checksums](https://github.com/BatchRouter/StartWiz/releases/latest/download/SHA256SUMS)
+
 
 ---
 

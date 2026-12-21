@@ -29,8 +29,8 @@ function Test-Cli([string] $Directory, [switch] $Full, [switch] $VerifyVectors) 
     }
 }
 
-function Test-ShellBatch([string] $Portable) {
-    $folder = New-Item -ItemType Directory (Join-Path $scratch.FullName 'shell-fixture')
+function Test-ShellBatch([string] $Portable, [string] $Action) {
+    $folder = New-Item -ItemType Directory (Join-Path $scratch.FullName "shell-fixture-$Action")
     $helper = Join-Path $folder 'zipwiz-shell.exe'
     Copy-Item -LiteralPath (Join-Path $Portable 'zipwiz-shell.exe') -Destination $helper
     $csc = Join-Path $env:SystemRoot 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
@@ -41,7 +41,7 @@ function Test-ShellBatch([string] $Portable) {
     $workers = [Collections.Generic.List[Diagnostics.Process]]::new()
     try {
         foreach ($file in $files) {
-            $worker = Start-Process -FilePath $helper -ArgumentList @('--compress', ('"' + $file + '"')) -WindowStyle Hidden -PassThru
+            $worker = Start-Process -FilePath $helper -ArgumentList @($Action, ('"' + $file + '"')) -WindowStyle Hidden -PassThru
             $workers.Add($worker)
         }
         foreach ($worker in $workers) {
@@ -62,12 +62,17 @@ function Test-ShellBatch([string] $Portable) {
     $receipt = @()
     for ($attempt = 0; $attempt -lt 50; $attempt++) {
         $receipt = @(Get-ChildItem -LiteralPath $folder -Filter '*.args')
-        if ($receipt.Count -gt 0) { break }
+        if ($receipt.Count -gt 0) {
+            # A second desktop process can finish writing after the first.
+            Start-Sleep -Milliseconds 500
+            $receipt = @(Get-ChildItem -LiteralPath $folder -Filter '*.args')
+            break
+        }
         Start-Sleep -Milliseconds 100
     }
-    if ($receipt.Count -ne 1) { throw "Three Explorer launches produced $($receipt.Count) desktop selections instead of one." }
+    if ($receipt.Count -ne 1) { throw "Three Explorer $Action launches produced $($receipt.Count) desktop selections instead of one." }
     $forwarded = @(Get-Content -LiteralPath $receipt[0].FullName -Encoding utf8)
-    if ($forwarded.Count -ne 5 -or $forwarded[0] -ne '--compress' -or $forwarded[1] -ne '--' -or
+    if ($forwarded.Count -ne 5 -or $forwarded[0] -ne $Action -or $forwarded[1] -ne '--' -or
         (Compare-Object @($files | Sort-Object) @($forwarded[2..4] | Sort-Object))) {
         throw 'The Explorer launcher did not preserve the full selection.'
     }
@@ -162,7 +167,8 @@ try {
     if (Test-Path -LiteralPath (Join-Path $cli 'zipwiz-desktop.exe')) { throw 'CLI archive contains the desktop UI.' }
     Test-Cli $cli -VerifyVectors
     Test-Cli $portable -Full
-    Test-ShellBatch $portable
+    Test-ShellBatch $portable '--compress'
+    Test-ShellBatch $portable '--extract'
     $setup = Join-Path $out "zipwiz-windows-$Arch-setup.exe"
     $stream = [IO.File]::OpenRead($setup)
     try {

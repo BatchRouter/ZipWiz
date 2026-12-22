@@ -49,7 +49,7 @@ chmod +x zipwiz-linux-x64.AppImage
 ./zipwiz-linux-x64.AppImage
 ```
 
-It uses the graphics libraries of your desktop and the glibc versions above. On a system without FUSE, add `--appimage-extract-and-run` as the first argument. For the CLI, link to the file under the name `zwz`, for example `ln -s "$PWD/zipwiz-linux-x64.AppImage" ~/.local/bin/zwz`. The AppImage does not add file-manager actions or register archive types. Use a native package or the shell installer for those. Delete the file to remove it.
+It uses the OpenGL and X11 or Wayland libraries of your desktop and the glibc versions above. On a system without FUSE, add `--appimage-extract-and-run` as the first argument. For the CLI, link to the file under the name `zwz`, for example `ln -s "$PWD/zipwiz-linux-x64.AppImage" ~/.local/bin/zwz`. The AppImage does not add file-manager actions or register archive types. Use a native package or the shell installer for those. Delete the file to remove it.
 
 Nautilus actions require its Python extension loader (`python3-nautilus` on Debian-based distributions, `nautilus-python` on Fedora). Restart Nautilus after installing the loader and ZipWiz. Dolphin installs service menu entries for KDE 5 and KDE 6. The actions pass the selected local files or directories to ZipWiz together.
 

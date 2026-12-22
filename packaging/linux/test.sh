@@ -68,10 +68,15 @@ mkdir "$stage/appimage"
 (cd "$stage/appimage" && "$appimage" --appimage-extract > /dev/null)
 appdir="$stage/appimage/squashfs-root"
 desktop-file-validate "$appdir/com.batchrouter.ZipWiz.desktop"
-for notice in LICENSE THIRD-PARTY-NOTICES.txt APPIMAGE-RUNTIME-LICENSE.txt; do
+for notice in LICENSE THIRD-PARTY-NOTICES.txt APPIMAGE-RUNTIME-LICENSE.txt libxkbcommon0-copyright.txt \
+    libxkbcommon-x11-0-copyright.txt libxcb-xkb1-copyright.txt; do
     [[ -s "$appdir/usr/share/doc/zipwiz/$notice" ]]
 done
 cp "$appimage" "$stage/appimage/zwz"
 APPIMAGE_EXTRACT_AND_RUN=1 python3 "$repo/packaging/test-cli.py" "$stage/appimage/zwz" "$version" \
     "$appdir/usr/bin/backends/7zip/7zz"
+check_window "$appdir/AppRun"
+# Desktops without libxkbcommon-x11 must get the copy in the AppImage.
+sudo dpkg --remove --force-depends libxkbcommon-x11-0
+if ldconfig -p | grep -F libxkbcommon-x11.so.0; then exit 1; fi
 check_window "$appdir/AppRun"

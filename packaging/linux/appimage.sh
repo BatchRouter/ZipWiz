@@ -48,6 +48,13 @@ for notice in LICENSE NOTICE THIRD-PARTY-NOTICES.txt COPYRIGHT-library.html; do
     if [[ -f "$bin/$notice" ]]; then mv "$bin/$notice" "$docs/"; fi
 done
 install -m 644 "$stage/runtime-license" "$docs/APPIMAGE-RUNTIME-LICENSE.txt"
+# The window needs libxkbcommon-x11 on X11, and some desktops do not install it. Carry it with
+# the two libraries it must match. AppRun uses them only when the system has no copy.
+mkdir -p "$app/usr/lib/fallback"
+for library in libxkbcommon.so.0:libxkbcommon0 libxkbcommon-x11.so.0:libxkbcommon-x11-0 libxcb-xkb.so.1:libxcb-xkb1; do
+    install -m 644 "/usr/lib/$machine-linux-gnu/${library%%:*}" "$app/usr/lib/fallback/"
+    install -m 644 "/usr/share/doc/${library#*:}/copyright" "$docs/${library#*:}-copyright.txt"
+done
 sed "/^Type=/a X-AppImage-Version=$version" "$app/usr/share/applications/$id.desktop" > "$app/$id.desktop"
 cp "$app/usr/share/icons/hicolor/256x256/apps/$id.png" "$app/"
 ln -s "$id.png" "$app/.DirIcon"
@@ -58,6 +65,9 @@ here=$(dirname -- "$(readlink -f -- "$0")")
 case "${ARGV0:-}" in
     zwz|*/zwz) exec "$here/usr/bin/zwz" "$@" ;;
 esac
+if ! PATH="$PATH:/usr/sbin:/sbin" ldconfig -p 2>/dev/null | grep -q 'libxkbcommon-x11\.so\.0'; then
+    export LD_LIBRARY_PATH="$here/usr/lib/fallback${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
 exec "$here/usr/bin/zipwiz-desktop" "$@"
 APPRUN
 chmod 755 "$app/AppRun"

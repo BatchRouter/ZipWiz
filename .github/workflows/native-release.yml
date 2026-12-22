@@ -144,6 +144,7 @@ jobs:
         run: |
           bash packaging/linux/package.sh "$ZW_VERSION" "target/$ZW_TARGET/release" target/release-notices target/dist target/backend "$ZW_ARCH"
           bash packaging/linux/rpm.sh "$ZW_VERSION" target/dist "$ZW_ARCH"
+          bash packaging/linux/appimage.sh "$ZW_VERSION" target/dist "$ZW_ARCH"
           bash packaging/linux/test.sh "$ZW_VERSION" target/dist "$ZW_ARCH"
       - name: Package and verify macOS
         if: runner.os == 'macOS'

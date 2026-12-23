@@ -33,7 +33,7 @@ Remove the installed app under **Settings → Apps → Installed apps → ZipWiz
 
 ## Linux
 
-Use `uname -m` to choose x64 (`x86_64`) or ARM64 (`aarch64`). The x64 build uses Ubuntu 22.04 as its baseline. The ARM64 build uses Ubuntu 24.04 and glibc 2.39. Both DEB and RPM packages install the desktop app and CLI.
+Use `uname -m` to choose x64 (`x86_64`) or ARM64 (`aarch64`). Both builds use Ubuntu 22.04 and glibc 2.35 as their baseline. ARM64 packages up to v0.3.7 need glibc 2.39, as in Ubuntu 24.04. Both DEB and RPM packages install the desktop app and CLI.
 
 ```sh
 sudo apt install ./zipwiz-linux-x64.deb

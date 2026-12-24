@@ -283,6 +283,14 @@ fn default_destination(archive: &Path) -> Result<PathBuf> {
                 .to_os_string();
         }
     }
+    // Without its extension, a name such as "...zip" would otherwise select a parent directory.
+    if stem
+        .to_string_lossy()
+        .chars()
+        .all(|character| matches!(character, '.' | ' '))
+    {
+        stem.push(".extracted");
+    }
     Ok(archive.with_file_name(stem))
 }
 
@@ -413,5 +421,16 @@ mod tests {
             default_destination(Path::new("extensionless")).unwrap(),
             Path::new("extensionless.extracted")
         );
+        for (archive, folder) in [
+            ("...zip", "...extracted"),
+            ("..zip", "..extracted"),
+            (".. .zip", ".. .extracted"),
+            ("...tar.gz", "...extracted"),
+        ] {
+            assert_eq!(
+                default_destination(&Path::new("downloads").join(archive)).unwrap(),
+                Path::new("downloads").join(folder)
+            );
+        }
     }
 }

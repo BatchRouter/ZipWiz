@@ -99,7 +99,7 @@ fn main() -> ExitCode {
         .with_app_id(APP_ID)
         .with_title("ZipWiz")
         .with_active(std::env::var_os("EFRAME_SCREENSHOT_TO").is_none())
-        .with_inner_size([1110.0, 710.0])
+        .with_inner_size([1130.0, 710.0])
         .with_min_inner_size([490.0, 430.0]);
     let viewport = match eframe::icon_data::from_png_bytes(include_bytes!(
         "../../../site/assets/zipwiz.png"

@@ -42,7 +42,7 @@ sudo dnf install ./zipwiz-linux-x64.rpm
 
 Run the one command for your package manager and replace `x64` with `arm64` when applicable. Launch **ZipWiz** from your applications menu. The full `.tar.gz` archive contains `zipwiz-desktop`, `zwz`, its backend and integration files. The `-cli.tar.gz` archive contains the standalone CLI and notices.
 
-From the release after v0.3.7, the AppImage is a single portable file with the desktop app, the CLI and the 7-Zip backend. It runs from your account without administrator rights. Make it executable and open it:
+From v0.3.8, the AppImage is a single portable file with the desktop app, the CLI and the 7-Zip backend. It runs from your account without administrator rights. Make it executable and open it:
 
 ```sh
 chmod +x zipwiz-linux-x64.AppImage

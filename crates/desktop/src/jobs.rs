@@ -299,12 +299,12 @@ pub(crate) fn start_estimate(
 
 pub(crate) fn reveal_directory(path: &Path) -> Result<()> {
     #[cfg(target_os = "windows")]
-    let command = "explorer.exe";
+    let mut command = crate::defaults::windows_program("explorer.exe");
     #[cfg(target_os = "macos")]
-    let command = "open";
+    let mut command = std::process::Command::new("open");
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    let command = "xdg-open";
-    std::process::Command::new(command)
+    let mut command = std::process::Command::new("xdg-open");
+    command
         .arg(path)
         .spawn()
         .with_context(|| format!("Could not open {}", path.display()))?;

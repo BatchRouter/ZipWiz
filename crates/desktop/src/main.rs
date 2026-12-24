@@ -95,7 +95,7 @@ fn main() -> ExitCode {
         }
         _ => {}
     }
-    let viewport = egui::ViewportBuilder::default()
+    let viewport = wiz_ui::frameless(egui::ViewportBuilder::default())
         .with_app_id(APP_ID)
         .with_title("ZipWiz")
         .with_active(std::env::var_os("EFRAME_SCREENSHOT_TO").is_none())

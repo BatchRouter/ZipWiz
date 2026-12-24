@@ -493,7 +493,7 @@ impl Desktop {
         let mut action = None;
         let mut open_recent = None;
         let mut make_default = false;
-        wiz_ui::Header::new(Product::ZipWiz).show_inside(ui, |bar| {
+        wiz_ui::Header::new(Product::ZipWiz).window().show_inside(ui, |bar| {
             bar.leading(|ui| {
                 for (button, chosen, enabled, hint) in [
                     (

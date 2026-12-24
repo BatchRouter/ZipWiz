@@ -10,3 +10,7 @@ repository = "https://github.com/BatchRouter/ZipWiz"
 
 [profile.release]
 strip = true
+
+# Keeps the scale of the screen on Linux. See third-party/README.md in CoreWiz.
+[patch.crates-io]
+winit = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "94eb24ce4cdb07f0fa1cef0663ba0115186c63ef" }

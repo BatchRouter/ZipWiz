@@ -4,7 +4,9 @@ use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::Path;
 use std::time::SystemTime;
-use zipwiz_model::{Entry, Options, Source, member_path, progress, selected};
+use zipwiz_model::{
+    Entry, MAX_IMPLIED_FOLDERS, MAX_NAME_BYTES, Options, Source, member_path, progress, selected,
+};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Action<'a> {
@@ -294,63 +296,98 @@ pub(crate) fn check_sources(sources: &[Source]) -> Result<()> {
 }
 
 struct Node {
+    id: usize,
     original: String,
     directory: bool,
     explicit: bool,
 }
 
+/// Member names by parent and lower-case component. Keeping components instead of whole paths
+/// stops one deeply nested name from costing the square of its length.
 #[derive(Default)]
-pub(crate) struct Catalog(BTreeMap<String, Node>);
+pub(crate) struct Catalog {
+    nodes: BTreeMap<(usize, String), Node>,
+    implied: usize,
+    name_bytes: usize,
+}
 
 impl Catalog {
-    fn add_part(&mut self, name: &str, directory: bool, explicit: bool) -> Result<()> {
-        use std::collections::btree_map::Entry as MapEntry;
-        match self.0.entry(name.to_lowercase()) {
-            MapEntry::Occupied(mut found) => {
-                let node = found.get_mut();
-                ensure!(
-                    node.original == name,
-                    "archive member names differ only by case: {:?} and {name:?}",
-                    node.original
-                );
-                ensure!(
-                    node.directory && directory,
-                    "duplicate or conflicting archive member: {name:?}"
-                );
-                ensure!(
-                    !(node.explicit && explicit),
-                    "duplicate archive directory: {name:?}"
-                );
-                node.explicit |= explicit;
-            }
-            MapEntry::Vacant(slot) => {
-                slot.insert(Node {
-                    original: name.to_owned(),
-                    directory,
-                    explicit,
-                });
-            }
-        }
-        Ok(())
-    }
-
     pub(crate) fn add(&mut self, entry: &Entry) -> Result<()> {
+        use std::collections::btree_map::Entry as MapEntry;
         member_path(&entry.name)?;
         ensure!(
             !entry.is_dir || entry.size == 0,
             "directory {:?} has unexpected data",
             entry.name
         );
-        for (index, _) in entry.name.match_indices('/') {
-            self.add_part(&entry.name[..index], true, false)?;
+        self.name_bytes += entry.name.len();
+        ensure!(
+            self.name_bytes <= MAX_NAME_BYTES,
+            "archive member names take more than {} MiB",
+            MAX_NAME_BYTES >> 20
+        );
+        let mut parent = 0;
+        let mut start = 0;
+        for end in entry
+            .name
+            .match_indices('/')
+            .map(|(index, _)| index)
+            .chain(std::iter::once(entry.name.len()))
+        {
+            let name = &entry.name[..end];
+            let component = &entry.name[start..end];
+            let explicit = end == entry.name.len();
+            let directory = !explicit || entry.is_dir;
+            let id = self.nodes.len() + 1;
+            parent = match self.nodes.entry((parent, component.to_lowercase())) {
+                MapEntry::Occupied(mut found) => {
+                    let node = found.get_mut();
+                    ensure!(
+                        node.original == component,
+                        "archive member names differ only by case: {:?} and {name:?}",
+                        format!("{}{}", &entry.name[..start], node.original)
+                    );
+                    ensure!(
+                        node.directory && directory,
+                        "duplicate or conflicting archive member: {name:?}"
+                    );
+                    ensure!(
+                        !(node.explicit && explicit),
+                        "duplicate archive directory: {name:?}"
+                    );
+                    node.explicit |= explicit;
+                    node.id
+                }
+                MapEntry::Vacant(slot) => {
+                    self.implied += usize::from(!explicit);
+                    ensure!(
+                        self.implied <= MAX_IMPLIED_FOLDERS,
+                        "archive names more than {MAX_IMPLIED_FOLDERS} folders without listing them"
+                    );
+                    slot.insert(Node {
+                        id,
+                        original: component.to_owned(),
+                        directory,
+                        explicit,
+                    })
+                    .id
+                }
+            };
+            start = end + 1;
         }
-        self.add_part(&entry.name, entry.is_dir, true)
+        Ok(())
     }
 
     fn contains(&self, name: &str) -> bool {
-        self.0
-            .get(&name.to_lowercase())
-            .is_some_and(|node| node.original == name)
+        let mut parent = 0;
+        name.split('/').all(|component| {
+            self.nodes
+                .get(&(parent, component.to_lowercase()))
+                .is_some_and(|node| {
+                    parent = node.id;
+                    node.original == component
+                })
+        })
     }
 }
 
@@ -378,4 +415,64 @@ pub(crate) fn entry_name(name: &str, is_dir: bool) -> Option<&str> {
         name
     };
     Some(name)
+}
+
+#[cfg(test)]
+#[test]
+fn catalog_stores_each_component_once_and_still_finds_conflicts() -> Result<()> {
+    let entry = |name: &str, is_dir| Entry {
+        name: name.into(),
+        size: 0,
+        is_dir,
+        modified_unix_seconds: None,
+    };
+    let deep = format!("{}file", "a/".repeat(16_000));
+    let mut catalog = Catalog::default();
+    catalog.add(&entry(&deep, false))?;
+    let stored: usize = catalog
+        .nodes
+        .iter()
+        .map(|((_, key), node)| key.len() + node.original.len())
+        .sum();
+    assert!(stored <= 2 * deep.len(), "{stored} bytes for one name");
+
+    catalog.add(&entry("Top/Sub/one", false))?;
+    catalog.add(&entry("Top/Sub/two", false))?;
+    catalog.add(&entry("Top", true))?;
+    assert!(catalog.contains("Top/Sub") && catalog.contains(&deep));
+    assert!(!catalog.contains("top/Sub") && !catalog.contains("Sub"));
+    for (name, is_dir) in [
+        ("Top/Sub/one", false),
+        ("Top/Sub/one/below", false),
+        ("Top/Sub", false),
+        ("Top", true),
+    ] {
+        assert!(catalog.add(&entry(name, is_dir)).is_err(), "{name}");
+    }
+    let error = catalog.add(&entry("Top/sub/x", false)).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        r#"archive member names differ only by case: "Top/Sub" and "Top/sub""#
+    );
+
+    let mut catalog = Catalog {
+        name_bytes: MAX_NAME_BYTES - "one".len(),
+        ..Catalog::default()
+    };
+    catalog.add(&entry("one", false))?;
+    let error = catalog.add(&entry("two", false)).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "archive member names take more than 512 MiB"
+    );
+
+    let mut catalog = Catalog::default();
+    let refused = (0..100).find_map(|i| catalog.add(&entry(&format!("{i}/{deep}"), false)).err());
+    assert!(
+        refused
+            .unwrap()
+            .to_string()
+            .contains("without listing them")
+    );
+    Ok(())
 }

@@ -1,7 +1,7 @@
 use crate::app::{ERROR, OCHRE, icon_button};
 use crate::browse::display_bytes;
 use crate::icons::Icon;
-use crate::jobs::{ArchiveStamp, Job, WorkingCopy, reveal_directory};
+use crate::jobs::{ArchiveStamp, Job, WorkingCopy, reveal};
 use eframe::egui::{self, RichText};
 use std::path::{Path, PathBuf};
 use zipwiz_model::{Capability, Options, Preset};
@@ -699,12 +699,8 @@ impl EditForm {
         ui.label("Make an isolated working copy and edit it with an application you choose, or select a finished replacement file.");
         if let Some(copy) = &self.working {
             show_path(ui, Some(&copy.file), "");
-            if ui.button("Reveal working copy").clicked()
-                && let Some(parent) = copy.file.parent()
-            {
-                self.error = reveal_directory(parent)
-                    .err()
-                    .map(|error| error.to_string());
+            if ui.button("Reveal working copy").clicked() {
+                self.error = reveal(&copy.file).err().map(|error| error.to_string());
             }
         } else if ui
             .add_enabled(can_start, egui::Button::new("Prepare working copy"))

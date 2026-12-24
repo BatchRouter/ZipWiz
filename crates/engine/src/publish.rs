@@ -6,7 +6,10 @@ use std::io::{self, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 use tempfile::TempPath;
-use zipwiz_model::Source;
+use zipwiz_model::{
+    Source,
+    mark::{Mark, Note},
+};
 
 use crate::paths::{DirectoryAttrs, check_sibling, checked_path, inspect, nearest_directory};
 
@@ -26,6 +29,7 @@ pub(crate) struct Original {
     file: File,
     identity: Handle,
     metadata: Metadata,
+    mark: Mark,
 }
 
 impl Original {
@@ -43,6 +47,7 @@ impl Original {
             file,
             identity,
             metadata,
+            mark: Mark::read([path]),
         };
         original.verify(path)?;
         Ok(original)
@@ -74,7 +79,8 @@ impl Original {
         Ok(())
     }
 
-    pub(crate) fn publish(self, staged: &Path, target: &Path) -> Result<()> {
+    pub(crate) fn publish(self, staged: &Path, target: &Path) -> Result<Note> {
+        self.mark.apply(staged)?;
         let replacement = File::options().write(true).open(staged)?;
         #[cfg(unix)]
         replacement.set_permissions(self.metadata.permissions())?;
@@ -84,7 +90,8 @@ impl Original {
         // Use the standard same-volume replacement, including Windows support
         // for renaming over an open file that permits deletion.
         fs::rename(staged, target)
-            .with_context(|| format!("replacing {} with the verified archive", target.display()))
+            .with_context(|| format!("replacing {} with the verified archive", target.display()))?;
+        Ok(self.mark.note())
     }
 }
 
@@ -148,16 +155,18 @@ impl FileIdentity {
 }
 
 #[derive(Default)]
-struct Restore {
+struct Restore<'a> {
     files: Vec<(PathBuf, FileIdentity)>,
     dirs: Vec<(PathBuf, FileIdentity)>,
     new_dirs: HashSet<PathBuf>,
     existing_mtimes: BTreeMap<PathBuf, (FileIdentity, SystemTime)>,
     preserve_existing_mtimes: bool,
+    /// Download mark for the directories this restore creates.
+    mark: Option<&'a Mark>,
     committed: bool,
 }
 
-impl Drop for Restore {
+impl Drop for Restore<'_> {
     fn drop(&mut self) {
         if self.committed {
             return;
@@ -187,7 +196,7 @@ impl Drop for Restore {
     }
 }
 
-impl Restore {
+impl Restore<'_> {
     fn remember_parent(&mut self, path: &Path) -> Result<()> {
         if !self.preserve_existing_mtimes {
             return Ok(());
@@ -233,6 +242,9 @@ impl Restore {
                 Ok(identity) => {
                     self.dirs.push((path.to_path_buf(), identity));
                     self.new_dirs.insert(path.to_path_buf());
+                    if let Some(mark) = self.mark {
+                        mark.apply(path)?;
+                    }
                 }
                 Err(error) => {
                     if checked_path(path).is_ok() {
@@ -277,10 +289,12 @@ pub(crate) fn publish_restore(
     root: &Path,
     files: &[Source],
     directories: &[DirectoryAttrs],
+    mark: &Mark,
 ) -> Result<()> {
     preflight_restore(root, files)?;
     let mut restore = Restore::default();
     restore.preserve_existing_mtimes = true;
+    restore.mark = Some(mark);
     restore.make_missing_dirs(root)?;
     for file in files {
         let target = root.join(&file.name);
@@ -316,8 +330,9 @@ pub(crate) fn publish_restore(
 /// so the caller can fall back to `publish_restore`.
 pub(crate) fn publish_new_destination(
     root: &Path,
-    stage: &Path,
+    files: &[Source],
     directories: &[DirectoryAttrs],
+    mark: &Mark,
 ) -> Result<bool> {
     if inspect(root)?.is_some() {
         return Ok(false);
@@ -332,10 +347,16 @@ pub(crate) fn publish_new_destination(
         Err(error) if error.kind() == io::ErrorKind::AlreadyExists => return Ok(false),
         Err(error) => return Err(error).with_context(|| format!("creating {}", root.display())),
     }
+    // The archive can hold the contents of an app bundle, with this directory as the bundle.
+    if let Err(error) = mark.apply(root) {
+        let _ = fs::remove_dir(root);
+        return Err(error);
+    }
     let mut moved: Vec<(PathBuf, PathBuf)> = Vec::new();
-    for item in fs::read_dir(stage)? {
-        let from = item?.path();
-        let to = root.join(from.file_name().context("staged entry has no name")?);
+    // Move the archive's own entries only. macOS moves the `._name` files it can keep marks in.
+    for file in files.iter().filter(|file| !file.name.contains('/')) {
+        let from = file.path.clone();
+        let to = root.join(&file.name);
         if rename_with_retry(&from, &to).is_err() {
             for (from, to) in moved.iter().rev() {
                 let _ = fs::rename(to, from);

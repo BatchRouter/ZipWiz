@@ -6,7 +6,7 @@ use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 use std::time::SystemTime;
 use unicode_normalization::UnicodeNormalization;
-use zipwiz_model::{Entry, Source, member_path, selected};
+use zipwiz_model::{Entry, MAX_IMPLIED_FOLDERS, Source, member_path, selected};
 
 fn is_link(meta: &Metadata) -> bool {
     #[cfg(windows)]
@@ -105,6 +105,74 @@ pub(crate) fn existing_path(path: &Path) -> Result<(PathBuf, Metadata)> {
     Ok((fs::canonicalize(&path)?, meta))
 }
 
+/// The set that a RAR volume belongs to: `a` for `a.rar`, `a.r00` and `a.part2.rar`.
+fn rar_set(path: &Path) -> Option<String> {
+    let number = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+    let name = path.file_name()?.to_str()?.to_ascii_lowercase();
+    let (stem, extension) = name.rsplit_once('.')?;
+    let volume = extension
+        .strip_prefix(|first: char| matches!(first, 'r'..='z'))
+        .is_some_and(|rest| rest.len() == 2 && number(rest));
+    if extension != "rar" && !volume {
+        return None;
+    }
+    let set = stem
+        .rsplit_once(".part")
+        .filter(|(_, part)| number(part))
+        .map_or(stem, |(set, _)| set);
+    Some(set.to_owned())
+}
+
+/// The files that hold an archive. 7-Zip opens the other volumes of a RAR set by itself.
+pub(crate) fn volumes(archive: &Path) -> Vec<PathBuf> {
+    let mut files = vec![archive.to_path_buf()];
+    if let Some(set) = rar_set(archive)
+        && let Some(parent) = archive.parent()
+        && let Ok(items) = fs::read_dir(parent)
+    {
+        files.extend(
+            items
+                .flatten()
+                .map(|item| item.path())
+                .filter(|path| rar_set(path).as_ref() == Some(&set)),
+        );
+    }
+    files
+}
+
+#[cfg(test)]
+#[test]
+fn finds_the_other_volumes_of_a_rar_set() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let found = |name: &str| {
+        let mut names: Vec<_> = volumes(&temp.path().join(name))
+            .iter()
+            .map(|path| path.file_name().unwrap().to_str().unwrap().to_owned())
+            .collect();
+        names.sort();
+        names.dedup();
+        names
+    };
+    for name in [
+        "a.part1.rar",
+        "A.part2.RAR",
+        "a.zip",
+        "a.rtf",
+        "ab.rar",
+        "b.rar",
+        "b.r00",
+        "b.s01",
+        "b.parts.rar",
+        "b.r00.txt",
+    ] {
+        fs::write(temp.path().join(name), "")?;
+    }
+    assert_eq!(found("a.part1.rar"), ["A.part2.RAR", "a.part1.rar"]);
+    assert_eq!(found("b.rar"), ["b.r00", "b.rar", "b.s01"]);
+    assert_eq!(found("a.zip"), ["a.zip"]);
+    Ok(())
+}
+
 pub(crate) fn nearest_directory(path: &Path) -> Result<PathBuf> {
     let mut parent = path;
     loop {
@@ -146,6 +214,38 @@ fn ascii_keys_match_the_unicode_key() {
     for name in [every.as_str(), "src/Lib/main.rs", "ÅNGSTRÖM", "a/b"] {
         assert_eq!(portable_key(name), unicode_key(name), "{name:?}");
     }
+}
+
+#[cfg(test)]
+#[test]
+fn catalog_finds_conflicts_below_shared_parents() {
+    let deep = format!("{}file", "a/".repeat(16_000));
+    assert!(
+        catalog([
+            (deep.as_str(), false),
+            ("Top/Sub/one", false),
+            ("Top", true)
+        ])
+        .is_ok()
+    );
+    for names in [
+        [("Top/Sub/one", false), ("Top/Sub/one", false)],
+        [("Top/Sub", false), ("Top/Sub/one", false)],
+        [("Top/Sub/one", false), ("Top/Sub", false)],
+        [("Top", true), ("Top", true)],
+        [("Top/caf\u{e9}/one", false), ("Top/cafe\u{301}/two", false)],
+    ] {
+        assert!(catalog(names).is_err(), "{names:?}");
+    }
+    assert_eq!(
+        catalog([("Top/Sub/one", false), ("Top/sub/two", false)])
+            .unwrap_err()
+            .to_string(),
+        r#"portable member-name collision: "Top/Sub" and "Top/sub""#
+    );
+    let many: Vec<_> = (0..100).map(|i| format!("{i}/{deep}")).collect();
+    let error = catalog(many.iter().map(|name| (name.as_str(), false))).unwrap_err();
+    assert!(error.to_string().contains("without listing them"));
 }
 
 pub(crate) fn is_within(path: &Path, root: &Path) -> bool {
@@ -297,34 +397,51 @@ pub(crate) fn finish_sources(files: &mut [Source]) -> Result<()> {
     Ok(())
 }
 
-#[derive(Clone, Copy)]
 struct Name<'a> {
+    id: usize,
     spelling: &'a str,
     directory: bool,
     explicit: bool,
 }
 
+/// Names are kept per component below their parent, so memory follows the length of the names
+/// instead of growing with the square of their depth.
 fn catalog<'a>(entries: impl IntoIterator<Item = (&'a str, bool)>) -> Result<()> {
-    let mut names = HashMap::<String, Name>::new();
+    let mut names = HashMap::<(usize, String), Name>::new();
+    let mut implied = 0;
     for (path, directory) in entries {
         member_path(path)?;
+        let mut parent = 0;
+        let mut start = 0;
         for end in path
             .match_indices('/')
             .map(|(index, _)| index)
             .chain(std::iter::once(path.len()))
         {
-            let spelling = &path[..end];
+            let component = &path[start..end];
             let explicit = end == path.len();
             let directory = !explicit || directory;
-            let previous = names.entry(portable_key(spelling)).or_insert(Name {
-                spelling,
-                directory,
-                explicit: false,
-            });
+            let id = names.len() + 1;
+            let previous = names
+                .entry((parent, portable_key(component)))
+                .or_insert_with(|| {
+                    implied += usize::from(!explicit);
+                    Name {
+                        id,
+                        spelling: component,
+                        directory,
+                        explicit: false,
+                    }
+                });
             ensure!(
-                previous.spelling == spelling,
+                implied <= MAX_IMPLIED_FOLDERS,
+                "archive names more than {MAX_IMPLIED_FOLDERS} folders without listing them"
+            );
+            let spelling = &path[..end];
+            ensure!(
+                previous.spelling == component,
                 "portable member-name collision: {:?} and {spelling:?}",
-                previous.spelling
+                format!("{}{}", &path[..start], previous.spelling)
             );
             ensure!(
                 previous.directory == directory,
@@ -335,6 +452,8 @@ fn catalog<'a>(entries: impl IntoIterator<Item = (&'a str, bool)>) -> Result<()>
                 "duplicate archive member: {spelling:?}"
             );
             previous.explicit |= explicit;
+            parent = previous.id;
+            start = end + 1;
         }
     }
     Ok(())

@@ -412,3 +412,34 @@ fn malformed_invocations_have_a_usage_exit_status() {
         );
     }
 }
+
+#[test]
+fn damaged_archive_errors_do_not_send_control_characters_to_the_terminal() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut first = [0u8; 512];
+    first[..5].copy_from_slice(b"first");
+    for (start, end) in [(100, 107), (108, 115), (116, 123), (124, 135), (136, 147)] {
+        first[start..end].fill(b'0');
+    }
+    first[148..156].fill(b' ');
+    first[156] = b'0';
+    first[257..265].copy_from_slice(b"ustar\x0000");
+    let checksum: u32 = first.iter().map(|byte| u32::from(*byte)).sum();
+    first[148..156].copy_from_slice(format!("{checksum:06o}\0 ").as_bytes());
+    let mut damaged = first;
+    damaged[..9].copy_from_slice(b"a\x1b[31mred");
+    damaged[148..154].copy_from_slice(b"broken");
+    fs::write(
+        temp.path().join("damaged.tar"),
+        [first, damaged, [0; 512], [0; 512]].concat(),
+    )
+    .unwrap();
+    let output = run(temp.path(), &["list", "damaged.tar"], None);
+    assert_eq!(output.status.code(), Some(1));
+    let message = String::from_utf8(output.stderr).unwrap();
+    assert!(message.contains(r"a\u{1b}[31mred"), "{message:?}");
+    assert!(
+        !message.trim_end().chars().any(char::is_control),
+        "{message:?}"
+    );
+}

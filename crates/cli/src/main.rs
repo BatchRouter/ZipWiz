@@ -9,7 +9,7 @@ use anyhow::{Context, Result, bail};
 use clap::{CommandFactory, Parser, error::ErrorKind};
 use serde::Serialize;
 use zipwiz_engine as engine;
-use zipwiz_model::{Entry, Options, member_path, selected};
+use zipwiz_model::{Entry, Options, mark, member_path, selected};
 use zipwiz_recovery as recovery;
 
 use args::{Cli, Command};
@@ -40,10 +40,25 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(error) => {
-            let _ = writeln!(io::stderr().lock(), "{}: {error:#}", env!("CARGO_BIN_NAME"));
+            let message = printable(&format!("{error:#}"));
+            let _ = writeln!(io::stderr().lock(), "{}: {message}", env!("CARGO_BIN_NAME"));
             ExitCode::FAILURE
         }
     }
+}
+
+/// Format readers can quote bytes of a damaged archive in their errors. Escape control
+/// characters so that those bytes cannot act on the terminal.
+fn printable(message: &str) -> String {
+    let mut text = String::with_capacity(message.len());
+    for character in message.chars() {
+        if character.is_control() && character != '\n' {
+            text.extend(character.escape_default());
+        } else {
+            text.push(character);
+        }
+    }
+    text
 }
 
 fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
@@ -103,13 +118,15 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
                 Some(destination) => destination,
                 None => default_destination(&archive)?,
             };
-            engine::extract(&archive, &destination, &members, &options).with_context(|| {
-                format!(
-                    "could not extract {} to {}",
-                    archive.display(),
-                    destination.display()
-                )
-            })?;
+            let note =
+                engine::extract(&archive, &destination, &members, &options).with_context(|| {
+                    format!(
+                        "could not extract {} to {}",
+                        archive.display(),
+                        destination.display()
+                    )
+                })?;
+            tell(note);
             receipt(out, json, "extracted", &destination)?;
         }
         Command::Test { archive } => {
@@ -139,20 +156,24 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
             replacement,
         } => {
             member_path(&member)?;
-            engine::replace_member(&archive, &member, &replacement, &options).with_context(
-                || format!("could not replace {member:?} in {}", archive.display()),
-            )?;
+            let note = engine::replace_member(&archive, &member, &replacement, &options)
+                .with_context(|| {
+                    format!("could not replace {member:?} in {}", archive.display())
+                })?;
+            tell(note);
             receipt(out, json, "updated", &archive)?;
         }
         Command::Rename { archive, from, to } => {
             member_path(&from)?;
             member_path(&to)?;
-            engine::rename_member(&archive, &from, &to, &options).with_context(|| {
-                format!(
-                    "could not rename {from:?} to {to:?} in {}",
-                    archive.display()
-                )
-            })?;
+            let note =
+                engine::rename_member(&archive, &from, &to, &options).with_context(|| {
+                    format!(
+                        "could not rename {from:?} to {to:?} in {}",
+                        archive.display()
+                    )
+                })?;
+            tell(note);
             receipt(out, json, "updated", &archive)?;
         }
         Command::Formats => {
@@ -191,13 +212,15 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
             part_size,
             parity,
         } => {
-            recovery::split(&archive, &manifest, part_size, parity)
+            let note = recovery::split(&archive, &manifest, part_size, parity)
                 .with_context(|| format!("could not split {}", archive.display()))?;
+            tell(note);
             receipt(out, json, "split", &manifest)?;
         }
         Command::Join { manifest, output } => {
-            recovery::join(&manifest, &output)
+            let note = recovery::join(&manifest, &output)
                 .with_context(|| format!("could not join parts from {}", manifest.display()))?;
+            tell(note);
             receipt(out, json, "joined", &output)?;
         }
         Command::Protect {
@@ -205,8 +228,9 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
             recovery: recovery_path,
             block_size,
         } => {
-            recovery::protect(&archive, &recovery_path, block_size)
+            let note = recovery::protect(&archive, &recovery_path, block_size)
                 .with_context(|| format!("could not protect {}", archive.display()))?;
+            tell(note);
             receipt(out, json, "protected", &recovery_path)?;
         }
         Command::Repair {
@@ -214,8 +238,9 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
             recovery: recovery_path,
             output,
         } => {
-            recovery::repair(&archive, &recovery_path, &output)
+            let note = recovery::repair(&archive, &recovery_path, &output)
                 .with_context(|| format!("could not repair {}", archive.display()))?;
+            tell(note);
             receipt(out, json, "repaired", &output)?;
         }
     }
@@ -283,6 +308,14 @@ fn default_destination(archive: &Path) -> Result<PathBuf> {
                 .to_os_string();
         }
     }
+    // Without its extension, a name such as "...zip" would otherwise select a parent directory.
+    if stem
+        .to_string_lossy()
+        .chars()
+        .all(|character| matches!(character, '.' | ' '))
+    {
+        stem.push(".extracted");
+    }
     Ok(archive.with_file_name(stem))
 }
 
@@ -321,8 +354,9 @@ fn update(
     options: &Options,
 ) -> Result<()> {
     validate_members(remove)?;
-    engine::update(archive, add, remove, options)
+    let note = engine::update(archive, add, remove, options)
         .with_context(|| format!("could not update {}", archive.display()))?;
+    tell(note);
     receipt(out, json, "updated", archive)
 }
 
@@ -361,6 +395,14 @@ fn inspect(out: &mut impl Write, json: bool, archive: &Path, options: &Options) 
         writeln!(out, "Files: {files}")?;
         writeln!(out, "Directories: {directories}")?;
         Ok(())
+    }
+}
+
+/// Tell the user on standard error that new files may lack the download mark. The files are
+/// written by now, so a closed standard error does not matter.
+fn tell(note: mark::Note) {
+    if let Some(note) = note {
+        let _ = writeln!(io::stderr().lock(), "{}: {note}", env!("CARGO_BIN_NAME"));
     }
 }
 
@@ -413,5 +455,16 @@ mod tests {
             default_destination(Path::new("extensionless")).unwrap(),
             Path::new("extensionless.extracted")
         );
+        for (archive, folder) in [
+            ("...zip", "...extracted"),
+            ("..zip", "..extracted"),
+            (".. .zip", ".. .extracted"),
+            ("...tar.gz", "...extracted"),
+        ] {
+            assert_eq!(
+                default_destination(&Path::new("downloads").join(archive)).unwrap(),
+                Path::new("downloads").join(folder)
+            );
+        }
     }
 }

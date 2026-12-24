@@ -11,8 +11,9 @@ use std::{
 };
 use zipwiz_model::{Entry, Options, Source, progress};
 
-/// How much memory the file list of an archive, or the decoders of one block, may use. A list
-/// takes about 600 to 800 bytes per file, so this has room for more than a million files.
+/// How much memory the file list of an archive may take, and each decoder. The library allows
+/// the decoders of one block four times as much together. A list takes about 600 to 800 bytes
+/// per file, so this has room for more than a million files.
 const MEMORY_LIMIT: usize = 1 << 30;
 
 fn encryption(password: &str) -> Result<AesEncoderOptions> {
@@ -49,7 +50,10 @@ pub(crate) fn create(path: &Path, sources: &[Source], options: &Options) -> Resu
             continue;
         }
         let mut config = Lzma2Options::from_level(level as u32);
-        config.set_dictionary_size(source.size.min(capacity).max(4096) as u32);
+        // The library rounds the size down when it records it, and readers then reject the file.
+        // It records powers of two exactly.
+        let dictionary = source.size.min(capacity).max(4096).next_power_of_two();
+        config.set_dictionary_size(dictionary as u32);
         let mut methods = Vec::new();
         if let Some(password) = options.password.as_deref() {
             methods.push(encryption(password)?.into());

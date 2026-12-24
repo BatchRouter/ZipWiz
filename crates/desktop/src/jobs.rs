@@ -346,15 +346,15 @@ pub(crate) fn reveal(path: &Path) -> Result<()> {
 }
 
 /// A folder as one Explorer argument. The quotes keep a comma in its name from starting another
-/// option, and the final separator keeps `Report` from naming `Report.exe` beside it. That
-/// separator is doubled, because a single one would escape the closing quote.
+/// option, and the final separator keeps `Report` from naming `Report.exe` beside it. Explorer
+/// doesn't read that separator as an escape, and opens Documents if it is doubled.
 #[cfg(any(windows, test))]
 fn explorer_folder(path: &Path) -> Result<std::ffi::OsString> {
     let bytes = path.as_os_str().as_encoded_bytes();
     anyhow::ensure!(!bytes.contains(&b'"'), "the folder name contains a quote");
     let mut argument = std::ffi::OsString::from("\"");
     argument.push(path);
-    argument.push(if bytes.ends_with(b"\\") { r"\" } else { r"\\" });
+    argument.push(if bytes.ends_with(b"\\") { "" } else { r"\" });
     argument.push("\"");
     Ok(argument)
 }
@@ -366,11 +366,11 @@ mod tests {
     #[test]
     fn explorer_receives_a_folder_as_one_quoted_argument() {
         for (path, expected) in [
-            (r"E:\photos,/select,x", r#""E:\photos,/select,x\\""#),
-            (r"E:\a b, c", r#""E:\a b, c\\""#),
-            (r"E:\Report", r#""E:\Report\\""#),
-            (r"E:\Report\", r#""E:\Report\\""#),
-            (r"C:\", r#""C:\\""#),
+            (r"E:\photos,/select,x", r#""E:\photos,/select,x\""#),
+            (r"E:\a b, c", r#""E:\a b, c\""#),
+            (r"E:\Report", r#""E:\Report\""#),
+            (r"E:\Report\", r#""E:\Report\""#),
+            (r"C:\", r#""C:\""#),
         ] {
             let argument = explorer_folder(Path::new(path)).unwrap();
             assert_eq!(argument, expected);

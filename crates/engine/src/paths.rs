@@ -148,6 +148,35 @@ fn ascii_keys_match_the_unicode_key() {
     }
 }
 
+#[cfg(test)]
+#[test]
+fn catalog_finds_conflicts_below_shared_parents() {
+    let deep = format!("{}file", "a/".repeat(16_000));
+    assert!(
+        catalog([
+            (deep.as_str(), false),
+            ("Top/Sub/one", false),
+            ("Top", true)
+        ])
+        .is_ok()
+    );
+    for names in [
+        [("Top/Sub/one", false), ("Top/Sub/one", false)],
+        [("Top/Sub", false), ("Top/Sub/one", false)],
+        [("Top/Sub/one", false), ("Top/Sub", false)],
+        [("Top", true), ("Top", true)],
+        [("Top/caf\u{e9}/one", false), ("Top/cafe\u{301}/two", false)],
+    ] {
+        assert!(catalog(names).is_err(), "{names:?}");
+    }
+    assert_eq!(
+        catalog([("Top/Sub/one", false), ("Top/sub/two", false)])
+            .unwrap_err()
+            .to_string(),
+        r#"portable member-name collision: "Top/Sub" and "Top/sub""#
+    );
+}
+
 pub(crate) fn is_within(path: &Path, root: &Path) -> bool {
     #[cfg(windows)]
     {
@@ -297,34 +326,43 @@ pub(crate) fn finish_sources(files: &mut [Source]) -> Result<()> {
     Ok(())
 }
 
-#[derive(Clone, Copy)]
 struct Name<'a> {
+    id: usize,
     spelling: &'a str,
     directory: bool,
     explicit: bool,
 }
 
+/// Names are kept per component below their parent, so memory follows the length of the names
+/// instead of growing with the square of their depth.
 fn catalog<'a>(entries: impl IntoIterator<Item = (&'a str, bool)>) -> Result<()> {
-    let mut names = HashMap::<String, Name>::new();
+    let mut names = HashMap::<(usize, String), Name>::new();
     for (path, directory) in entries {
         member_path(path)?;
+        let mut parent = 0;
+        let mut start = 0;
         for end in path
             .match_indices('/')
             .map(|(index, _)| index)
             .chain(std::iter::once(path.len()))
         {
-            let spelling = &path[..end];
+            let component = &path[start..end];
             let explicit = end == path.len();
             let directory = !explicit || directory;
-            let previous = names.entry(portable_key(spelling)).or_insert(Name {
-                spelling,
-                directory,
-                explicit: false,
-            });
+            let id = names.len() + 1;
+            let previous = names
+                .entry((parent, portable_key(component)))
+                .or_insert(Name {
+                    id,
+                    spelling: component,
+                    directory,
+                    explicit: false,
+                });
+            let spelling = &path[..end];
             ensure!(
-                previous.spelling == spelling,
+                previous.spelling == component,
                 "portable member-name collision: {:?} and {spelling:?}",
-                previous.spelling
+                format!("{}{}", &path[..start], previous.spelling)
             );
             ensure!(
                 previous.directory == directory,
@@ -335,6 +373,8 @@ fn catalog<'a>(entries: impl IntoIterator<Item = (&'a str, bool)>) -> Result<()>
                 "duplicate archive member: {spelling:?}"
             );
             previous.explicit |= explicit;
+            parent = previous.id;
+            start = end + 1;
         }
     }
     Ok(())

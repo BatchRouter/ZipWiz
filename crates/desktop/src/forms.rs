@@ -282,18 +282,15 @@ impl CreateForm {
             ("Maximum", "Spend more effort reducing archive size"),
         ];
         let palette = wiz_ui::palette(ui.ctx());
-        ui.label(RichText::new("Compression effort").strong());
+        let label = ui.label(RichText::new("Compression effort").strong()).id;
         let before = self.effort;
-        ui.scope(|ui| {
-            ui.spacing_mut().slider_width = (ui.available_width() - 150.0).clamp(100.0, 325.0);
+        ui.horizontal(|ui| {
+            let width = (ui.available_width() - 150.0).clamp(100.0, 325.0);
+            ui.add(wiz_ui::Slider::new(&mut self.effort, 0..=2).width(width))
+                .labelled_by(label)
+                .on_hover_text("Compression effort. Use the arrow keys or choose a preset below.");
             let position = PRESETS[usize::from(self.effort)].0;
-            ui.add(
-                egui::Slider::new(&mut self.effort, 0..=2)
-                    .show_value(false)
-                    .trailing_fill(true)
-                    .text(RichText::new(position).color(palette.accent).strong()),
-            )
-            .on_hover_text("Compression effort. Use the arrow keys or choose a preset below.");
+            ui.label(RichText::new(position).color(palette.accent).strong());
         });
         ui.horizontal_wrapped(|ui| {
             for (position, (name, description)) in (0u8..=2).zip(PRESETS) {

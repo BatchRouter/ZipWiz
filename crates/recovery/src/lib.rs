@@ -1,7 +1,7 @@
 //! Verified volume sets and single-parity recovery for exact archive bytes.
 //!
-//! Files written from a downloaded archive or volume are marked as downloaded too. Each operation
-//! returns `false` when the destination cannot store that mark.
+//! Files written from a downloaded archive or volume are marked as downloaded too, and
+//! each operation returns a note when that did not work.
 
 mod io_support;
 mod layout;
@@ -15,7 +15,7 @@ use std::path::Path;
 use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
 use tempfile::NamedTempFile;
-use zipwiz_model::mark::Mark;
+use zipwiz_model::mark::{Mark, Note};
 
 use crate::io_support::{
     BUFFER_BYTES, FileRange, PublishedParts, close_staged, ensure_new, finish_hash, hash_stream,
@@ -28,10 +28,10 @@ use crate::layout::{
 };
 
 /// Write a manifest and adjacent regular-file volumes, optionally with XOR parity.
-pub fn split(archive: &Path, manifest: &Path, part_bytes: u64, parity: bool) -> Result<bool> {
+pub fn split(archive: &Path, manifest: &Path, part_bytes: u64, parity: bool) -> Result<Note> {
     ensure_new(manifest)?;
     let mut source = open_regular(archive)?;
-    let mark = Mark::read([archive])?;
+    let mark = Mark::read([archive]);
     let initial = source.metadata()?;
     let archive_bytes = initial.len();
     let count = unit_count(archive_bytes, part_bytes, MAX_VOLUME_BYTES)?;
@@ -126,9 +126,9 @@ pub fn split(archive: &Path, manifest: &Path, part_bytes: u64, parity: bool) -> 
     let mut manifest_file = NamedTempFile::new_in(staging.path())?;
     write_json(&mut manifest_file, &envelope)?;
     let staged_manifest = close_staged(manifest_file)?;
-    let mut marked = mark.apply(&staged_manifest)?;
+    mark.apply(&staged_manifest)?;
     for (temporary, _) in &staged {
-        marked &= mark.apply(temporary)?;
+        mark.apply(temporary)?;
     }
 
     let mut published = PublishedParts::default();
@@ -138,7 +138,7 @@ pub fn split(archive: &Path, manifest: &Path, part_bytes: u64, parity: bool) -> 
     }
     publish_staged(staged_manifest, manifest)?;
     published.commit();
-    Ok(marked)
+    Ok(mark.note())
 }
 
 fn write_json(writer: &mut NamedTempFile, value: &impl serde::Serialize) -> Result<()> {
@@ -212,7 +212,7 @@ fn load_volumes(manifest: &Path) -> Result<VolumeSet> {
 
 /// Join a volume set into a new file and reconstruct a single damaged part per
 /// group when its verified parity volume is available.
-pub fn join(manifest: &Path, output: &Path) -> Result<bool> {
+pub fn join(manifest: &Path, output: &Path) -> Result<Note> {
     ensure_new(output)?;
     let set = load_volumes(manifest)?;
     let directory = parent(manifest);
@@ -221,7 +221,7 @@ pub fn join(manifest: &Path, output: &Path) -> Result<bool> {
         volumes
             .map(|volume| directory.join(&volume.name))
             .chain([manifest.to_path_buf()]),
-    )?;
+    );
     let mut temp = NamedTempFile::new_in(parent(output))?;
     let mut restore = Restore::new(temp.as_file_mut());
     for (index, group) in set.parts.chunks(GROUP_UNITS).enumerate() {
@@ -250,10 +250,10 @@ pub fn join(manifest: &Path, output: &Path) -> Result<bool> {
 }
 
 /// Write a recovery record with hashes and one XOR parity block per eight input blocks.
-pub fn protect(archive: &Path, recovery: &Path, block_bytes: u64) -> Result<bool> {
+pub fn protect(archive: &Path, recovery: &Path, block_bytes: u64) -> Result<Note> {
     ensure_new(recovery)?;
     let mut source = open_regular(archive)?;
-    let mark = Mark::read([archive])?;
+    let mark = Mark::read([archive]);
     let initial = source.metadata()?;
     let archive_bytes = initial.len();
     let count = unit_count(archive_bytes, block_bytes, MAX_BLOCK_BYTES)?;
@@ -356,11 +356,11 @@ fn load_protection(file: &mut File) -> Result<Protection> {
 
 /// Rebuild a protected archive into a new file using its original block hashes
 /// and parity record. Each group can recover a single changed or absent block.
-pub fn repair(archive: &Path, recovery: &Path, output: &Path) -> Result<bool> {
+pub fn repair(archive: &Path, recovery: &Path, output: &Path) -> Result<Note> {
     ensure_new(output)?;
     let source = open_regular(archive)?;
     let mut record = open_regular(recovery)?;
-    let mark = Mark::read([archive, recovery])?;
+    let mark = Mark::read([archive, recovery]);
     let meta = load_protection(&mut record)?;
     let source_bytes = source.metadata()?.len();
     ensure!(

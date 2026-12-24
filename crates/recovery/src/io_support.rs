@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
 use tempfile::{NamedTempFile, TempPath};
-use zipwiz_model::mark::Mark;
+use zipwiz_model::mark::{Mark, Note};
 
 use crate::layout::Unit;
 
@@ -91,11 +91,11 @@ pub(crate) fn publish_staged(temp: TempPath, path: &Path) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn publish(temp: NamedTempFile, path: &Path, mark: &Mark) -> Result<bool> {
+pub(crate) fn publish(temp: NamedTempFile, path: &Path, mark: &Mark) -> Result<Note> {
     let staged = close_staged(temp)?;
-    let marked = mark.apply(&staged)?;
+    mark.apply(&staged)?;
     publish_staged(staged, path)?;
-    Ok(marked)
+    Ok(mark.note())
 }
 
 #[derive(Default)]

@@ -14,6 +14,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::{Duration, Instant};
 use wiz_ui::{Button, Palette, Product};
+use zipwiz_model::mark::MARKING;
 use zipwiz_model::progress::{self, Progress};
 use zipwiz_model::{Capability, Options};
 
@@ -102,6 +103,9 @@ fn progress_detail(snapshot: progress::Snapshot, phase_elapsed: Duration) -> Str
     // 7-Zip reports this phase as a percentage, not in bytes.
     if snapshot.phase == "Checking every member" {
         return "7-Zip is verifying each member's data and checksum".into();
+    }
+    if snapshot.phase == MARKING {
+        return format!("{} of {} files and folders", snapshot.done, snapshot.total);
     }
     let mut parts = vec![if snapshot.total > 0 {
         format!(
@@ -343,10 +347,7 @@ impl Desktop {
             }
             Ok(Output::Message(message)) => self.notice = Some(Notice::Info(message)),
             Ok(Output::Saved(message, path)) => {
-                self.notice = Some(Notice::Saved(
-                    format!("{message} to {}", path.display()),
-                    path,
-                ))
+                self.notice = Some(Notice::Saved(message, path));
             }
             Err(error) if progress::is_cancellation(&error) => {
                 self.pending_archive = None;
@@ -837,7 +838,7 @@ impl Desktop {
                     ui.add(
                         egui::Label::new(RichText::new(message).small().color(SUCCESS)).truncate(),
                     )
-                    .on_hover_text(path.display().to_string());
+                    .on_hover_text(format!("{message}\n{}", path.display()));
                     if ui.link(RichText::new("Show in folder").small()).clicked() {
                         reveal = Some(path.clone());
                     }

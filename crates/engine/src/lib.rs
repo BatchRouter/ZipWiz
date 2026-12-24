@@ -13,9 +13,10 @@ use std::path::{Path, PathBuf};
 pub use anyhow;
 pub use estimate::{Estimate, estimate};
 pub use zipwiz_model::{
-    Capability, Entry, Options, Preset, Source, mark::Mark, member_path, progress, selected,
+    Capability, Entry, Options, Preset, Source, mark, member_path, progress, selected,
 };
 
+use mark::{Mark, Note};
 use paths::{
     canonical_target, check_members, collect_for_restore, collect_inputs, collect_tree,
     existing_path, finish_sources, inspect, is_within, nearest_directory, validate_entries,
@@ -286,16 +287,15 @@ pub fn list(archive: &Path, options: &Options) -> Result<Vec<Entry>> {
 }
 
 /// Restore all members or the named members and directory subtrees. Files restored from a
-/// downloaded archive are marked as downloaded too. Returns `false` when the destination cannot
-/// store that mark.
-pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Options) -> Result<bool> {
+/// downloaded archive are marked as downloaded too, and a note says when that did not work.
+pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Options) -> Result<Note> {
     let path = archive_file(archive)?;
     let root = canonical_target(dest)?;
     ensure!(
         !is_within(&root, &path),
         "the extraction destination overlaps the archive"
     );
-    let mark = Mark::read(volumes(&path))?;
+    let mark = Mark::read(volumes(&path));
     let scratch = extraction_stage(&root)?;
     let backend = Backend::read(&path)?;
     progress::phase("Checking archive", 0);
@@ -330,15 +330,11 @@ pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Option
     };
     let (sources, directories) = collect_for_restore(scratch.path())?;
     validate_restore(&entries, members, &sources)?;
-    let mut marked = true;
-    for source in &sources {
-        progress::checkpoint()?;
-        marked &= mark.apply(&source.path)?;
-    }
+    mark.apply_all(sources.iter().map(|source| source.path.as_path()))?;
     if !publish_new_destination(&root, &sources, &directories, &mark)? {
         publish_restore(&root, &sources, &directories, &mark)?;
     }
-    Ok(marked)
+    Ok(mark.note())
 }
 
 /// Verify data integrity and check that all member names are portable.
@@ -410,8 +406,14 @@ pub fn is_archive(path: &Path) -> bool {
 }
 
 /// Remove named members and append new inputs. To change an existing file explicitly,
-/// remove its old name first or use `replace_member`.
-pub fn update(archive: &Path, add: &[PathBuf], remove: &[String], options: &Options) -> Result<()> {
+/// remove its old name first or use `replace_member`. Every edit keeps the download mark on the
+/// archive, and a note says when that did not work.
+pub fn update(
+    archive: &Path,
+    add: &[PathBuf],
+    remove: &[String],
+    options: &Options,
+) -> Result<Note> {
     ensure!(
         !add.is_empty() || !remove.is_empty(),
         "provide archive members to add or remove"
@@ -440,7 +442,7 @@ pub fn replace_member(
     member: &str,
     replacement: &Path,
     options: &Options,
-) -> Result<()> {
+) -> Result<Note> {
     member_path(member)?;
     edit(archive, options, |target, _, files, work| {
         let entry = files
@@ -483,7 +485,7 @@ pub fn replace_member(
 }
 
 /// Rename an existing file or directory subtree within the original archive format.
-pub fn rename_member(archive: &Path, from: &str, to: &str, options: &Options) -> Result<()> {
+pub fn rename_member(archive: &Path, from: &str, to: &str, options: &Options) -> Result<Note> {
     member_path(from)?;
     member_path(to)?;
     ensure!(from != to, "choose a different name for the archive member");
@@ -511,7 +513,7 @@ fn edit(
     archive: &Path,
     options: &Options,
     changes: impl FnOnce(&Path, &[Entry], &mut Vec<Source>, &Path) -> Result<()>,
-) -> Result<()> {
+) -> Result<Note> {
     let path = archive_file(archive)?;
     let mut original = Original::lock(&path)?;
     let work = stage_in(path.parent().context("missing archive parent")?)?;

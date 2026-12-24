@@ -6,8 +6,9 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 use std::time::SystemTime;
 use zipwiz_engine as engine;
+use zipwiz_model::mark::Note;
 use zipwiz_model::progress::{self, Progress};
-use zipwiz_model::{Entry, Options, mark, member_path};
+use zipwiz_model::{Entry, Options, member_path};
 use zipwiz_recovery as recovery;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -137,7 +138,7 @@ impl Job {
                 }
                 let total = requests.len();
                 let first = requests.first().map(|(_, target)| target.clone());
-                let mut marked = true;
+                let mut note = None;
                 for (completed, (archive, target)) in requests.into_iter().enumerate() {
                     if target.exists() {
                         bail!(
@@ -145,29 +146,30 @@ impl Job {
                             target.display()
                         );
                     }
-                    marked &= engine::extract(&archive, &target, &members, &options).with_context(|| {
+                    let extracted = engine::extract(&archive, &target, &members, &options).with_context(|| {
                         format!("Could not restore {}. {completed} of {total} archives were already restored.",
                             archive.display())
                     })?;
+                    note = note.or(extracted);
                 }
                 let message = format!(
                     "Extracted {total} {}",
                     if total == 1 { "archive" } else { "archives" }
                 );
-                if !marked {
-                    return Ok(Output::Message(note_mark(message, false)));
-                }
-                Ok(match first {
+                let shown = match first {
                     // One archive: reveal its new folder. Several: reveal the shared parent.
                     // Finder selects an item in its parent, so there the first one does.
-                    Some(target) if total == 1 || cfg!(target_os = "macos") => {
-                        Output::Saved(message, target)
+                    Some(target) if total == 1 || cfg!(target_os = "macos") => Some(target),
+                    Some(target) => target.parent().map(Path::to_owned),
+                    None => None,
+                };
+                Ok(match (shown, note) {
+                    (Some(path), None) => {
+                        Output::Saved(format!("{message} to {}", path.display()), path)
                     }
-                    Some(target) => match target.parent() {
-                        Some(parent) => Output::Saved(message, parent.to_owned()),
-                        None => Output::Message(message),
-                    },
-                    None => Output::Message(message),
+                    // The status bar has one line, and the link shows where the files are.
+                    (Some(path), note) => Output::Saved(with_note(&message, note), path),
+                    (None, note) => Output::Message(with_note(&message, note)),
                 })
             }
             Self::Test(archive, options) => {
@@ -176,20 +178,20 @@ impl Job {
             }
             Self::Update(archive, add, remove, options, stamp) => {
                 stamp.check(&archive)?;
-                engine::update(&archive, &add, &remove, &options)?;
-                load_after_save(archive, options, "Archive updated")
+                let note = engine::update(&archive, &add, &remove, &options)?;
+                load_after_save(archive, options, &with_note("Archive updated", note))
             }
             Self::Rename(archive, member, destination, options, stamp) => {
                 stamp.check(&archive)?;
-                engine::rename_member(&archive, &member, &destination, &options)?;
-                load_after_save(archive, options, "Member renamed")
+                let note = engine::rename_member(&archive, &member, &destination, &options)?;
+                load_after_save(archive, options, &with_note("Member renamed", note))
             }
             Self::StageEdit(archive, member, options, stamp) => {
                 stamp.check(&archive)?;
                 let relative = member_path(&member)?;
                 let directory = tempfile::Builder::new().prefix("zipwiz-edit-").tempdir()?;
                 let output = directory.path().join("working");
-                let marked = engine::extract(&archive, &output, &[member], &options)?;
+                let note = engine::extract(&archive, &output, &[member], &options)?;
                 stamp.check(&archive)?;
                 let file = output.join(relative);
                 if !file.is_file() {
@@ -200,52 +202,51 @@ impl Job {
                         file,
                         _directory: directory,
                     },
-                    note_mark("Working copy ready".into(), marked),
+                    with_note("Working copy ready", note),
                 ))
             }
             Self::SaveEdit(archive, member, replacement, options, stamp) => {
                 stamp.check(&archive)?;
-                engine::replace_member(&archive, &member, &replacement, &options)?;
-                load_after_save(archive, options, "Member saved back")
+                let note = engine::replace_member(&archive, &member, &replacement, &options)?;
+                load_after_save(archive, options, &with_note("Member saved back", note))
             }
             Self::Split(source, output, size, parity) => {
-                let marked = recovery::split(&source, &output, size, parity)?;
-                Ok(Output::Message(note_mark(
-                    format!("Created volumes for {}", output.display()),
-                    marked,
+                let note = recovery::split(&source, &output, size, parity)?;
+                Ok(Output::Message(with_note(
+                    &format!("Created volumes for {}", output.display()),
+                    note,
                 )))
             }
             Self::Join(source, output) => {
-                let marked = recovery::join(&source, &output)?;
-                Ok(Output::Message(note_mark(
-                    format!("Joined archive at {}", output.display()),
-                    marked,
+                let note = recovery::join(&source, &output)?;
+                Ok(Output::Message(with_note(
+                    &format!("Joined archive at {}", output.display()),
+                    note,
                 )))
             }
             Self::Protect(source, output, block) => {
-                let marked = recovery::protect(&source, &output, block)?;
-                Ok(Output::Message(note_mark(
-                    format!("Saved recovery data to {}", output.display()),
-                    marked,
+                let note = recovery::protect(&source, &output, block)?;
+                Ok(Output::Message(with_note(
+                    &format!("Saved recovery data to {}", output.display()),
+                    note,
                 )))
             }
             Self::Repair(archive, source, output) => {
-                let marked = recovery::repair(&archive, &source, &output)?;
-                Ok(Output::Message(note_mark(
-                    format!("Repaired archive saved to {}", output.display()),
-                    marked,
+                let note = recovery::repair(&archive, &source, &output)?;
+                Ok(Output::Message(with_note(
+                    &format!("Repaired archive saved to {}", output.display()),
+                    note,
                 )))
             }
         }
     }
 }
 
-/// Add a note when new files could not get the download mark of their archive.
-fn note_mark(message: String, marked: bool) -> String {
-    if marked {
-        message
-    } else {
-        format!("{message}. {}", mark::NOT_STORED)
+/// A result, and what the user should know about the download mark of the new files.
+fn with_note(message: &str, note: Note) -> String {
+    match note {
+        Some(note) => format!("{message}. {note}"),
+        None => message.into(),
     }
 }
 

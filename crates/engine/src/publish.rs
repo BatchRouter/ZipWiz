@@ -6,7 +6,10 @@ use std::io::{self, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 use tempfile::TempPath;
-use zipwiz_model::{Source, mark::Mark};
+use zipwiz_model::{
+    Source,
+    mark::{Mark, Note},
+};
 
 use crate::paths::{DirectoryAttrs, check_sibling, checked_path, inspect, nearest_directory};
 
@@ -44,7 +47,7 @@ impl Original {
             file,
             identity,
             metadata,
-            mark: Mark::read([path])?,
+            mark: Mark::read([path]),
         };
         original.verify(path)?;
         Ok(original)
@@ -76,11 +79,8 @@ impl Original {
         Ok(())
     }
 
-    pub(crate) fn publish(self, staged: &Path, target: &Path) -> Result<()> {
-        ensure!(
-            self.mark.apply(staged)?,
-            "the updated archive cannot keep its download mark"
-        );
+    pub(crate) fn publish(self, staged: &Path, target: &Path) -> Result<Note> {
+        self.mark.apply(staged)?;
         let replacement = File::options().write(true).open(staged)?;
         #[cfg(unix)]
         replacement.set_permissions(self.metadata.permissions())?;
@@ -90,7 +90,8 @@ impl Original {
         // Use the standard same-volume replacement, including Windows support
         // for renaming over an open file that permits deletion.
         fs::rename(staged, target)
-            .with_context(|| format!("replacing {} with the verified archive", target.display()))
+            .with_context(|| format!("replacing {} with the verified archive", target.display()))?;
+        Ok(self.mark.note())
     }
 }
 
@@ -154,18 +155,18 @@ impl FileIdentity {
 }
 
 #[derive(Default)]
-struct Restore {
+struct Restore<'a> {
     files: Vec<(PathBuf, FileIdentity)>,
     dirs: Vec<(PathBuf, FileIdentity)>,
     new_dirs: HashSet<PathBuf>,
     existing_mtimes: BTreeMap<PathBuf, (FileIdentity, SystemTime)>,
     preserve_existing_mtimes: bool,
     /// Download mark for the directories this restore creates.
-    mark: Mark,
+    mark: Option<&'a Mark>,
     committed: bool,
 }
 
-impl Drop for Restore {
+impl Drop for Restore<'_> {
     fn drop(&mut self) {
         if self.committed {
             return;
@@ -195,7 +196,7 @@ impl Drop for Restore {
     }
 }
 
-impl Restore {
+impl Restore<'_> {
     fn remember_parent(&mut self, path: &Path) -> Result<()> {
         if !self.preserve_existing_mtimes {
             return Ok(());
@@ -241,7 +242,9 @@ impl Restore {
                 Ok(identity) => {
                     self.dirs.push((path.to_path_buf(), identity));
                     self.new_dirs.insert(path.to_path_buf());
-                    self.mark.apply(path)?;
+                    if let Some(mark) = self.mark {
+                        mark.apply(path)?;
+                    }
                 }
                 Err(error) => {
                     if checked_path(path).is_ok() {
@@ -291,7 +294,7 @@ pub(crate) fn publish_restore(
     preflight_restore(root, files)?;
     let mut restore = Restore::default();
     restore.preserve_existing_mtimes = true;
-    restore.mark = mark.clone();
+    restore.mark = Some(mark);
     restore.make_missing_dirs(root)?;
     for file in files {
         let target = root.join(&file.name);

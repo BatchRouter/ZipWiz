@@ -33,7 +33,7 @@ Remove the installed app under **Settings → Apps → Installed apps → ZipWiz
 
 ## Linux
 
-Use `uname -m` to choose x64 (`x86_64`) or ARM64 (`aarch64`). The x64 build uses Ubuntu 22.04 as its baseline. The ARM64 build uses Ubuntu 24.04 and glibc 2.39. Both DEB and RPM packages install the desktop app and CLI.
+Use `uname -m` to choose x64 (`x86_64`) or ARM64 (`aarch64`). Both builds use Ubuntu 22.04 and glibc 2.35 as their baseline. ARM64 packages up to v0.3.7 need glibc 2.39, as in Ubuntu 24.04. Both DEB and RPM packages install the desktop app and CLI.
 
 ```sh
 sudo apt install ./zipwiz-linux-x64.deb
@@ -41,6 +41,15 @@ sudo dnf install ./zipwiz-linux-x64.rpm
 ```
 
 Run the one command for your package manager and replace `x64` with `arm64` when applicable. Launch **ZipWiz** from your applications menu. The full `.tar.gz` archive contains `zipwiz-desktop`, `zwz`, its backend and integration files. The `-cli.tar.gz` archive contains the standalone CLI and notices.
+
+From the release after v0.3.7, the AppImage is a single portable file with the desktop app, the CLI and the 7-Zip backend. It runs from your account without administrator rights. Make it executable and open it:
+
+```sh
+chmod +x zipwiz-linux-x64.AppImage
+./zipwiz-linux-x64.AppImage
+```
+
+It uses the OpenGL and X11 or Wayland libraries of your desktop and the glibc versions above. On a system without FUSE, add `--appimage-extract-and-run` as the first argument. For the CLI, link to the file under the name `zwz`, for example `ln -s "$PWD/zipwiz-linux-x64.AppImage" ~/.local/bin/zwz`. The AppImage does not add file-manager actions or register archive types. Use a native package or the shell installer for those. Delete the file to remove it.
 
 Nautilus actions require its Python extension loader (`python3-nautilus` on Debian-based distributions, `nautilus-python` on Fedora). Restart Nautilus after installing the loader and ZipWiz. Dolphin installs service menu entries for KDE 5 and KDE 6. The actions pass the selected local files or directories to ZipWiz together.
 
@@ -82,7 +91,7 @@ Each system keeps the choice of default app itself, so ZipWiz offers it in the s
 
 - **Windows:** the installer's File types option is on by default. It makes ZipWiz the default for ZIP, 7z, RAR, TAR, GZ, BZ2, XZ, ZST and `.zwz` files, unless you have already chosen another app for a type. To confirm every type at once, tick Confirm ZipWiz in Windows Default apps on the last page of the installer.
 - **macOS:** the app declares these archive types, so it appears under Open With.
-- **Linux:** add `--default-app` to the shell installer command.
+- **Linux:** add `--default-app` to the shell installer command. An AppImage or an extracted `.tar.gz` is not registered with the system, so it cannot be made the default.
 - **Every system:** in ZipWiz, choose View > Make ZipWiz the default for archives. On Windows, this opens Default apps, where you choose Set default.
 
 ## Bundled 7-Zip support

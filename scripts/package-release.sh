@@ -9,7 +9,7 @@ cd "$output"
 assets=(install.sh zipwiz-macos-universal.dmg)
 for arch in x64 arm64; do
     assets+=("zipwiz-windows-$arch-setup.exe" "zipwiz-windows-$arch-portable.zip" "zipwiz-windows-$arch-cli.zip")
-    assets+=("zipwiz-linux-$arch.deb" "zipwiz-linux-$arch.rpm" "zipwiz-linux-$arch.tar.gz" "zipwiz-linux-$arch-cli.tar.gz")
+    assets+=("zipwiz-linux-$arch.deb" "zipwiz-linux-$arch.rpm" "zipwiz-linux-$arch.tar.gz" "zipwiz-linux-$arch-cli.tar.gz" "zipwiz-linux-$arch.AppImage")
 done
 for arch in intel apple-silicon; do
     assets+=("zipwiz-macos-$arch.dmg" "zipwiz-macos-$arch.tar.gz" "zipwiz-macos-$arch-cli.tar.gz")

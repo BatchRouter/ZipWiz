@@ -850,16 +850,10 @@ impl Desktop {
                 }
             }
         });
-        if let Some(path) = reveal {
-            // Show a written archive inside its folder, or open a restored folder itself.
-            let folder = if path.is_dir() {
-                path
-            } else {
-                path.parent().map(Path::to_owned).unwrap_or(path)
-            };
-            if let Err(error) = jobs::reveal_directory(&folder) {
-                self.notice = Some(Notice::Error(format!("{error:#}")));
-            }
+        if let Some(path) = reveal
+            && let Err(error) = jobs::reveal(&path)
+        {
+            self.notice = Some(Notice::Error(format!("{error:#}")));
         }
     }
 

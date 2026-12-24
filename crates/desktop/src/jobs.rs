@@ -297,23 +297,73 @@ pub(crate) fn start_estimate(
     Ok(receiver)
 }
 
-pub(crate) fn reveal_directory(path: &Path) -> Result<()> {
+/// Open a restored folder, or the folder that holds a file. Finder selects the item instead,
+/// because opening a folder that is an application bundle would launch it.
+pub(crate) fn reveal(path: &Path) -> Result<()> {
+    let path = std::path::absolute(path)?;
+    #[cfg(not(target_os = "macos"))]
+    let folder = if path.is_dir() {
+        &path
+    } else {
+        path.parent().unwrap_or(&path)
+    };
+    #[cfg(target_os = "macos")]
+    let mut command = std::process::Command::new("/usr/bin/open");
+    #[cfg(target_os = "macos")]
+    command.arg("-R").arg(&path);
     #[cfg(target_os = "windows")]
     let mut command = crate::defaults::windows_program("explorer.exe");
-    #[cfg(target_os = "macos")]
-    let mut command = std::process::Command::new("open");
+    #[cfg(target_os = "windows")]
+    std::os::windows::process::CommandExt::raw_arg(&mut command, explorer_folder(folder)?);
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     let mut command = std::process::Command::new("xdg-open");
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    command.arg(folder);
     command
-        .arg(path)
         .spawn()
         .with_context(|| format!("Could not open {}", path.display()))?;
     Ok(())
 }
 
+/// A folder as one Explorer argument. The quotes keep a comma in its name from starting another
+/// option, and the final separator keeps `Report` from naming `Report.exe` beside it. That
+/// separator is doubled, because a single one would escape the closing quote.
+#[cfg(any(windows, test))]
+fn explorer_folder(path: &Path) -> Result<std::ffi::OsString> {
+    let bytes = path.as_os_str().as_encoded_bytes();
+    anyhow::ensure!(!bytes.contains(&b'"'), "the folder name contains a quote");
+    let mut argument = std::ffi::OsString::from("\"");
+    argument.push(path);
+    argument.push(if bytes.ends_with(b"\\") { r"\" } else { r"\\" });
+    argument.push("\"");
+    Ok(argument)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn explorer_receives_a_folder_as_one_quoted_argument() {
+        for (path, expected) in [
+            (r"E:\photos,/select,x", r#""E:\photos,/select,x\\""#),
+            (r"E:\a b, c", r#""E:\a b, c\\""#),
+            (r"E:\Report", r#""E:\Report\\""#),
+            (r"E:\Report\", r#""E:\Report\\""#),
+            (r"C:\", r#""C:\\""#),
+        ] {
+            let argument = explorer_folder(Path::new(path)).unwrap();
+            assert_eq!(argument, expected);
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                let mut command = crate::defaults::windows_program("explorer.exe");
+                command.raw_arg(&argument);
+                assert!(format!("{command:?}").ends_with(&format!(" {expected}")));
+            }
+        }
+        assert!(explorer_folder(Path::new("E:\\a\"b")).is_err());
+    }
 
     #[test]
     fn modified_archive_requires_reopening() {

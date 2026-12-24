@@ -7,7 +7,7 @@ use std::sync::mpsc::{self, Receiver};
 use std::time::SystemTime;
 use zipwiz_engine as engine;
 use zipwiz_model::progress::{self, Progress};
-use zipwiz_model::{Entry, Options, member_path};
+use zipwiz_model::{Entry, Options, mark, member_path};
 use zipwiz_recovery as recovery;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -53,7 +53,7 @@ pub(crate) struct WorkingCopy {
 pub(crate) enum Output {
     Dropped(PathBuf, bool),
     Archive(Loaded, String),
-    WorkingCopy(WorkingCopy),
+    WorkingCopy(WorkingCopy, String),
     Message(String),
     /// A finished job wrote files at this path, which the user can reveal.
     Saved(String, PathBuf),
@@ -137,6 +137,7 @@ impl Job {
                 }
                 let total = requests.len();
                 let first = requests.first().map(|(_, target)| target.clone());
+                let mut marked = true;
                 for (completed, (archive, target)) in requests.into_iter().enumerate() {
                     if target.exists() {
                         bail!(
@@ -144,7 +145,7 @@ impl Job {
                             target.display()
                         );
                     }
-                    engine::extract(&archive, &target, &members, &options).with_context(|| {
+                    marked &= engine::extract(&archive, &target, &members, &options).with_context(|| {
                         format!("Could not restore {}. {completed} of {total} archives were already restored.",
                             archive.display())
                     })?;
@@ -153,6 +154,9 @@ impl Job {
                     "Extracted {total} {}",
                     if total == 1 { "archive" } else { "archives" }
                 );
+                if !marked {
+                    return Ok(Output::Message(note_mark(message, false)));
+                }
                 Ok(match first {
                     // One archive: reveal its new folder. Several: reveal the shared parent.
                     Some(target) if total == 1 => Output::Saved(message, target),
@@ -182,16 +186,19 @@ impl Job {
                 let relative = member_path(&member)?;
                 let directory = tempfile::Builder::new().prefix("zipwiz-edit-").tempdir()?;
                 let output = directory.path().join("working");
-                engine::extract(&archive, &output, &[member], &options)?;
+                let marked = engine::extract(&archive, &output, &[member], &options)?;
                 stamp.check(&archive)?;
                 let file = output.join(relative);
                 if !file.is_file() {
                     bail!("The archive did not produce the requested regular file.");
                 }
-                Ok(Output::WorkingCopy(WorkingCopy {
-                    file,
-                    _directory: directory,
-                }))
+                Ok(Output::WorkingCopy(
+                    WorkingCopy {
+                        file,
+                        _directory: directory,
+                    },
+                    note_mark("Working copy ready".into(), marked),
+                ))
             }
             Self::SaveEdit(archive, member, replacement, options, stamp) => {
                 stamp.check(&archive)?;
@@ -199,34 +206,43 @@ impl Job {
                 load_after_save(archive, options, "Member saved back")
             }
             Self::Split(source, output, size, parity) => {
-                recovery::split(&source, &output, size, parity)?;
-                Ok(Output::Message(format!(
-                    "Created volumes for {}",
-                    output.display()
+                let marked = recovery::split(&source, &output, size, parity)?;
+                Ok(Output::Message(note_mark(
+                    format!("Created volumes for {}", output.display()),
+                    marked,
                 )))
             }
             Self::Join(source, output) => {
-                recovery::join(&source, &output)?;
-                Ok(Output::Message(format!(
-                    "Joined archive at {}",
-                    output.display()
+                let marked = recovery::join(&source, &output)?;
+                Ok(Output::Message(note_mark(
+                    format!("Joined archive at {}", output.display()),
+                    marked,
                 )))
             }
             Self::Protect(source, output, block) => {
-                recovery::protect(&source, &output, block)?;
-                Ok(Output::Message(format!(
-                    "Saved recovery data to {}",
-                    output.display()
+                let marked = recovery::protect(&source, &output, block)?;
+                Ok(Output::Message(note_mark(
+                    format!("Saved recovery data to {}", output.display()),
+                    marked,
                 )))
             }
             Self::Repair(archive, source, output) => {
-                recovery::repair(&archive, &source, &output)?;
-                Ok(Output::Message(format!(
-                    "Repaired archive saved to {}",
-                    output.display()
+                let marked = recovery::repair(&archive, &source, &output)?;
+                Ok(Output::Message(note_mark(
+                    format!("Repaired archive saved to {}", output.display()),
+                    marked,
                 )))
             }
         }
+    }
+}
+
+/// Add a note when new files could not get the download mark of their archive.
+fn note_mark(message: String, marked: bool) -> String {
+    if marked {
+        message
+    } else {
+        format!("{message}. {}", mark::NOT_STORED)
     }
 }
 

@@ -17,7 +17,7 @@ zwz test reports.zwz
 
 The default preset is `standard`. Set `--preset quick` for a shorter creation time or `--preset maximum` for a denser archive. `--level` is a backend-specific override. `--format` sets the archive format explicitly when the filename extension is insufficient or you want to override it. Run `zwz formats` for the read, create, and password capabilities built into your copy.
 
-`extract` takes a destination as its second positional argument or as `--output DIR`. With neither argument it creates a sibling folder named after the archive, such as `backups/reports` for `backups/reports.tar.zst`. An archive without an extension, or with only dots or spaces before it, uses a sibling folder ending in `.extracted`. Extraction can add files to an existing directory and fails when it would overwrite an existing file.
+`extract` takes a destination as its second positional argument or as `--output DIR`. With neither argument it creates a sibling folder named after the archive, such as `backups/reports` for `backups/reports.tar.zst`. An archive without an extension, or with only dots or spaces before it, uses a sibling folder ending in `.extracted`. Extraction can add files to an existing directory and fails when it would overwrite an existing file. Files from a downloaded archive [stay marked as downloaded](operations.md#downloaded-archives) on Windows and macOS.
 
 Use `--member NAME` more than once to select several members for listing, finding, or extracting. Member names come from `zwz list` and use `/` between path components on every platform. A directory selection includes its descendants. `find` searches member names by case-insensitive substring.
 

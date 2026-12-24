@@ -105,6 +105,74 @@ pub(crate) fn existing_path(path: &Path) -> Result<(PathBuf, Metadata)> {
     Ok((fs::canonicalize(&path)?, meta))
 }
 
+/// The set that a RAR volume belongs to: `a` for `a.rar`, `a.r00` and `a.part2.rar`.
+fn rar_set(path: &Path) -> Option<String> {
+    let number = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+    let name = path.file_name()?.to_str()?.to_ascii_lowercase();
+    let (stem, extension) = name.rsplit_once('.')?;
+    let volume = extension
+        .strip_prefix(|first: char| matches!(first, 'r'..='z'))
+        .is_some_and(|rest| rest.len() == 2 && number(rest));
+    if extension != "rar" && !volume {
+        return None;
+    }
+    let set = stem
+        .rsplit_once(".part")
+        .filter(|(_, part)| number(part))
+        .map_or(stem, |(set, _)| set);
+    Some(set.to_owned())
+}
+
+/// The files that hold an archive. 7-Zip opens the other volumes of a RAR set by itself.
+pub(crate) fn volumes(archive: &Path) -> Vec<PathBuf> {
+    let mut files = vec![archive.to_path_buf()];
+    if let Some(set) = rar_set(archive)
+        && let Some(parent) = archive.parent()
+        && let Ok(items) = fs::read_dir(parent)
+    {
+        files.extend(
+            items
+                .flatten()
+                .map(|item| item.path())
+                .filter(|path| rar_set(path).as_ref() == Some(&set)),
+        );
+    }
+    files
+}
+
+#[cfg(test)]
+#[test]
+fn finds_the_other_volumes_of_a_rar_set() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let found = |name: &str| {
+        let mut names: Vec<_> = volumes(&temp.path().join(name))
+            .iter()
+            .map(|path| path.file_name().unwrap().to_str().unwrap().to_owned())
+            .collect();
+        names.sort();
+        names.dedup();
+        names
+    };
+    for name in [
+        "a.part1.rar",
+        "A.part2.RAR",
+        "a.zip",
+        "a.rtf",
+        "ab.rar",
+        "b.rar",
+        "b.r00",
+        "b.s01",
+        "b.parts.rar",
+        "b.r00.txt",
+    ] {
+        fs::write(temp.path().join(name), "")?;
+    }
+    assert_eq!(found("a.part1.rar"), ["A.part2.RAR", "a.part1.rar"]);
+    assert_eq!(found("b.rar"), ["b.r00", "b.rar", "b.s01"]);
+    assert_eq!(found("a.zip"), ["a.zip"]);
+    Ok(())
+}
+
 pub(crate) fn nearest_directory(path: &Path) -> Result<PathBuf> {
     let mut parent = path;
     loop {

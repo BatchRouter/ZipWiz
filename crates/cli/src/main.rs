@@ -9,7 +9,7 @@ use anyhow::{Context, Result, bail};
 use clap::{CommandFactory, Parser, error::ErrorKind};
 use serde::Serialize;
 use zipwiz_engine as engine;
-use zipwiz_model::{Entry, Options, member_path, selected};
+use zipwiz_model::{Entry, Options, mark, member_path, selected};
 use zipwiz_recovery as recovery;
 
 use args::{Cli, Command};
@@ -118,13 +118,15 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
                 Some(destination) => destination,
                 None => default_destination(&archive)?,
             };
-            engine::extract(&archive, &destination, &members, &options).with_context(|| {
-                format!(
-                    "could not extract {} to {}",
-                    archive.display(),
-                    destination.display()
-                )
-            })?;
+            let marked =
+                engine::extract(&archive, &destination, &members, &options).with_context(|| {
+                    format!(
+                        "could not extract {} to {}",
+                        archive.display(),
+                        destination.display()
+                    )
+                })?;
+            note_mark(marked)?;
             receipt(out, json, "extracted", &destination)?;
         }
         Command::Test { archive } => {
@@ -206,13 +208,15 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
             part_size,
             parity,
         } => {
-            recovery::split(&archive, &manifest, part_size, parity)
+            let marked = recovery::split(&archive, &manifest, part_size, parity)
                 .with_context(|| format!("could not split {}", archive.display()))?;
+            note_mark(marked)?;
             receipt(out, json, "split", &manifest)?;
         }
         Command::Join { manifest, output } => {
-            recovery::join(&manifest, &output)
+            let marked = recovery::join(&manifest, &output)
                 .with_context(|| format!("could not join parts from {}", manifest.display()))?;
+            note_mark(marked)?;
             receipt(out, json, "joined", &output)?;
         }
         Command::Protect {
@@ -220,8 +224,9 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
             recovery: recovery_path,
             block_size,
         } => {
-            recovery::protect(&archive, &recovery_path, block_size)
+            let marked = recovery::protect(&archive, &recovery_path, block_size)
                 .with_context(|| format!("could not protect {}", archive.display()))?;
+            note_mark(marked)?;
             receipt(out, json, "protected", &recovery_path)?;
         }
         Command::Repair {
@@ -229,8 +234,9 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
             recovery: recovery_path,
             output,
         } => {
-            recovery::repair(&archive, &recovery_path, &output)
+            let marked = recovery::repair(&archive, &recovery_path, &output)
                 .with_context(|| format!("could not repair {}", archive.display()))?;
+            note_mark(marked)?;
             receipt(out, json, "repaired", &output)?;
         }
     }
@@ -385,6 +391,19 @@ fn inspect(out: &mut impl Write, json: bool, archive: &Path, options: &Options) 
         writeln!(out, "Directories: {directories}")?;
         Ok(())
     }
+}
+
+/// Say on standard error when new files could not get the download mark of their archive.
+fn note_mark(marked: bool) -> io::Result<()> {
+    if marked {
+        return Ok(());
+    }
+    writeln!(
+        io::stderr().lock(),
+        "{}: {}",
+        env!("CARGO_BIN_NAME"),
+        mark::NOT_STORED
+    )
 }
 
 fn receipt(out: &mut impl Write, json: bool, action: &str, path: &Path) -> Result<()> {

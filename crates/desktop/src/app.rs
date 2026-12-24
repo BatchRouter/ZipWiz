@@ -335,11 +335,11 @@ impl Desktop {
                     Notice::Info(message)
                 });
             }
-            Ok(Output::WorkingCopy(working)) => {
+            Ok(Output::WorkingCopy(working, message)) => {
                 if let Some(Dialog::Edit(form)) = &mut self.dialog {
                     form.working = Some(working);
                 }
-                self.notice = Some(Notice::Info("Working copy ready".into()));
+                self.notice = Some(Notice::Info(message));
             }
             Ok(Output::Message(message)) => self.notice = Some(Notice::Info(message)),
             Ok(Output::Saved(message, path)) => {
@@ -827,7 +827,10 @@ impl Desktop {
             match &self.notice {
                 Some(Notice::Info(message)) => {
                     mark(ui, Icon::Check, 13.0, SUCCESS, SUCCESS);
-                    ui.label(RichText::new(message).small().color(SUCCESS));
+                    ui.add(
+                        egui::Label::new(RichText::new(message).small().color(SUCCESS)).truncate(),
+                    )
+                    .on_hover_text(message);
                 }
                 Some(Notice::Saved(message, path)) => {
                     mark(ui, Icon::Check, 13.0, SUCCESS, SUCCESS);

@@ -6,6 +6,22 @@ Create verifies a complete staged archive before publishing it at a new name. Ex
 
 Extract accepts an empty selection for all members. A named directory includes its descendants. Extraction starts in a private directory. The engine checks the restored catalogue before publication and rejects links, directory/file overlaps, portable spelling collisions, and file overwrites. An existing output directory can receive new files and matching directories. Files keep their staged modified times and safe Unix modes. Newly created directories receive their own metadata after children, and existing directories keep their own modes and modified times. Publication is exclusive per file. If publication fails, the engine attempts to remove the files it published and directories it can remove while empty. Other applications can observe the individual publishes of a merge.
 
+## Downloaded archives
+
+Windows and macOS mark files that a browser or mail app saves. SmartScreen, Office Protected View and Gatekeeper check a file because of that mark. When an archive carries it, ZipWiz puts it on everything it writes from that archive:
+
+- Extraction, including selected members and desktop working copies, marks every restored file. On macOS it also marks the folders it creates, because Gatekeeper checks the folder of an app. Files and folders that were already at the destination are not changed.
+- An edit keeps the mark on the archive. Split, join, protect and repair mark their output.
+- For a split archive, a mark on any part counts. This covers ZipWiz volume sets and the other volumes of a RAR set in the same folder.
+
+On Windows, ZipWiz passes on zones 3 (internet) and 4 (restricted sites) from the `Zone.Identifier` stream. It writes only the zone. The download address and referrer stay out of the new files because they can contain private links. On macOS it copies the `com.apple.quarantine` attribute without the flag that records your approval of the archive, so programs from the archive still need their own approval. Modified times and permissions do not change.
+
+FAT drives and some network shares cannot store the mark. ZipWiz still writes the files there, and the CLI (on standard error) or the desktop status bar says that the mark is missing. If the mark cannot be read or written for another reason, the operation fails and publishes nothing.
+
+An archive cannot set these marks itself. Member names with `:` are refused, and stored extended attributes and alternate streams are not restored. Archives without a mark, and all archives on Linux, are handled as before.
+
+## Editing and estimates
+
 Update removes named members and adds input paths. Matching directories can be merged. `replace_member` changes the bytes of a single file while keeping its name and staged metadata. `rename_member` changes a file name or moves every descendant of a named directory, with collision checks before publication. Edits hold the original open for an exclusive update, save a private backup, and replace the original only after verifying the new archive. A successful edit removes the private backup.
 
 Editing a protected archive requires its current password. The supported native mode and approved uniform AES ZIP or 7z modes reuse that password and protection. Common ZIP, TAR and 7z archives can be edited in their original format when the backend can represent their metadata. Legacy and mixed encryption, unsupported foreign metadata, and formats without an editable profile remain read-only. Use create to choose a protection mode for a new archive.

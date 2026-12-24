@@ -13,13 +13,13 @@ use std::path::{Path, PathBuf};
 pub use anyhow;
 pub use estimate::{Estimate, estimate};
 pub use zipwiz_model::{
-    Capability, Entry, Options, Preset, Source, member_path, progress, selected,
+    Capability, Entry, Options, Preset, Source, mark::Mark, member_path, progress, selected,
 };
 
 use paths::{
     canonical_target, check_members, collect_for_restore, collect_inputs, collect_tree,
     existing_path, finish_sources, inspect, is_within, nearest_directory, validate_entries,
-    validate_restore,
+    validate_restore, volumes,
 };
 use publish::{Original, publish_new_archive, publish_new_destination, publish_restore};
 
@@ -285,14 +285,17 @@ pub fn list(archive: &Path, options: &Options) -> Result<Vec<Entry>> {
     Backend::read(&path)?.list(&path, options)
 }
 
-/// Restore all members or the named members and directory subtrees.
-pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Options) -> Result<()> {
+/// Restore all members or the named members and directory subtrees. Files restored from a
+/// downloaded archive are marked as downloaded too. Returns `false` when the destination cannot
+/// store that mark.
+pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Options) -> Result<bool> {
     let path = archive_file(archive)?;
     let root = canonical_target(dest)?;
     ensure!(
         !is_within(&root, &path),
         "the extraction destination overlaps the archive"
     );
+    let mark = Mark::read(volumes(&path))?;
     let scratch = extraction_stage(&root)?;
     let backend = Backend::read(&path)?;
     progress::phase("Checking archive", 0);
@@ -327,10 +330,15 @@ pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Option
     };
     let (sources, directories) = collect_for_restore(scratch.path())?;
     validate_restore(&entries, members, &sources)?;
-    if publish_new_destination(&root, scratch.path(), &directories)? {
-        return Ok(());
+    let mut marked = true;
+    for source in &sources {
+        progress::checkpoint()?;
+        marked &= mark.apply(&source.path)?;
     }
-    publish_restore(&root, &sources, &directories)
+    if !publish_new_destination(&root, &sources, &directories, &mark)? {
+        publish_restore(&root, &sources, &directories, &mark)?;
+    }
+    Ok(marked)
 }
 
 /// Verify data integrity and check that all member names are portable.

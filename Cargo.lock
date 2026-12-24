@@ -5522,7 +5522,9 @@ name = "zipwiz-model"
 version = "0.3.8"
 dependencies = [
  "anyhow",
+ "rustix 1.1.6",
  "serde",
+ "tempfile",
 ]
 
 [[package]]
@@ -5560,6 +5562,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "tempfile",
+ "zipwiz-model",
 ]
 
 [[package]]

@@ -52,7 +52,7 @@ impl Mark {
 
     /// Put the mark on a new file, or on macOS also on a new folder, and keep its modified time
     /// and permissions. All files must be on one file system. Fails when the file is gone or its
-    /// time or permissions are lost, but not when it cannot be marked.
+    /// permissions are lost, but not when it cannot be marked.
     pub fn apply(&self, path: &Path) -> Result<()> {
         let Some(mark) = &self.value else {
             return Ok(());
@@ -117,18 +117,17 @@ fn write(path: &Path, mark: &[u8]) -> io::Result<bool> {
     }
     // Neither system adds a mark to a read-only file.
     let writable = system::writable(metadata.permissions());
-    let stored = writable
-        .iter()
-        .all(|writable| fs::set_permissions(path, writable.clone()).is_ok())
-        && system::write(path, mark).is_ok();
-    if cfg!(windows) {
-        // Writing a stream changes the modified time of its file.
-        fs::set_times_nofollow(
-            path,
-            fs::FileTimes::new().set_modified(metadata.modified()?),
-        )?;
-    } else {
-        fs::symlink_metadata(path)?;
+    if let Some(writable) = &writable
+        && fs::set_permissions(path, writable.clone()).is_err()
+    {
+        return fs::symlink_metadata(path).map(|_| false);
+    }
+    let stored = system::write(path, mark).is_ok();
+    // On Windows, writing a stream changes the modified time of its file. Where that time can't
+    // be set, extraction has already failed, and other new files don't need it.
+    let modified = metadata.modified()?;
+    if fs::symlink_metadata(path)?.modified()? != modified {
+        let _ = fs::set_times_nofollow(path, fs::FileTimes::new().set_modified(modified));
     }
     if writable.is_some() {
         fs::set_permissions(path, metadata.permissions())?;

@@ -49,6 +49,10 @@ pub struct Capability {
     pub backend: String,
 }
 
+/// How many folders an archive may name only as part of other names. Such a folder costs the
+/// archive a few compressed bytes, so without a limit a tiny archive could fill the memory.
+pub const MAX_IMPLIED_FOLDERS: usize = 1_000_000;
+
 /// Return an interoperable relative member path or a precise validation error.
 pub fn member_path(name: &str) -> Result<PathBuf> {
     if name.is_empty()

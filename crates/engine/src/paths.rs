@@ -6,7 +6,7 @@ use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 use std::time::SystemTime;
 use unicode_normalization::UnicodeNormalization;
-use zipwiz_model::{Entry, Source, member_path, selected};
+use zipwiz_model::{Entry, MAX_IMPLIED_FOLDERS, Source, member_path, selected};
 
 fn is_link(meta: &Metadata) -> bool {
     #[cfg(windows)]
@@ -243,6 +243,9 @@ fn catalog_finds_conflicts_below_shared_parents() {
             .to_string(),
         r#"portable member-name collision: "Top/Sub" and "Top/sub""#
     );
+    let many: Vec<_> = (0..100).map(|i| format!("{i}/{deep}")).collect();
+    let error = catalog(many.iter().map(|name| (name.as_str(), false))).unwrap_err();
+    assert!(error.to_string().contains("without listing them"));
 }
 
 pub(crate) fn is_within(path: &Path, root: &Path) -> bool {
@@ -405,6 +408,7 @@ struct Name<'a> {
 /// instead of growing with the square of their depth.
 fn catalog<'a>(entries: impl IntoIterator<Item = (&'a str, bool)>) -> Result<()> {
     let mut names = HashMap::<(usize, String), Name>::new();
+    let mut implied = 0;
     for (path, directory) in entries {
         member_path(path)?;
         let mut parent = 0;
@@ -420,12 +424,19 @@ fn catalog<'a>(entries: impl IntoIterator<Item = (&'a str, bool)>) -> Result<()>
             let id = names.len() + 1;
             let previous = names
                 .entry((parent, portable_key(component)))
-                .or_insert(Name {
-                    id,
-                    spelling: component,
-                    directory,
-                    explicit: false,
+                .or_insert_with(|| {
+                    implied += usize::from(!explicit);
+                    Name {
+                        id,
+                        spelling: component,
+                        directory,
+                        explicit: false,
+                    }
                 });
+            ensure!(
+                implied <= MAX_IMPLIED_FOLDERS,
+                "archive names more than {MAX_IMPLIED_FOLDERS} folders without listing them"
+            );
             let spelling = &path[..end];
             ensure!(
                 previous.spelling == component,

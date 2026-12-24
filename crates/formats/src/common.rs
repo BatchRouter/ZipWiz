@@ -4,7 +4,7 @@ use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::Path;
 use std::time::SystemTime;
-use zipwiz_model::{Entry, Options, Source, member_path, progress, selected};
+use zipwiz_model::{Entry, MAX_IMPLIED_FOLDERS, Options, Source, member_path, progress, selected};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Action<'a> {
@@ -303,7 +303,10 @@ struct Node {
 /// Member names by parent and lower-case component. Keeping components instead of whole paths
 /// stops one deeply nested name from costing the square of its length.
 #[derive(Default)]
-pub(crate) struct Catalog(BTreeMap<(usize, String), Node>);
+pub(crate) struct Catalog {
+    nodes: BTreeMap<(usize, String), Node>,
+    implied: usize,
+}
 
 impl Catalog {
     pub(crate) fn add(&mut self, entry: &Entry) -> Result<()> {
@@ -326,8 +329,8 @@ impl Catalog {
             let component = &entry.name[start..end];
             let explicit = end == entry.name.len();
             let directory = !explicit || entry.is_dir;
-            let id = self.0.len() + 1;
-            parent = match self.0.entry((parent, component.to_lowercase())) {
+            let id = self.nodes.len() + 1;
+            parent = match self.nodes.entry((parent, component.to_lowercase())) {
                 MapEntry::Occupied(mut found) => {
                     let node = found.get_mut();
                     ensure!(
@@ -347,6 +350,11 @@ impl Catalog {
                     node.id
                 }
                 MapEntry::Vacant(slot) => {
+                    self.implied += usize::from(!explicit);
+                    ensure!(
+                        self.implied <= MAX_IMPLIED_FOLDERS,
+                        "archive names more than {MAX_IMPLIED_FOLDERS} folders without listing them"
+                    );
                     slot.insert(Node {
                         id,
                         original: component.to_owned(),
@@ -364,7 +372,7 @@ impl Catalog {
     fn contains(&self, name: &str) -> bool {
         let mut parent = 0;
         name.split('/').all(|component| {
-            self.0
+            self.nodes
                 .get(&(parent, component.to_lowercase()))
                 .is_some_and(|node| {
                     parent = node.id;
@@ -413,7 +421,7 @@ fn catalog_stores_each_component_once_and_still_finds_conflicts() -> Result<()> 
     let mut catalog = Catalog::default();
     catalog.add(&entry(&deep, false))?;
     let stored: usize = catalog
-        .0
+        .nodes
         .iter()
         .map(|((_, key), node)| key.len() + node.original.len())
         .sum();
@@ -436,6 +444,15 @@ fn catalog_stores_each_component_once_and_still_finds_conflicts() -> Result<()> 
     assert_eq!(
         error.to_string(),
         r#"archive member names differ only by case: "Top/Sub" and "Top/sub""#
+    );
+
+    let mut catalog = Catalog::default();
+    let refused = (0..100).find_map(|i| catalog.add(&entry(&format!("{i}/{deep}"), false)).err());
+    assert!(
+        refused
+            .unwrap()
+            .to_string()
+            .contains("without listing them")
     );
     Ok(())
 }

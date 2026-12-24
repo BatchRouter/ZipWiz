@@ -37,6 +37,11 @@ python3 -c 'import ast; ast.parse(open("/usr/share/nautilus-python/extensions/zi
 check_window() {
     env -u WAYLAND_DISPLAY HOME="$stage/home" XDG_RUNTIME_DIR="$stage/runtime" \
         LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a bash -se "$1" <<'LAUNCH'
+# xvfb-run can return before its display accepts connections.
+for ((attempt=0; attempt<40; attempt++)); do
+    if xdotool getdisplaygeometry >/dev/null 2>&1; then break; fi
+    sleep 0.25
+done
 "$1" &
 app=$!
 trap 'kill "$app" 2>/dev/null || true; wait "$app" 2>/dev/null || true' EXIT

@@ -4,6 +4,7 @@ use bzip2::{Compression as BzLevel, read::MultiBzDecoder, write::BzEncoder};
 use flate2::{Compression as GzipLevel, GzBuilder, read::MultiGzDecoder};
 use lzma_rust2::{XzOptions, XzReader, XzWriter};
 use std::{
+    cell::Cell,
     fs::{self, File},
     io::{self, BufRead, BufReader, BufWriter, Cursor, Read, Write},
     path::Path,
@@ -266,14 +267,51 @@ pub(crate) fn create_tar(
     })
 }
 
+/// The largest set of long-name and PAX records accepted ahead of one TAR member.
+const TAR_METADATA_LIMIT: u64 = 16 << 20;
+
+/// The TAR reader holds the records ahead of a member in memory, whatever length they declare.
+/// This stops it once `remaining` bytes have been read; `None` leaves member data unlimited.
+struct TarInput<'a, R> {
+    reader: R,
+    remaining: &'a Cell<Option<u64>>,
+}
+
+impl<R: Read> Read for TarInput<'_, R> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        let Some(remaining) = self.remaining.get() else {
+            return self.reader.read(buffer);
+        };
+        if remaining == 0 && !buffer.is_empty() {
+            return Err(io::Error::other(
+                "TAR member metadata exceeds the 16 MiB limit",
+            ));
+        }
+        let length = buffer
+            .len()
+            .min(usize::try_from(remaining).unwrap_or(usize::MAX));
+        let count = self.reader.read(&mut buffer[..length])?;
+        self.remaining.set(Some(remaining - count as u64));
+        Ok(count)
+    }
+}
+
 fn traverse_tar(reader: impl Read, action: Action<'_>, editing: bool) -> Result<Vec<Entry>> {
-    let mut archive = tar::Archive::new(reader);
+    let remaining = Cell::new(None);
+    let mut archive = tar::Archive::new(TarInput {
+        reader,
+        remaining: &remaining,
+    });
     let mut catalog = Catalog::default();
     let mut entries = Vec::new();
     let mut directories = Vec::new();
     let mut root_seen = false;
-    for item in archive.entries()? {
+    let mut items = archive.entries()?;
+    loop {
+        remaining.set(Some(TAR_METADATA_LIMIT));
+        let Some(item) = items.next() else { break };
         let mut item = item?;
+        remaining.set(None);
         let kind = item.header().entry_type();
         let is_dir = kind.is_dir();
         ensure!(is_dir || kind.is_file(), "unsupported TAR member type");
@@ -312,9 +350,12 @@ fn traverse_tar(reader: impl Read, action: Action<'_>, editing: bool) -> Result<
         } else {
             action.content(&entry, &mut item)?;
             attributes.apply(action, &entry)?;
+            // Pass over unread data here, so that only metadata counts toward the limit.
+            io::copy(&mut item, &mut io::sink())?;
         }
         entries.push(entry);
     }
+    remaining.set(None);
     // Force verification of the enclosing stream and reject non-padding past TAR's end marker.
     let mut reader = archive.into_inner();
     let mut tail_bytes = 0u64;

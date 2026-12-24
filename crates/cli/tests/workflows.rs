@@ -443,3 +443,185 @@ fn damaged_archive_errors_do_not_send_control_characters_to_the_terminal() {
         "{message:?}"
     );
 }
+
+/// Run `zwz` somewhere with summer time, two hours ahead of UTC in July.
+#[cfg(unix)]
+fn run_in_central_europe(directory: &Path, args: &[&str]) {
+    let status = Command::new(env!("CARGO_BIN_EXE_zwz"))
+        .current_dir(directory)
+        .args(args)
+        .env("TZ", "CET-1CEST,M3.5.0,M10.5.0/3")
+        .stdout(Stdio::null())
+        .status()
+        .unwrap();
+    assert!(status.success(), "{args:?}");
+}
+
+#[cfg(unix)]
+fn modified_seconds(path: &Path) -> u64 {
+    let modified = fs::metadata(path).unwrap().modified().unwrap();
+    modified.duration_since(UNIX_EPOCH).unwrap().as_secs()
+}
+
+#[cfg(unix)]
+#[test]
+fn zip_times_without_a_zone_are_read_as_local_time() {
+    // One stored member "a" holding "x", dated 2020-07-15 12:00 in the DOS field only.
+    let time = (12u16 << 11).to_le_bytes();
+    let date = ((40u16 << 9) | (7 << 5) | 15).to_le_bytes();
+    let mut common = vec![10, 0, 0, 0, 0, 0];
+    common.extend(time);
+    common.extend(date);
+    common.extend(0x8cdc_1683u32.to_le_bytes());
+    common.extend(1u32.to_le_bytes());
+    common.extend(1u32.to_le_bytes());
+    common.extend([1, 0, 0, 0]);
+    let mut zip = b"PK\x03\x04".to_vec();
+    zip.extend(&common);
+    zip.extend(b"ax");
+    let start = zip.len() as u32;
+    zip.extend(b"PK\x01\x02\x0a\x00");
+    zip.extend(&common);
+    zip.extend([0; 14]);
+    zip.push(b'a');
+    let size = zip.len() as u32 - start;
+    zip.extend(b"PK\x05\x06\0\0\0\0\x01\0\x01\0");
+    zip.extend(size.to_le_bytes());
+    zip.extend(start.to_le_bytes());
+    zip.extend([0; 2]);
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path();
+    fs::write(root.join("dos.zip"), zip).unwrap();
+    run_in_central_europe(root, &["extract", "dos.zip", "out"]);
+    assert_eq!(modified_seconds(&root.join("out/a")), 1_594_807_200);
+
+    // Writing puts local time back into the DOS field.
+    run_in_central_europe(root, &["create", "new.zip", "out/a"]);
+    let new = fs::read(root.join("new.zip")).unwrap();
+    assert_eq!(new[10..14], [time, date].concat());
+}
+
+#[cfg(unix)]
+#[test]
+fn cpio_members_keep_their_time_and_permissions() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path();
+    let formats = json(root, &["--json", "formats"]);
+    let cpio = formats
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|row| row["format"] == "cpio" && row["read"] == true);
+    if !cpio {
+        return;
+    }
+    let mut archive = Vec::new();
+    for (name, mode, mtime, data) in [
+        ("run", 0o100_755, 1_594_814_400u32, "#!/bin/sh\n"),
+        ("TRAILER!!!", 0, 0, ""),
+    ] {
+        let fields = [
+            1,
+            mode,
+            0,
+            0,
+            1,
+            mtime,
+            data.len() as u32,
+            0,
+            0,
+            0,
+            0,
+            name.len() as u32 + 1,
+            0,
+        ];
+        archive.extend(b"070701");
+        for field in fields {
+            archive.extend(format!("{field:08x}").bytes());
+        }
+        archive.extend(name.bytes());
+        archive.push(0);
+        archive.resize(archive.len().next_multiple_of(4), 0);
+        archive.extend(data.bytes());
+        archive.resize(archive.len().next_multiple_of(4), 0);
+    }
+    fs::write(root.join("old.cpio"), archive).unwrap();
+    run_in_central_europe(root, &["extract", "old.cpio", "out"]);
+    let program = root.join("out/run");
+    assert_eq!(modified_seconds(&program), 1_594_814_400);
+    let mode = fs::metadata(&program).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o755);
+}
+
+#[cfg(unix)]
+#[test]
+fn large_files_do_not_need_the_system_temporary_folder() {
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path();
+    fs::write(root.join("data"), vec![b'a'; 1 << 16]).unwrap();
+    for args in [
+        &["create", "a.zwz", "data", "--preset", "maximum"][..],
+        &["extract", "a.zwz", "out"],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_zwz"))
+            .current_dir(root)
+            .args(args)
+            .env("TMPDIR", root.join("missing"))
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{args:?}: {output:?}");
+    }
+    assert_eq!(fs::read(root.join("out/data")).unwrap().len(), 1 << 16);
+}
+
+#[cfg(unix)]
+#[test]
+fn ctrl_c_removes_the_unfinished_files() {
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path();
+    // Data that does not compress keeps Maximum busy long enough to interrupt it.
+    let mut state = 1u64;
+    let noise: Vec<u8> = (0..8 << 20)
+        .map(|_| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
+            (state >> 56) as u8
+        })
+        .collect();
+    fs::write(root.join("noise"), noise).unwrap();
+    let child = Command::new(env!("CARGO_BIN_EXE_zwz"))
+        .current_dir(root)
+        .args(["create", "noise.zwz", "noise", "--preset", "maximum"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let staging = || {
+        fs::read_dir(root).unwrap().any(|item| {
+            let name = item.unwrap().file_name();
+            name.to_string_lossy().starts_with(".zipwiz-stage-")
+        })
+    };
+    for _ in 0..1000 {
+        if staging() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(staging(), "the job never started");
+    let id = child.id().to_string();
+    assert!(
+        Command::new("kill")
+            .args(["-INT", &id])
+            .status()
+            .unwrap()
+            .success()
+    );
+    let output = child.wait_with_output().unwrap();
+    assert_eq!(output.status.code(), Some(130), "{output:?}");
+    assert!(!staging());
+    assert!(!root.join("noise.zwz").exists());
+}

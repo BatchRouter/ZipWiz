@@ -661,3 +661,60 @@ fn empty_tars_keep_their_format_on_extensionless_stage_paths() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn a_git_archive_global_header_is_passed_over() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let archive = temp.path().join("repo.tar");
+    let mut builder = tar::Builder::new(fs::File::create(&archive)?);
+    for (kind, name, data) in [
+        (
+            tar::EntryType::XGlobalHeader,
+            "pax_global_header",
+            &b"19 comment=0123456\n"[..],
+        ),
+        (tar::EntryType::Regular, "file", b"data"),
+    ] {
+        let mut header = tar::Header::new_ustar();
+        header.set_entry_type(kind);
+        header.set_mode(0o644);
+        header.set_size(data.len() as u64);
+        builder.append_data(&mut header, name, data)?;
+    }
+    builder.finish()?;
+    drop(builder);
+    let options = Options::default();
+    let names: Vec<_> = list(&archive, &options)?
+        .into_iter()
+        .map(|entry| entry.name)
+        .collect();
+    assert_eq!(names, ["file"]);
+    test(&archive, &options)?;
+    let out = temp.path().join("out");
+    fs::create_dir(&out)?;
+    extract(&archive, &out, &[], &options)?;
+    assert_eq!(fs::read_dir(&out)?.count(), 1);
+    assert_eq!(fs::read(out.join("file"))?, b"data");
+    assert!(zipwiz_formats::editable_format(&archive, &options).is_err());
+    Ok(())
+}
+
+#[test]
+fn zip_backslashes_separate_folders_and_stay_read_only() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let archive = temp.path().join("windows.zip");
+    let mut writer = zip::ZipWriter::new(fs::File::create(&archive)?);
+    let stored = zip::write::SimpleFileOptions::default();
+    writer.start_file(r"dir\file", stored)?;
+    writer.write_all(b"data")?;
+    writer.finish()?;
+    let options = Options::default();
+    assert_eq!(list(&archive, &options)?[0].name, "dir/file");
+    let out = temp.path().join("out");
+    fs::create_dir(&out)?;
+    extract(&archive, &out, &["dir".into()], &options)?;
+    assert_eq!(fs::read(out.join("dir/file"))?, b"data");
+    let error = zipwiz_formats::editable_format(&archive, &options).unwrap_err();
+    assert!(format!("{error:#}").contains("backslashes"), "{error:#}");
+    Ok(())
+}

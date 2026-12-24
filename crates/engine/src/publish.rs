@@ -9,20 +9,19 @@ use tempfile::TempPath;
 use zipwiz_model::{
     Source,
     mark::{Mark, Note},
+    persist_new,
 };
 
 use crate::paths::{DirectoryAttrs, check_sibling, checked_path, inspect, nearest_directory};
 
 pub(crate) fn store_new(staged: &Path, target: &Path) -> Result<()> {
     checked_path(target)?;
-    TempPath::try_from_path(staged)?
-        .persist_noclobber(target)
-        .with_context(|| {
-            format!(
-                "publishing {} without overwriting an existing file",
-                target.display()
-            )
-        })
+    persist_new(TempPath::try_from_path(staged)?, target).with_context(|| {
+        format!(
+            "publishing {} without overwriting an existing file",
+            target.display()
+        )
+    })
 }
 
 pub(crate) struct Original {

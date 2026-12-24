@@ -13,7 +13,7 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "Usage: zipwiz-desktop [ARCHIVE] | --compress [--] PATH... | --extract [--] ARCHIVE... | --version";
+const USAGE: &str = "Usage: zipwiz-desktop [ARCHIVE...] | --compress [--] PATH... | --extract [--] ARCHIVE... | --version";
 const APP_ID: &str = "com.batchrouter.ZipWiz";
 
 #[derive(Debug, PartialEq, Eq)]
@@ -61,10 +61,19 @@ fn launch_arguments(arguments: impl IntoIterator<Item = OsString>) -> Result<Lau
     } else {
         first
     };
-    if args.next().is_some() || file.is_empty() {
+    // File managers pass every selected archive at once.
+    let mut paths: Vec<PathBuf> = std::iter::once(file)
+        .chain(args)
+        .map(PathBuf::from)
+        .collect();
+    if paths.iter().any(|path| path.as_os_str().is_empty()) {
         return Err(USAGE);
     }
-    Ok(Launch::Open(PathBuf::from(file)))
+    Ok(if paths.len() == 1 {
+        Launch::Open(paths.remove(0))
+    } else {
+        Launch::Extract(paths)
+    })
 }
 
 fn main() -> ExitCode {
@@ -142,6 +151,10 @@ mod tests {
             Ok(Launch::Open("-archive.zwz".into()))
         );
         assert!(parse(&["--extract"]).is_err());
-        assert!(parse(&["one.zip", "two.zip"]).is_err());
+        assert_eq!(
+            parse(&["one.zip", "two.zip"]),
+            Ok(Launch::Extract(vec!["one.zip".into(), "two.zip".into()]))
+        );
+        assert!(parse(&["one.zip", ""]).is_err());
     }
 }

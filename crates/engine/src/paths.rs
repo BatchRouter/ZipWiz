@@ -6,7 +6,7 @@ use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 use std::time::SystemTime;
 use unicode_normalization::UnicodeNormalization;
-use zipwiz_model::{Entry, MAX_IMPLIED_FOLDERS, Source, member_path, selected};
+use zipwiz_model::{Entry, MAX_IMPLIED_FOLDERS, Selection, Source, member_path};
 
 fn is_link(meta: &Metadata) -> bool {
     #[cfg(windows)]
@@ -98,8 +98,29 @@ pub(crate) fn checked_path(path: &Path) -> Result<PathBuf> {
     Ok(resolved)
 }
 
+/// Resolve links in the folders above what the user named, such as a `Documents` folder kept
+/// on another disk. The checks for links apply from the named file or folder down.
+fn follow_parent(path: &Path) -> Result<PathBuf> {
+    ensure!(!path.as_os_str().is_empty(), "path is empty");
+    let absolute = std::path::absolute(path)?;
+    let Some(parent) = absolute.parent().filter(|_| absolute.file_name().is_some()) else {
+        return Ok(absolute);
+    };
+    for existing in parent.ancestors() {
+        match fs::canonicalize(existing) {
+            Ok(real) => return Ok(real.join(absolute.strip_prefix(existing)?)),
+            Err(error)
+                if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {}
+            Err(error) => {
+                return Err(error).with_context(|| format!("checking {}", existing.display()));
+            }
+        }
+    }
+    Ok(absolute)
+}
+
 pub(crate) fn existing_path(path: &Path) -> Result<(PathBuf, Metadata)> {
-    let path = checked_path(path)?;
+    let path = checked_path(&follow_parent(path)?)?;
     let meta =
         inspect(&path)?.with_context(|| format!("path does not exist: {}", path.display()))?;
     Ok((fs::canonicalize(&path)?, meta))
@@ -184,8 +205,17 @@ pub(crate) fn nearest_directory(path: &Path) -> Result<PathBuf> {
     }
 }
 
+/// Where to restore to. Members are checked below the destination, so a link that the user
+/// named as the destination is followed.
+pub(crate) fn canonical_destination(path: &Path) -> Result<PathBuf> {
+    if !path.as_os_str().is_empty() && path.is_dir() {
+        return Ok(fs::canonicalize(path)?);
+    }
+    canonical_target(path)
+}
+
 pub(crate) fn canonical_target(path: &Path) -> Result<PathBuf> {
-    let path = checked_path(path)?;
+    let path = checked_path(&follow_parent(path)?)?;
     if inspect(&path)?.is_some() {
         return Ok(fs::canonicalize(path)?);
     }
@@ -470,12 +500,10 @@ pub(crate) fn validate_entries(entries: &[Entry]) -> Result<()> {
 pub(crate) fn check_members(entries: &[Entry], members: &[String]) -> Result<()> {
     for member in members {
         member_path(member)?;
-        ensure!(
-            entries
-                .iter()
-                .any(|entry| selected(&entry.name, std::slice::from_ref(member))),
-            "archive member does not exist: {member:?}"
-        );
+    }
+    let names = entries.iter().map(|entry| entry.name.as_str());
+    if let Some(member) = Selection::new(members).missing(names) {
+        bail!("archive member does not exist: {member:?}");
     }
     Ok(())
 }
@@ -486,10 +514,8 @@ pub(crate) fn validate_restore(
     restored: &[Source],
 ) -> Result<()> {
     let mut expected = BTreeMap::<&str, (bool, u64)>::new();
-    for entry in entries
-        .iter()
-        .filter(|entry| selected(&entry.name, members))
-    {
+    let members = Selection::new(members);
+    for entry in entries.iter().filter(|entry| members.contains(&entry.name)) {
         expected.insert(&entry.name, (entry.is_dir, entry.size));
         for (index, _) in entry.name.match_indices('/') {
             expected.entry(&entry.name[..index]).or_insert((true, 0));

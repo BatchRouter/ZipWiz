@@ -5458,9 +5458,11 @@ version = "0.3.9"
 dependencies = [
  "anyhow",
  "clap",
+ "libc",
  "rpassword",
  "serde",
  "serde_json",
+ "signal-hook-registry",
  "tempfile",
  "winresource",
  "zipwiz-engine",
@@ -5522,6 +5524,7 @@ name = "zipwiz-model"
 version = "0.3.9"
 dependencies = [
  "anyhow",
+ "libc",
  "rustix 1.1.6",
  "serde",
  "tempfile",

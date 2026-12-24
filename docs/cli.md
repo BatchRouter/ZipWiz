@@ -36,7 +36,7 @@ zwz delete reports.zwz --member Reports/scratch
 
 ## Passwords
 
-Use `--password` or `-p` to open a terminal prompt with hidden input.
+Use `--password` or `-p` to open a terminal prompt with hidden input. `create` asks twice, because nothing can open an archive whose password was mistyped. Ctrl-C stops a job and removes its unfinished files; a second Ctrl-C quits at once.
 
 ```sh
 zwz create private.zwz Reports --password

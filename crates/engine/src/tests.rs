@@ -300,17 +300,47 @@ fn extraction_rejects_link_ancestor() -> Result<()> {
             String::from_utf8_lossy(&output.stderr)
         );
     }
-    let source = file(&temp.path().join("source"), b"bytes");
+    let source = file(&temp.path().join("tree/folder/file"), b"bytes");
     let opts = Options::default();
-    create(&archive, &[source], &opts)?;
-    assert!(extract(&archive, &link.join("sub"), &[], &opts).is_err());
-    assert!(!outside.join("sub").exists());
+    let tree = source.parent().unwrap().to_owned();
+    create(&archive, &[tree], &opts)?;
+
+    // A link that leads to what the user named is followed.
+    extract(&archive, &link.join("sub"), &[], &opts)?;
+    assert_eq!(fs::read(outside.join("sub/folder/file"))?, b"bytes");
+    extract(&archive, &link, &[], &opts)?;
+    assert_eq!(fs::read(outside.join("folder/file"))?, b"bytes");
+    let through = link.join("through.zwz");
+    create(&through, &[link.join("folder")], &opts)?;
+    assert_eq!(list(&through, &opts)?.len(), 2);
+
+    // One found below the destination is refused.
+    let dest = temp.path().join("dest");
+    fs::create_dir(&dest)?;
+    fs::rename(&link, dest.join("folder"))?;
+    fs::remove_file(outside.join("folder/file"))?;
+    let error = extract(&archive, &dest, &[], &opts).unwrap_err();
+    assert!(format!("{error:#}").contains("symbolic link"));
+    assert!(!outside.join("file").exists());
+    Ok(())
+}
+
+#[test]
+fn an_existing_destination_holds_its_own_staging_folder() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let root = fs::canonicalize(temp.path())?;
+    let existing = root.join("existing");
+    fs::create_dir(&existing)?;
+    let stage = extraction_stage(&existing)?;
+    assert_eq!(stage.path().parent(), Some(existing.as_path()));
+    let stage = extraction_stage(&root.join("new/deeper"))?;
+    assert_eq!(stage.path().parent(), Some(root.as_path()));
     Ok(())
 }
 
 #[cfg(target_os = "macos")]
 #[test]
-fn darwin_system_aliases_are_supported_and_nested_links_remain_rejected() -> Result<()> {
+fn darwin_system_aliases_and_links_above_the_destination_are_followed() -> Result<()> {
     let opts = Options::default();
     for (physical, alias) in [("/private/tmp", "/tmp"), ("/private/var/tmp", "/var/tmp")] {
         let temp = tempfile::tempdir_in(physical)?;
@@ -328,9 +358,8 @@ fn darwin_system_aliases_are_supported_and_nested_links_remain_rejected() -> Res
         fs::create_dir(&outside)?;
         let nested_link = root.join("user-link");
         std::os::unix::fs::symlink(&outside, &nested_link)?;
-        let error = extract(&archive, &nested_link.join("sub"), &[], &opts).unwrap_err();
-        assert!(format!("{error:#}").contains("symbolic link"));
-        assert!(!outside.join("sub").exists());
+        extract(&archive, &nested_link.join("sub"), &[], &opts)?;
+        assert!(outside.join("sub/input").is_file());
     }
     Ok(())
 }

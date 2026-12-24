@@ -1,9 +1,14 @@
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+pub mod local_time;
 pub mod mark;
+mod persist;
 pub mod progress;
+
+pub use persist::persist_new;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -96,15 +101,57 @@ pub fn member_path(name: &str) -> Result<PathBuf> {
     Ok(Path::new(name).to_owned())
 }
 
-/// An empty selection means every member. A selected directory includes its descendants.
-pub fn selected(name: &str, members: &[String]) -> bool {
-    members.is_empty()
-        || members.iter().any(|s| {
-            name == s
-                || name
-                    .strip_prefix(s)
-                    .is_some_and(|rest| rest.starts_with('/'))
-        })
+/// The members chosen for an operation, indexed so that asking about every entry of a large
+/// archive stays fast. An empty choice means every member. A chosen folder includes what is
+/// below it.
+pub struct Selection<'a> {
+    members: &'a [String],
+    chosen: HashSet<&'a str>,
+    longest: usize,
+}
+
+impl<'a> Selection<'a> {
+    pub fn new(members: &'a [String]) -> Self {
+        Self {
+            members,
+            chosen: members.iter().map(String::as_str).collect(),
+            longest: members.iter().map(String::len).max().unwrap_or(0),
+        }
+    }
+
+    /// The names as they were chosen.
+    pub fn members(&self) -> &'a [String] {
+        self.members
+    }
+
+    pub fn contains(&self, name: &str) -> bool {
+        self.members.is_empty() || self.roots(name).any(|root| self.chosen.contains(root))
+    }
+
+    /// The first chosen member that none of `names` is or lies below.
+    pub fn missing<'n>(&self, names: impl IntoIterator<Item = &'n str>) -> Option<&'a String> {
+        let mut unseen = self.chosen.clone();
+        for name in names {
+            if unseen.is_empty() {
+                break;
+            }
+            for root in self.roots(name) {
+                unseen.remove(root);
+            }
+        }
+        self.members
+            .iter()
+            .find(|member| unseen.contains(member.as_str()))
+    }
+
+    /// The folders above `name` and `name` itself, as far as any chosen name reaches.
+    fn roots<'n>(&self, name: &'n str) -> impl Iterator<Item = &'n str> {
+        let longest = self.longest;
+        name.match_indices('/')
+            .map(|(end, _)| &name[..end])
+            .chain([name])
+            .take_while(move |root| root.len() <= longest)
+    }
 }
 
 #[cfg(test)]
@@ -137,9 +184,34 @@ mod tests {
     #[test]
     fn selection_matches_a_complete_directory_component() {
         let members = vec!["data".to_owned()];
-        assert!(selected("data", &members));
-        assert!(selected("data/file", &members));
-        assert!(!selected("database/file", &members));
-        assert!(selected("other", &[]));
+        let selection = Selection::new(&members);
+        assert!(selection.contains("data"));
+        assert!(selection.contains("data/file"));
+        assert!(!selection.contains("database/file"));
+        assert!(Selection::new(&[]).contains("other"));
+    }
+
+    #[test]
+    fn many_chosen_members_are_checked_in_one_pass() {
+        let names: Vec<String> = (0..50_000).map(|i| format!("folder/file-{i}")).collect();
+        let mut chosen = names.clone();
+        let selection = Selection::new(&chosen);
+        assert_eq!(selection.missing(names.iter().map(String::as_str)), None);
+        assert!(names.iter().all(|name| selection.contains(name)));
+        chosen.push("folder/none".to_owned());
+        chosen.push("folder".to_owned());
+        let selection = Selection::new(&chosen);
+        assert_eq!(
+            selection.missing(names.iter().map(String::as_str)),
+            Some(&"folder/none".to_owned())
+        );
+    }
+
+    #[test]
+    fn local_readings_convert_back_to_the_same_moment() {
+        // Noon in January and in July, which have different offsets where clocks change.
+        for unix in [1_579_089_600, 1_594_814_400] {
+            assert_eq!(local_time::to_utc(unix + local_time::offset(unix)), unix);
+        }
     }
 }

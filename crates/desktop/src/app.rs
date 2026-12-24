@@ -346,6 +346,21 @@ impl Desktop {
                 self.notice = Some(Notice::Info(message));
             }
             Ok(Output::Message(message)) => self.notice = Some(Notice::Info(message)),
+            Ok(Output::Unlisted(archive, message)) => {
+                // The list on screen shows the archive as it was before the save.
+                if self
+                    .browser
+                    .as_ref()
+                    .is_some_and(|browser| browser.loaded.archive == archive)
+                {
+                    self.browser = None;
+                }
+                self.pending_archive = None;
+                if matches!(self.dialog, Some(Dialog::Edit(_) | Dialog::Rename(_))) {
+                    self.dialog = None;
+                }
+                self.notice = Some(Notice::Info(message));
+            }
             Ok(Output::Saved(message, path)) => {
                 self.notice = Some(Notice::Saved(message, path));
             }
@@ -966,7 +981,8 @@ impl Desktop {
                     }
                 });
             });
-        if enabled && (cancelled || modal.should_close()) {
+        // A stray click or Esc must not discard the edits in a working copy.
+        if enabled && (cancelled || (modal.should_close() && !dialog.holds_work())) {
             return;
         }
         match action {

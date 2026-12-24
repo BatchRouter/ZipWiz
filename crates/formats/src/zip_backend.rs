@@ -10,7 +10,7 @@ use std::{
 use zip::extra_fields::ExtraField;
 use zip::write::SimpleFileOptions;
 use zip::{AesMode, CompressionMethod, DateTime, ZipArchive, ZipWriter};
-use zipwiz_model::{Entry, Options, Source, progress};
+use zipwiz_model::{Entry, Options, Source, local_time, progress};
 
 pub(crate) fn create(path: &Path, sources: &[Source], options: &Options) -> Result<()> {
     let level = common::level(options, [1, 6, 9], 0, 9)?;
@@ -26,6 +26,12 @@ pub(crate) fn create(path: &Path, sources: &[Source], options: &Options) -> Resu
         let attributes = fs::metadata(&source.path)?;
         let modified = attributes.modified()?;
         let date = time::OffsetDateTime::from(modified);
+        // The DOS field holds local time.
+        let date = i32::try_from(local_time::offset(date.unix_timestamp()))
+            .ok()
+            .and_then(|seconds| time::UtcOffset::from_whole_seconds(seconds).ok())
+            .and_then(|offset| date.checked_to_offset(offset))
+            .unwrap_or(date);
         let dos = DateTime::try_from(time::PrimitiveDateTime::new(date.date(), date.time()))
             .unwrap_or_default();
         let canonical_time = NtTime::try_from(modified).map_err(|error| {
@@ -79,7 +85,9 @@ fn attributes(item: &zip::read::ZipFile<'_, BufReader<File>>) -> (Attributes, Op
     let dos = || {
         item.last_modified()
             .and_then(|stamp| time::PrimitiveDateTime::try_from(stamp).ok())
-            .map(|stamp| SystemTime::from(stamp.assume_utc()))
+            .map(|stamp| local_time::to_utc(stamp.assume_utc().unix_timestamp()))
+            .and_then(|seconds| u64::try_from(seconds).ok())
+            .and_then(|seconds| SystemTime::UNIX_EPOCH.checked_add(Duration::from_secs(seconds)))
     };
     // DOS entries have no explicit Unix mode. The decoder synthesizes one, which is not archive metadata.
     let mode = item.external_attributes() >> 16;
@@ -120,7 +128,8 @@ fn members(
     let mut root_seen = false;
     for index in 0..reader.len() {
         let item = reader.by_index_raw(index)?;
-        let raw_name = item.name()?;
+        // Some older Windows tools separate folders with a backslash.
+        let raw_name = item.name()?.replace('\\', "/");
         let is_dir = item.is_dir();
         let expected_type = if is_dir { 0o040000 } else { 0o100000 };
         ensure!(
@@ -270,6 +279,10 @@ pub(crate) fn editable(path: &Path, options: &Options) -> Result<()> {
     let mut raw = File::open(path)?;
     for member in entries {
         let item = reader.by_index_raw(member.index)?;
+        ensure!(
+            !item.name()?.contains('\\'),
+            "ZIP names with backslashes cannot be preserved by editing"
+        );
         ensure!(
             item.comment().is_empty(),
             "ZIP member comments cannot be preserved by editing"

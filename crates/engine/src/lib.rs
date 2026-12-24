@@ -13,14 +13,14 @@ use std::path::{Path, PathBuf};
 pub use anyhow;
 pub use estimate::{Estimate, estimate};
 pub use zipwiz_model::{
-    Capability, Entry, Options, Preset, Source, mark, member_path, progress, selected,
+    Capability, Entry, Options, Preset, Selection, Source, mark, member_path, progress,
 };
 
 use mark::{Mark, Note};
 use paths::{
-    canonical_target, check_members, collect_for_restore, collect_inputs, collect_tree,
-    existing_path, finish_sources, inspect, is_within, nearest_directory, validate_entries,
-    validate_restore, volumes,
+    canonical_destination, canonical_target, check_members, collect_for_restore, collect_inputs,
+    collect_tree, existing_path, finish_sources, inspect, is_within, nearest_directory,
+    validate_entries, validate_restore, volumes,
 };
 use publish::{Original, publish_new_archive, publish_new_destination, publish_restore};
 
@@ -182,20 +182,14 @@ fn stage_in(directory: &Path) -> Result<PrivateStage> {
     })
 }
 
+/// Files are created in a private folder and renamed into place, and a rename keeps the
+/// permissions and group given where a file was created. So an existing destination holds the
+/// folder itself; a new one inherits from its parent, so the folder goes there.
 fn extraction_stage(root: &Path) -> Result<PrivateStage> {
-    if let Some(parent) = root.parent() {
-        let parent = nearest_directory(parent)?;
-        let metadata = inspect(root)?;
-        let can_stage_beside = stage_volume_matches(&parent, metadata.as_ref())?;
-        if can_stage_beside {
-            match stage_in(&parent) {
-                Ok(stage) => return Ok(stage),
-                Err(error) if !metadata.is_some_and(|meta| meta.is_dir()) => return Err(error),
-                Err(_) => {}
-            }
-        }
-    }
-    let metadata = inspect(root)?.context("missing extraction destination")?;
+    let Some(metadata) = inspect(root)? else {
+        let parent = root.parent().context("missing extraction parent")?;
+        return stage_in(&nearest_directory(parent)?);
+    };
     ensure!(
         metadata.is_dir(),
         "extraction destination is not a directory"
@@ -204,20 +198,6 @@ fn extraction_stage(root: &Path) -> Result<PrivateStage> {
     let mut stage = stage_in(root)?;
     stage.parent_mtime = Some((root.to_path_buf(), modified));
     Ok(stage)
-}
-
-#[cfg(unix)]
-fn stage_volume_matches(parent: &Path, root: Option<&fs::Metadata>) -> Result<bool> {
-    use std::os::unix::fs::MetadataExt;
-    Ok(match root {
-        Some(root) => root.dev() == fs::metadata(parent)?.dev(),
-        None => true,
-    })
-}
-
-#[cfg(not(unix))]
-fn stage_volume_matches(_: &Path, _: Option<&fs::Metadata>) -> Result<bool> {
-    Ok(true)
 }
 
 fn check_sources(target: &Path, inputs: &[Source], target_exists: bool) -> Result<()> {
@@ -276,6 +256,7 @@ pub fn create(archive: &Path, inputs: &[PathBuf], options: &Options) -> Result<(
         .test(&staged, &options)
         .context("verifying the staged archive")?;
     File::options().write(true).open(&staged)?.sync_all()?;
+    progress::checkpoint()?;
     publish_new_archive(&staged, &target)
 }
 
@@ -290,7 +271,7 @@ pub fn list(archive: &Path, options: &Options) -> Result<Vec<Entry>> {
 /// downloaded archive are marked as downloaded too, and a note says when that did not work.
 pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Options) -> Result<Note> {
     let path = archive_file(archive)?;
-    let root = canonical_target(dest)?;
+    let root = canonical_destination(dest)?;
     ensure!(
         !is_within(&root, &path),
         "the extraction destination overlaps the archive"
@@ -364,9 +345,10 @@ fn file_bytes(sources: &[Source]) -> u64 {
 
 /// Bytes of the regular members a restore of `members` writes. An empty selection means all.
 fn selected_bytes(entries: &[Entry], members: &[String]) -> u64 {
+    let members = Selection::new(members);
     entries
         .iter()
-        .filter(|entry| !entry.is_dir && selected(&entry.name, members))
+        .filter(|entry| !entry.is_dir && members.contains(&entry.name))
         .map(|entry| entry.size)
         .sum()
 }
@@ -421,7 +403,8 @@ pub fn update(
     edit(archive, options, |target, entries, files, _| {
         check_members(entries, remove)?;
         if !remove.is_empty() {
-            files.retain(|file| !selected(&file.name, remove));
+            let remove = Selection::new(remove);
+            files.retain(|file| !remove.contains(&file.name));
         }
         let mut additions = collect_inputs(add)?;
         check_sources(target, &additions, true)?;
@@ -584,6 +567,7 @@ fn edit(
             "the staged update did not preserve the original editable format"
         );
     }
+    progress::checkpoint()?;
     original.publish(&replacement, &path)
 }
 

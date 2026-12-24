@@ -18,11 +18,11 @@ from urllib.request import Request, urlopen
 
 from site_research_views import LAB_VIEWS, render_lab_view, snapshot_path
 
-TAG = "v0.3.7"
+TAG = "v0.3.8"
 RELEASE = "https://github.com/BatchRouter/ZipWiz"
 API = f"https://api.github.com/repos/BatchRouter/ZipWiz/releases/tags/{TAG}"
 HEADERS = {"User-Agent": "ZipWiz Pages verification", "Accept-Encoding": "identity"}
-SOURCE_REV = "16ae2c86f193e680594fbb6da6ebfba8fe854fb2"
+SOURCE_REV = "d139e656349521512adde5447fa0ee561d2cf30b"
 RAW_SOURCE = "https://raw.githubusercontent.com/BatchRouter/ZipWiz"
 SCOOP_MANIFEST = "https://raw.githubusercontent.com/BatchRouter/StartWiz/main/bucket/zipwiz.json"
 PAGES_INSTALLER = "https://batchrouter.github.io/ZipWiz/install.sh"
@@ -34,10 +34,12 @@ ASSETS = {
     "zipwiz-windows-arm64-setup.exe",
     "zipwiz-windows-arm64-portable.zip",
     "zipwiz-windows-arm64-cli.zip",
+    "zipwiz-linux-x64.AppImage",
     "zipwiz-linux-x64.deb",
     "zipwiz-linux-x64.rpm",
     "zipwiz-linux-x64.tar.gz",
     "zipwiz-linux-x64-cli.tar.gz",
+    "zipwiz-linux-arm64.AppImage",
     "zipwiz-linux-arm64.deb",
     "zipwiz-linux-arm64.rpm",
     "zipwiz-linux-arm64.tar.gz",
@@ -49,6 +51,7 @@ ASSETS = {
     "zipwiz-macos-apple-silicon.tar.gz",
     "zipwiz-macos-apple-silicon-cli.tar.gz",
     "zipwiz-macos-universal.dmg",
+    "ZipWiz-Setup.ewz",
     "install.sh",
     "SHA256SUMS",
 }

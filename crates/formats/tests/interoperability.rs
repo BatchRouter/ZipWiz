@@ -73,6 +73,33 @@ fn builtin_archive_formats_have_content_driven_paths_and_selected_restores() -> 
 }
 
 #[test]
+fn a_file_can_end_the_way_it_starts() -> Result<()> {
+    let scratch = tempfile::tempdir()?;
+    let payload = scratch.path().join("input.bin");
+    // The repeat is almost the whole file away, so readers need the full dictionary.
+    let mut state = 1_u32;
+    let mut contents: Vec<u8> = (0..5_000)
+        .map(|_| {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (state >> 24) as u8
+        })
+        .collect();
+    contents.extend_from_within(..500);
+    fs::write(&payload, &contents)?;
+    for format in ["zip", "7z", "tar.gz", "tar.bz2", "tar.xz", "tar.zst"] {
+        let archive = scratch.path().join(format!("a-{format}.stage"));
+        create(&archive, &[file(&payload, "input.bin")?], &settings(format))?;
+        let restore = tempfile::tempdir()?;
+        extract(&archive, restore.path(), &[], &Options::default())?;
+        assert!(
+            fs::read(restore.path().join("input.bin"))? == contents,
+            "{format}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn plain_streams_restore_regular_bytes() -> Result<()> {
     let scratch = tempfile::tempdir()?;
     let payload = scratch.path().join("original.bin");

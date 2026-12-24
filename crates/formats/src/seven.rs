@@ -11,6 +11,11 @@ use std::{
 };
 use zipwiz_model::{Entry, Options, Source, progress};
 
+/// How much memory the file list of an archive may take, and each decoder. The library allows
+/// the decoders of one block four times as much together. A list takes about 600 to 800 bytes
+/// per file, so this has room for more than a million files.
+const MEMORY_LIMIT: usize = 1 << 30;
+
 fn encryption(password: &str) -> Result<AesEncoderOptions> {
     let mut iv = [0; 16];
     let mut salt = [0; 16];
@@ -45,7 +50,10 @@ pub(crate) fn create(path: &Path, sources: &[Source], options: &Options) -> Resu
             continue;
         }
         let mut config = Lzma2Options::from_level(level as u32);
-        config.set_dictionary_size(source.size.min(capacity).max(4096) as u32);
+        // The library rounds the size down when it records it, and readers then reject the file.
+        // It records powers of two exactly.
+        let dictionary = source.size.min(capacity).max(4096).next_power_of_two();
+        config.set_dictionary_size(dictionary as u32);
         let mut methods = Vec::new();
         if let Some(password) = options.password.as_deref() {
             methods.push(encryption(password)?.into());
@@ -112,11 +120,15 @@ fn attributes(item: &ArchiveEntry) -> Attributes {
 
 fn open(path: &Path, password: Option<&str>) -> Result<ArchiveReader<BufReader<File>>> {
     let password = password.map(Password::from).unwrap_or_else(Password::empty);
-    let mut reader = ArchiveReader::new_with_memory_limit(
-        BufReader::new(File::open(path)?),
-        password,
-        256 * 1024,
-    )?;
+    let source = BufReader::new(File::open(path)?);
+    let mut reader = ArchiveReader::new_with_memory_limit(source, password, MEMORY_LIMIT / 1024)
+        .map_err(|error| match error {
+            sevenz_rust2::Error::MaxMemLimited { .. } => anyhow::anyhow!(
+                "the 7z file list needs more than {} MiB of memory",
+                MEMORY_LIMIT >> 20
+            ),
+            error => error.into(),
+        })?;
     reader.set_thread_count(1);
     Ok(reader)
 }
@@ -197,6 +209,36 @@ pub(crate) fn editable(path: &Path, options: &Options) -> Result<()> {
     ensure!(
         encryption.unwrap_or(false) == header_encrypted,
         "7z editing cannot change the archive's filename encryption policy"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_short_file_list_cannot_claim_many_members() -> Result<()> {
+    const MEMBERS: usize = 16 << 20;
+    let crc = |data: &[u8]| {
+        let mut crc = flate2::Crc::new();
+        crc.update(data);
+        crc.sum()
+    };
+    // An archive that is only a file list: 16 million members, then nothing about them.
+    let mut header = vec![0x01, 0x05, 0xff];
+    header.extend((MEMBERS as u64).to_le_bytes());
+    header.resize(header.len() + MEMBERS, 0);
+    let mut start = vec![0; 8];
+    start.extend((header.len() as u64).to_le_bytes());
+    start.extend(crc(&header).to_le_bytes());
+    let mut archive = b"7z\xbc\xaf\x27\x1c\0\x04".to_vec();
+    archive.extend(crc(&start).to_le_bytes());
+    archive.extend(start);
+    archive.extend(header);
+
+    let file = tempfile::NamedTempFile::new()?;
+    std::fs::write(file.path(), archive)?;
+    let error = open(file.path(), None).err().unwrap();
+    assert_eq!(
+        error.to_string(),
+        "the 7z file list needs more than 1024 MiB of memory"
     );
     Ok(())
 }

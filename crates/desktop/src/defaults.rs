@@ -174,10 +174,26 @@ mod platform {
 mod platform {
     use super::{APP_ID, MIME_TYPES};
     use anyhow::{Context, Result, ensure};
-    use std::process::Command;
+    use std::{
+        env,
+        ffi::OsString,
+        path::{Path, PathBuf},
+        process::Command,
+    };
 
     pub(super) fn make_default() -> Result<String> {
         let desktop = format!("{APP_ID}.desktop");
+        // xdg-mime accepts a missing entry, which would leave archives without an app.
+        // An AppImage or portable copy does not install one.
+        ensure!(
+            entry_installed(
+                &desktop,
+                env::var_os("XDG_DATA_HOME"),
+                env::var_os("HOME"),
+                env::var_os("XDG_DATA_DIRS"),
+            ),
+            "Install ZipWiz with a Linux package or install.sh to register its archive types, then try again."
+        );
         let status = Command::new("xdg-mime")
             .arg("default")
             .arg(&desktop)
@@ -189,6 +205,44 @@ mod platform {
             "xdg-mime could not set ZipWiz as the default."
         );
         Ok("ZipWiz now opens archives by default.".into())
+    }
+
+    /// Look for a desktop entry in the XDG data directories, with the specification's defaults.
+    fn entry_installed(
+        desktop: &str,
+        data_home: Option<OsString>,
+        home: Option<OsString>,
+        data_dirs: Option<OsString>,
+    ) -> bool {
+        let user = data_home
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+            .or_else(|| home.map(|home| Path::new(&home).join(".local/share")));
+        let system = data_dirs
+            .filter(|dirs| !dirs.is_empty())
+            .unwrap_or_else(|| "/usr/local/share:/usr/share".into());
+        user.into_iter()
+            .chain(env::split_paths(&system))
+            .any(|data| data.join("applications").join(desktop).is_file())
+    }
+
+    #[test]
+    fn finds_only_installed_desktop_entries() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        let none = Some(root.join("none").into_os_string());
+        let found = |data_home, home, dirs| entry_installed("app.desktop", data_home, home, dirs);
+        assert!(!found(none.clone(), None, none.clone()));
+
+        let applications = root.join(".local/share/applications");
+        std::fs::create_dir_all(&applications).unwrap();
+        std::fs::write(applications.join("app.desktop"), "").unwrap();
+        let data = Some(root.join(".local/share").into_os_string());
+        let home = Some(root.as_os_str().to_owned());
+        assert!(found(data.clone(), None, none.clone()));
+        assert!(found(None, home.clone(), none.clone()));
+        assert!(found(Some("relative".into()), home, none.clone()));
+        assert!(found(none, None, data));
     }
 }
 

@@ -34,9 +34,10 @@ grep -Fq 'Exec=zipwiz-desktop --compress -- %F' /usr/share/kio/servicemenus/zipw
 grep -Fq 'Exec=zipwiz-desktop --extract -- %F' /usr/share/kservices5/ServiceMenus/zipwiz-extract.desktop
 python3 -c 'import ast; ast.parse(open("/usr/share/nautilus-python/extensions/zipwiz.py").read())'
 
-env -u WAYLAND_DISPLAY HOME="$stage/home" XDG_RUNTIME_DIR="$stage/runtime" \
-    LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a bash -se <<'LAUNCH'
-/usr/bin/zipwiz-desktop &
+check_window() {
+    env -u WAYLAND_DISPLAY HOME="$stage/home" XDG_RUNTIME_DIR="$stage/runtime" \
+        LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a bash -se "$1" <<'LAUNCH'
+"$1" &
 app=$!
 trap 'kill "$app" 2>/dev/null || true; wait "$app" 2>/dev/null || true' EXIT
 for ((attempt=0; attempt<100; attempt++)); do
@@ -46,9 +47,11 @@ for ((attempt=0; attempt<100; attempt++)); do
     fi
     sleep 0.25
 done
-echo 'The installed ZipWiz did not display a window.' >&2
+echo "$1 did not display a ZipWiz window." >&2
 exit 1
 LAUNCH
+}
+check_window /usr/bin/zipwiz-desktop
 
 sudo apt-get remove -y zipwiz
 [[ ! -e /usr/bin/zwz && ! -e /usr/bin/zipwiz-desktop ]]
@@ -56,3 +59,24 @@ sudo apt-get remove -y zipwiz
 [[ ! -e /usr/share/nautilus-python/extensions/zipwiz.py ]]
 [[ ! -e /usr/share/kio/servicemenus/zipwiz-compress.desktop ]]
 [[ ! -e /usr/share/kservices5/ServiceMenus/zipwiz-extract.desktop ]]
+
+# With the DEB removed, the AppImage can only use the files it carries. Extract and run,
+# because build hosts and containers may not have FUSE.
+appimage="$output/zipwiz-linux-$arch.AppImage"
+[[ -x "$appimage" ]]
+mkdir "$stage/appimage"
+(cd "$stage/appimage" && "$appimage" --appimage-extract > /dev/null)
+appdir="$stage/appimage/squashfs-root"
+desktop-file-validate "$appdir/com.batchrouter.ZipWiz.desktop"
+for notice in LICENSE THIRD-PARTY-NOTICES.txt APPIMAGE-RUNTIME-LICENSE.txt libxkbcommon0-copyright.txt \
+    libxkbcommon-x11-0-copyright.txt libxcb-xkb1-copyright.txt; do
+    [[ -s "$appdir/usr/share/doc/zipwiz/$notice" ]]
+done
+cp "$appimage" "$stage/appimage/zwz"
+APPIMAGE_EXTRACT_AND_RUN=1 python3 "$repo/packaging/test-cli.py" "$stage/appimage/zwz" "$version" \
+    "$appdir/usr/bin/backends/7zip/7zz"
+check_window "$appdir/AppRun"
+# Desktops without libxkbcommon-x11 must get the copy in the AppImage.
+sudo dpkg --remove --force-depends libxkbcommon-x11-0
+if ldconfig -p | grep -F libxkbcommon-x11.so.0; then exit 1; fi
+check_window "$appdir/AppRun"

@@ -101,6 +101,10 @@ internal static class ZipWizShell
                         if (seen.Add(path))
                             paths.Add(path);
                     pipe.WriteByte(1);
+                    // The client closes as soon as it receives the acknowledgement.
+                    // Give it a bounded chance to release the only pipe instance
+                    // before the next iteration creates another listener.
+                    Read(pipe, 1);
                 }
                 catch (IOException) { }
                 catch (DecoderFallbackException) { }

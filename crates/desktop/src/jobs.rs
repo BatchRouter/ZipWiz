@@ -155,7 +155,10 @@ impl Job {
                 );
                 Ok(match first {
                     // One archive: reveal its new folder. Several: reveal the shared parent.
-                    Some(target) if total == 1 => Output::Saved(message, target),
+                    // Finder selects an item in its parent, so there the first one does.
+                    Some(target) if total == 1 || cfg!(target_os = "macos") => {
+                        Output::Saved(message, target)
+                    }
                     Some(target) => match target.parent() {
                         Some(parent) => Output::Saved(message, parent.to_owned()),
                         None => Output::Message(message),
@@ -363,6 +366,38 @@ mod tests {
             }
         }
         assert!(explorer_folder(Path::new("E:\\a\"b")).is_err());
+    }
+
+    /// Opens Explorer windows, so it only runs in CI.
+    #[cfg(windows)]
+    #[test]
+    fn explorer_shows_the_restored_folder() {
+        if std::env::var_os("CI").is_none() {
+            return;
+        }
+        let root = tempfile::tempdir().unwrap();
+        for name in ["photos,root", "a b, c", "Report"] {
+            let folder = root.path().join(name);
+            std::fs::create_dir(&folder).unwrap();
+            reveal(&folder).unwrap();
+            let script = format!(
+                "foreach ($try in 1..40) {{ \
+                   foreach ($window in (New-Object -ComObject Shell.Application).Windows()) {{ \
+                     if ((Split-Path -Leaf $window.Document.Folder.Self.Path) -eq '{name}') {{ $window.Quit(); exit 0 }} \
+                   }}; Start-Sleep -Milliseconds 500 }}; \
+                 (New-Object -ComObject Shell.Application).Windows() | % {{ $_.Document.Folder.Self.Path }}; exit 1"
+            );
+            let output =
+                crate::defaults::windows_program(r"System32\WindowsPowerShell\v1.0\powershell.exe")
+                    .args(["-NoProfile", "-Command", &script])
+                    .output()
+                    .unwrap();
+            let shown = String::from_utf8_lossy(&output.stdout);
+            assert!(
+                output.status.success(),
+                "{name} is not shown, only: {shown}"
+            );
+        }
     }
 
     #[test]

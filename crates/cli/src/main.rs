@@ -40,10 +40,25 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(error) => {
-            let _ = writeln!(io::stderr().lock(), "{}: {error:#}", env!("CARGO_BIN_NAME"));
+            let message = printable(&format!("{error:#}"));
+            let _ = writeln!(io::stderr().lock(), "{}: {message}", env!("CARGO_BIN_NAME"));
             ExitCode::FAILURE
         }
     }
+}
+
+/// Format readers can quote bytes of a damaged archive in their errors. Escape control
+/// characters so that those bytes cannot act on the terminal.
+fn printable(message: &str) -> String {
+    let mut text = String::with_capacity(message.len());
+    for character in message.chars() {
+        if character.is_control() && character != '\n' {
+            text.extend(character.escape_default());
+        } else {
+            text.push(character);
+        }
+    }
+    text
 }
 
 fn run(cli: Cli, out: &mut impl Write) -> Result<()> {

@@ -53,6 +53,10 @@ pub struct Capability {
 /// archive a few compressed bytes, so without a limit a tiny archive could fill the memory.
 pub const MAX_IMPLIED_FOLDERS: usize = 1_000_000;
 
+/// How long all member names together may be. Long names that repeat also compress to almost
+/// nothing. This leaves room for five million names of 100 bytes.
+pub const MAX_NAME_BYTES: usize = 512 << 20;
+
 /// Return an interoperable relative member path or a precise validation error.
 pub fn member_path(name: &str) -> Result<PathBuf> {
     if name.is_empty()

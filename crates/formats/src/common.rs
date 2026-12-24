@@ -4,7 +4,9 @@ use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::Path;
 use std::time::SystemTime;
-use zipwiz_model::{Entry, MAX_IMPLIED_FOLDERS, Options, Source, member_path, progress, selected};
+use zipwiz_model::{
+    Entry, MAX_IMPLIED_FOLDERS, MAX_NAME_BYTES, Options, Source, member_path, progress, selected,
+};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Action<'a> {
@@ -306,6 +308,7 @@ struct Node {
 pub(crate) struct Catalog {
     nodes: BTreeMap<(usize, String), Node>,
     implied: usize,
+    name_bytes: usize,
 }
 
 impl Catalog {
@@ -316,6 +319,12 @@ impl Catalog {
             !entry.is_dir || entry.size == 0,
             "directory {:?} has unexpected data",
             entry.name
+        );
+        self.name_bytes += entry.name.len();
+        ensure!(
+            self.name_bytes <= MAX_NAME_BYTES,
+            "archive member names take more than {} MiB",
+            MAX_NAME_BYTES >> 20
         );
         let mut parent = 0;
         let mut start = 0;
@@ -444,6 +453,17 @@ fn catalog_stores_each_component_once_and_still_finds_conflicts() -> Result<()> 
     assert_eq!(
         error.to_string(),
         r#"archive member names differ only by case: "Top/Sub" and "Top/sub""#
+    );
+
+    let mut catalog = Catalog {
+        name_bytes: MAX_NAME_BYTES - "one".len(),
+        ..Catalog::default()
+    };
+    catalog.add(&entry("one", false))?;
+    let error = catalog.add(&entry("two", false)).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "archive member names take more than 512 MiB"
     );
 
     let mut catalog = Catalog::default();

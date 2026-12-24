@@ -123,11 +123,12 @@ fn write(path: &Path, mark: &[u8]) -> io::Result<bool> {
         return fs::symlink_metadata(path).map(|_| false);
     }
     let stored = system::write(path, mark).is_ok();
-    // On Windows, writing a stream changes the modified time of its file. Where that time can't
-    // be set, extraction has already failed, and other new files don't need it.
-    let modified = metadata.modified()?;
-    if fs::symlink_metadata(path)?.modified()? != modified {
-        let _ = fs::set_times_nofollow(path, fs::FileTimes::new().set_modified(modified));
+    fs::symlink_metadata(path)?;
+    if cfg!(windows) {
+        // Writing a stream changes the modified time of its file. Where that time can't be set,
+        // extraction has already failed, and other new files don't need it.
+        let modified = fs::FileTimes::new().set_modified(metadata.modified()?);
+        let _ = fs::set_times_nofollow(path, modified);
     }
     if writable.is_some() {
         fs::set_permissions(path, metadata.permissions())?;

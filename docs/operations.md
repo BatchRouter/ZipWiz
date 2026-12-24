@@ -16,7 +16,7 @@ Windows and macOS mark files that a browser or mail app saves. SmartScreen, Offi
 
 On Windows, ZipWiz passes on zones 3 (internet) and 4 (restricted sites) from the `Zone.Identifier` stream. It writes only the zone. The download address and referrer stay out of the new files because they can contain private links. On macOS it copies the `com.apple.quarantine` attribute without the flag that records your approval of the archive, so programs from the archive still need their own approval. Modified times and permissions do not change.
 
-A problem with the mark never stops an operation. FAT drives and some network shares cannot store it, and another program can keep ZipWiz from reading or writing it. ZipWiz then finishes the work, marks the files it can, and warns that the mark is missing or could not be checked. The CLI prints the warning on standard error and the desktop shows it in the status bar.
+A problem with the mark never stops an operation. FAT drives on Windows and some network shares cannot store it, and another program can keep ZipWiz from reading or writing it. ZipWiz then finishes the work, marks the files it can, and warns that the mark is missing or could not be checked. The CLI prints the warning on standard error and the desktop shows it in the status bar.
 
 An archive cannot set these marks itself. Member names with `:` are refused, and stored extended attributes and alternate streams are not restored. Archives without a mark, and all archives on Linux, are handled as before.
 

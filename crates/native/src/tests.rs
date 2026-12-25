@@ -479,7 +479,7 @@ fn classic_table_archives_still_list_and_restore() {
 #[test]
 fn memory_and_disk_spools_copy_the_same_ranges() {
     let data: Vec<u8> = (0..600_000u32).map(|i| (i % 251) as u8).collect();
-    let mut disk = tree::Spool::Disk(tempfile::tempfile().unwrap());
+    let mut disk = tree::Spool::Disk(SpoolFile::new(None).unwrap());
     let mut memory = tree::Spool::Memory(Cursor::new(Vec::new()));
     disk.write_all(&data).unwrap();
     memory.write_all(&data).unwrap();
@@ -595,4 +595,38 @@ fn ppmd_archives_with_excessive_model_memory_are_refused() {
         format!("{error:#}").contains("PPMd model memory"),
         "{error:#}"
     );
+}
+
+#[test]
+fn a_spool_that_leaves_its_folder_keeps_its_bytes_and_position() {
+    let near = tempdir().unwrap();
+    let mut spool = SpoolFile::new(Some(near.path())).unwrap();
+    spool.write_all(b"first second").unwrap();
+    spool.seek(io::SeekFrom::Start(6)).unwrap();
+    spool.leave().unwrap();
+    assert!(spool.leave().is_err());
+    spool.write_all(b"SECOND, third").unwrap();
+    spool.rewind().unwrap();
+    let mut text = String::new();
+    spool.read_to_string(&mut text).unwrap();
+    assert_eq!(text, "first SECOND, third");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_spool_leaves_a_full_disk() {
+    let full = || File::options().read(true).write(true).open("/dev/full");
+    let mut spool = SpoolFile {
+        file: full().unwrap(),
+        near: true,
+    };
+    spool.write_all(b"kept").unwrap();
+    assert!(!spool.near);
+    assert_eq!(spool.metadata().unwrap().len(), 4);
+    // There is no third place, so the error names the folder that needs room.
+    spool.file = full().unwrap();
+    let error = spool.write_all(b"lost").unwrap_err();
+    assert_eq!(error.kind(), io::ErrorKind::StorageFull);
+    let folder = std::env::temp_dir();
+    assert!(error.to_string().contains(folder.to_str().unwrap()));
 }

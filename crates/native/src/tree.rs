@@ -1,5 +1,5 @@
 use crate::attributes::{self, Attributes};
-use crate::{HashWriter, MAX_RAW_BYTES, spool_file};
+use crate::{HashWriter, MAX_RAW_BYTES, SpoolFile, disk_full};
 use anyhow::{Context, Result, bail, ensure};
 use std::collections::HashMap;
 use std::fs::{self, File, Metadata, OpenOptions};
@@ -21,13 +21,13 @@ enum Kind {
 pub(crate) struct Plan<'a> {
     sources: Vec<&'a Source>,
     table: Vec<u8>,
-    spool: Option<File>,
+    spool: Option<SpoolFile>,
     pub(crate) raw_size: u64,
 }
 
 impl<'a> Plan<'a> {
     /// `folder` holds the data spool of a dense plan.
-    pub(crate) fn build(sources: &'a [Source], dense: bool, folder: &Path) -> Result<Self> {
+    pub(crate) fn build(sources: &'a [Source], dense: bool, folder: Option<&Path>) -> Result<Self> {
         ensure!(sources.len() <= MAX_ENTRIES, "too many archive members");
         validate_names(
             sources
@@ -165,7 +165,7 @@ impl<'a> Plan<'a> {
         if let Some(spool) = &mut self.spool {
             spool.rewind()?;
             // Maximum compresses here for a long time, so a cancel must be able to stop it.
-            let copied = io::copy(&mut Cancellable(spool), writer)?;
+            let copied = io::copy(&mut Cancellable(&mut **spool), writer)?;
             ensure!(
                 copied == self.raw_size - self.table.len() as u64,
                 "incomplete archive spool"
@@ -182,7 +182,7 @@ impl<'a> Plan<'a> {
 }
 
 /// Fails once the operation is cancelled. The bytes were counted when they were spooled.
-struct Cancellable<R>(R);
+pub(crate) struct Cancellable<R>(pub(crate) R);
 
 impl<R: Read> Read for Cancellable<R> {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
@@ -202,8 +202,11 @@ fn extension(source: &Source) -> &[u8] {
         .as_bytes()
 }
 
-fn spool_deduplicated(sources: &[&Source], folder: &Path) -> Result<(Vec<Kind>, File, u64)> {
-    let mut spool = spool_file(folder).context("creating archive data spool")?;
+fn spool_deduplicated(
+    sources: &[&Source],
+    folder: Option<&Path>,
+) -> Result<(Vec<Kind>, SpoolFile, u64)> {
+    let mut spool = SpoolFile::new(folder).context("creating archive data spool")?;
     let mut end = 0;
     let mut kinds = Vec::with_capacity(sources.len());
     let mut seen: HashMap<(u64, blake3::Hash), (usize, u64)> = HashMap::new();
@@ -538,7 +541,7 @@ impl Tree {
         entries
     }
 
-    pub(crate) fn extract(self, dest: &Path, members: &[String]) -> Result<()> {
+    pub(crate) fn extract(mut self, dest: &Path, members: &[String]) -> Result<()> {
         for item in members {
             member_path(item)?;
         }
@@ -576,7 +579,20 @@ impl Tree {
                 files.push((target, item.offset, item.metadata.size, item.attributes));
             }
         }
-        write_files(&self.raw, &files)?;
+        if let Err(error) = write_files(&self.raw, &files) {
+            // The decoded copy may hold the room that the files need.
+            if !disk_full(&error) {
+                return Err(error);
+            }
+            for (target, ..) in &files {
+                let _ = fs::remove_file(target);
+            }
+            if self.raw.leave().is_err() {
+                progress::checkpoint()?;
+                return Err(error);
+            }
+            write_files(&self.raw, &files)?;
+        }
         directories.sort_unstable_by_key(|(path, _)| std::cmp::Reverse(path.components().count()));
         for (path, attributes) in directories {
             attributes.apply(&path)?;
@@ -591,19 +607,26 @@ impl Tree {
 /// 2.37 s vs 0.81 s with eight, because reads on one synchronous handle are serialized).
 pub(crate) enum Spool {
     Memory(io::Cursor<Vec<u8>>),
-    Disk(File),
+    Disk(SpoolFile),
 }
 
 /// Decoded payloads up to this size are held in memory instead of a temporary file.
 pub(crate) const MEMORY_SPOOL_LIMIT: u64 = 512 << 20;
 
 impl Spool {
-    pub(crate) fn new(decoded_size: u64, folder: &Path) -> Result<Self> {
+    pub(crate) fn new(decoded_size: u64, folder: Option<&Path>) -> Result<Self> {
         Ok(if decoded_size <= MEMORY_SPOOL_LIMIT {
             Self::Memory(io::Cursor::new(Vec::with_capacity(decoded_size as usize)))
         } else {
-            Self::Disk(spool_file(folder).context("creating decoded archive spool")?)
+            Self::Disk(SpoolFile::new(folder).context("creating decoded archive spool")?)
         })
+    }
+
+    fn leave(&mut self) -> io::Result<()> {
+        match self {
+            Self::Memory(_) => Err(io::Error::other("not on a disk")),
+            Self::Disk(file) => file.leave(),
+        }
     }
 
     /// Copy `size` bytes starting at `offset` into `output`, without moving any cursor.

@@ -582,13 +582,12 @@ fn protected_archives_leave_no_plain_copy_beside_them() {
     let scratch = tempfile::tempdir().unwrap();
     let root = scratch.path();
     fs::write(root.join("data"), vec![b'a'; 1 << 16]).unwrap();
-    // The spools are unnamed files. Without a temporary folder there is no place left for them.
-    for preset in ["quick", "maximum"] {
+    let run = |temporary: &Path, args: &[&str]| {
         let mut child = Command::new(env!("CARGO_BIN_EXE_zwz"))
             .current_dir(root)
-            .args(["create", "a.zwz", "data", "--password-stdin", "--preset"])
-            .arg(preset)
-            .env("TMPDIR", root.join("missing"))
+            .args(args)
+            .arg("--password-stdin")
+            .env("TMPDIR", temporary)
             .stdin(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
@@ -597,9 +596,26 @@ fn protected_archives_leave_no_plain_copy_beside_them() {
         input.write_all(b"test-password-42\n").unwrap();
         drop(input);
         let output = child.wait_with_output().unwrap();
-        let error = String::from_utf8_lossy(&output.stderr);
-        assert!(error.contains("spool"), "{preset}: {error}");
+        (
+            output.status.success(),
+            String::from_utf8_lossy(&output.stderr).into_owned(),
+        )
+    };
+    // Without a temporary folder there is no place left for what is not encrypted.
+    let missing = root.join("missing");
+    for preset in ["quick", "maximum"] {
+        let (created, error) = run(&missing, &["create", "a.zwz", "data", "--preset", preset]);
+        assert!(!created && error.contains("spool"), "{preset}: {error}");
         assert!(!root.join("a.zwz").exists());
+    }
+    fs::write(root.join("more"), "more").unwrap();
+    for archive in ["a.zwz", "a.zip"] {
+        let (created, error) = run(&std::env::temp_dir(), &["create", archive, "data"]);
+        assert!(created, "{error}");
+        let (added, error) = run(&missing, &["add", archive, "more"]);
+        assert!(!added && error.contains("missing"), "{archive}: {error}");
+        let (added, error) = run(&std::env::temp_dir(), &["add", archive, "more"]);
+        assert!(added, "{archive}: {error}");
     }
 }
 

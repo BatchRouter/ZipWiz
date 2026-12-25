@@ -255,12 +255,7 @@ pub fn create(archive: &Path, sources: &[Source], options: &Options) -> Result<(
         archive.display()
     );
     // The spools are not encrypted, so they stay off the disk that a protected archive goes to.
-    let temporary = std::env::temp_dir();
-    let spools = if password.is_some() {
-        &temporary
-    } else {
-        parent
-    };
+    let spools = password.is_none().then_some(parent);
     let filter = numeric::choose(sources, encoder, options)?;
     let mut plan = tree::Plan::build(
         sources,
@@ -275,7 +270,7 @@ pub fn create(archive: &Path, sources: &[Source], options: &Options) -> Result<(
         } else {
             encoder
         };
-    let mut compressed = spool_file(spools).context("creating compressed archive spool")?;
+    let mut compressed = SpoolFile::new(spools).context("creating compressed archive spool")?;
     let (tag, digest) = if let Some(filter) = filter {
         let mut digest = None;
         Encoder::Zstd(filter.level).write(&mut compressed, None, |writer| {
@@ -304,10 +299,45 @@ pub fn create(archive: &Path, sources: &[Source], options: &Options) -> Result<(
         (1..=MAX_ARCHIVE_BYTES).contains(&compressed_size),
         "compressed archive exceeds its limit"
     );
-    compressed.rewind()?;
     drop(plan);
 
-    let mut staging = tempfile::NamedTempFile::new_in(parent).context("staging the new archive")?;
+    let seal = |compressed: &mut File| {
+        compressed.rewind()?;
+        let staging = tempfile::NamedTempFile::new_in(parent).context("staging the new archive")?;
+        write_archive(
+            staging,
+            password,
+            tag,
+            raw_size,
+            compressed_size,
+            digest,
+            compressed,
+        )
+    };
+    let staging = match seal(&mut compressed) {
+        // The spool may hold the room that the archive needs.
+        Err(error) if disk_full(&error) && compressed.leave().is_ok() => seal(&mut compressed),
+        result => result,
+    }?;
+    ensure!(
+        staging.as_file().metadata()?.len() <= MAX_ARCHIVE_BYTES,
+        "archive exceeds its file size limit"
+    );
+    staging.as_file().sync_all()?;
+    zipwiz_model::persist_new(staging.into_temp_path(), archive)
+        .with_context(|| format!("publishing archive {}", archive.display()))?;
+    Ok(())
+}
+
+fn write_archive(
+    mut staging: tempfile::NamedTempFile,
+    password: Option<&str>,
+    tag: u8,
+    raw_size: u64,
+    compressed_size: u64,
+    digest: blake3::Hash,
+    compressed: &mut File,
+) -> Result<tempfile::NamedTempFile> {
     staging.write_all(&MAGIC)?;
     staging.write_all(&[if password.is_some() {
         AGE_PASSPHRASE
@@ -338,20 +368,96 @@ pub fn create(archive: &Path, sources: &[Source], options: &Options) -> Result<(
             compressed,
         )?;
     }
-    ensure!(
-        staging.as_file().metadata()?.len() <= MAX_ARCHIVE_BYTES,
-        "archive exceeds its file size limit"
-    );
-    staging.as_file().sync_all()?;
-    zipwiz_model::persist_new(staging.into_temp_path(), archive)
-        .with_context(|| format!("publishing archive {}", archive.display()))?;
-    Ok(())
+    Ok(staging)
 }
 
-/// An unnamed temporary file in `folder`, which has the room the output needs. The system's
-/// temporary folder is often held in memory, so it is used only when `folder` cannot be written.
-pub(crate) fn spool_file(folder: &Path) -> io::Result<File> {
-    tempfile::tempfile_in(folder).or_else(|_| tempfile::tempfile())
+fn disk_full(error: &anyhow::Error) -> bool {
+    error
+        .chain()
+        .filter_map(|cause| cause.downcast_ref::<io::Error>())
+        .any(|cause| {
+            matches!(
+                cause.kind(),
+                io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded
+            )
+        })
+}
+
+/// An unnamed temporary file for bytes on their way into or out of an archive. The system's
+/// temporary folder is often held in memory, so the file starts in a folder near the output. It
+/// moves when that disk is full or, like FAT, cannot hold a file of this size.
+pub(crate) struct SpoolFile {
+    file: File,
+    near: bool,
+}
+
+impl SpoolFile {
+    /// Without a folder, or when it cannot be written, the file starts in the system's temporary
+    /// folder.
+    pub(crate) fn new(folder: Option<&Path>) -> io::Result<Self> {
+        if let Some(file) = folder.and_then(|folder| tempfile::tempfile_in(folder).ok()) {
+            return Ok(Self { file, near: true });
+        }
+        let file = tempfile::tempfile()?;
+        Ok(Self { file, near: false })
+    }
+
+    /// Move to the system's temporary folder, and keep the position. Fails when already there.
+    pub(crate) fn leave(&mut self) -> io::Result<()> {
+        if !self.near {
+            return Err(io::Error::other("already in the temporary folder"));
+        }
+        let position = self.file.stream_position()?;
+        let length = self.file.metadata()?.len();
+        self.file.rewind()?;
+        let mut file = tempfile::tempfile()?;
+        io::copy(&mut tree::Cancellable((&self.file).take(length)), &mut file)?;
+        file.seek(io::SeekFrom::Start(position))?;
+        *self = Self { file, near: false };
+        Ok(())
+    }
+}
+
+impl std::ops::Deref for SpoolFile {
+    type Target = File;
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl std::ops::DerefMut for SpoolFile {
+    fn deref_mut(&mut self) -> &mut File {
+        &mut self.file
+    }
+}
+
+impl Write for SpoolFile {
+    fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+        use io::ErrorKind::{FileTooLarge, QuotaExceeded, StorageFull};
+        let error = match self.file.write(data) {
+            Err(error) if matches!(error.kind(), FileTooLarge | QuotaExceeded | StorageFull) => {
+                error
+            }
+            result => return result,
+        };
+        if self.near {
+            if self.leave().is_ok() {
+                return self.write(data);
+            }
+            progress::checkpoint()?;
+            return Err(error);
+        }
+        let folder = std::env::temp_dir();
+        let message = format!(
+            "no room in the temporary folder {}: {error}",
+            folder.display()
+        );
+        Err(io::Error::new(error.kind(), message))
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.file.flush()
+    }
 }
 
 /// The folder that holds `path`.
@@ -367,14 +473,14 @@ fn write_body(
     raw_size: u64,
     compressed_size: u64,
     digest: blake3::Hash,
-    mut compressed: File,
+    compressed: &mut File,
 ) -> Result<()> {
     output.write_all(&[tag])?;
     output.write_all(&raw_size.to_le_bytes())?;
     output.write_all(&compressed_size.to_le_bytes())?;
     output.write_all(digest.as_bytes())?;
     ensure!(
-        io::copy(&mut compressed, output)? == compressed_size,
+        io::copy(compressed, output)? == compressed_size,
         "compressed spool was truncated"
     );
     Ok(())
@@ -431,11 +537,12 @@ impl<R: Read> Read for HeaderReader<'_, R> {
     }
 }
 
-/// `spool` is the folder for the decoded copy of a large archive.
-fn read_archive(archive: &Path, options: &Options, spool: &Path) -> Result<tree::Tree> {
+/// The decoded copy of a large archive goes beside `dest`, where its files will go. Without one it
+/// goes beside the archive, but never when that is protected.
+fn read_archive(archive: &Path, options: &Options, dest: Option<&Path>) -> Result<tree::Tree> {
     let (input, encrypted) = open_archive(archive)?;
     if !encrypted {
-        return read_body(input, spool);
+        return read_body(input, Some(folder_of(dest.unwrap_or(archive))));
     }
     let password = options
         .password
@@ -465,10 +572,10 @@ fn read_archive(archive: &Path, options: &Options, spool: &Path) -> Result<tree:
         }
         result => result.context("could not open encrypted archive with the supplied password")?,
     };
-    read_body(plaintext, spool).context("validating encrypted archive")
+    read_body(plaintext, dest.map(folder_of)).context("validating encrypted archive")
 }
 
-fn read_body(mut input: impl Read, folder: &Path) -> Result<tree::Tree> {
+fn read_body(mut input: impl Read, folder: Option<&Path>) -> Result<tree::Tree> {
     let mut header = [0; 49];
     input
         .read_exact(&mut header)
@@ -578,41 +685,15 @@ fn copy_bounded(mut reader: impl Read, output: &mut impl Write, limit: u64) -> R
     Ok(copied)
 }
 
-/// Read an archive without writing its files. The disk that holds the archive may lack the room
-/// for a decoded copy, and must not get one of a protected archive.
-fn verify(archive: &Path, options: &Options) -> Result<tree::Tree> {
-    let temporary = std::env::temp_dir();
-    let (_, encrypted) = open_archive(archive)?;
-    if encrypted {
-        return read_archive(archive, options, &temporary);
-    }
-    match read_archive(archive, options, folder_of(archive)) {
-        Err(error) if disk_full(&error) => read_archive(archive, options, &temporary),
-        result => result,
-    }
-}
-
-fn disk_full(error: &anyhow::Error) -> bool {
-    error
-        .chain()
-        .filter_map(|cause| cause.downcast_ref::<io::Error>())
-        .any(|cause| {
-            matches!(
-                cause.kind(),
-                io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded
-            )
-        })
-}
-
 /// Fully verify the archive, then return its entries in path order.
 pub fn list(archive: &Path, options: &Options) -> Result<Vec<Entry>> {
-    Ok(verify(archive, options)?.list())
+    Ok(read_archive(archive, options, None)?.list())
 }
 
 /// Verify before writing into the engine's empty, private staging directory.
 pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Options) -> Result<()> {
     check_destination(dest)?;
-    let verified = read_archive(archive, options, folder_of(dest))?;
+    let verified = read_archive(archive, options, Some(dest))?;
     check_destination(dest)?;
     verified.extract(dest, members)
 }
@@ -628,7 +709,7 @@ pub fn extract_checked(
     check: impl FnOnce(&[Entry]) -> Result<()>,
 ) -> Result<Vec<Entry>> {
     check_destination(dest)?;
-    let verified = read_archive(archive, options, folder_of(dest))?;
+    let verified = read_archive(archive, options, Some(dest))?;
     let entries = verified.entries();
     check(&entries)?;
     check_destination(dest)?;
@@ -652,7 +733,7 @@ fn check_destination(dest: &Path) -> Result<()> {
 
 /// Fully validate the archive, including its payload and member table.
 pub fn test(archive: &Path, options: &Options) -> Result<()> {
-    verify(archive, options)?;
+    read_archive(archive, options, None)?;
     Ok(())
 }
 

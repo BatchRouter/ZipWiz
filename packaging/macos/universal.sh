@@ -2,6 +2,7 @@
 set -euo pipefail
 output=$(cd -- "$1" && pwd)
 repo=$(cd -- "$(dirname -- "$0")/../.." && pwd)
+export MACOSX_DEPLOYMENT_TARGET=12.0
 stage=$(mktemp -d "$output/.zipwiz-universal.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 mkdir "$stage/intel" "$stage/arm" "$stage/payload"
@@ -62,3 +63,5 @@ for attempt in 1 2 3 4 5; do
     sleep $((attempt * 3))
 done
 hdiutil verify "$output/zipwiz-macos-universal.dmg"
+bash "$BUILDWIZ/macos/installer.sh" "$app" "$output/zipwiz-macos-universal.pkg"
+bash "$BUILDWIZ/macos/test-installer.sh" "$output/zipwiz-macos-universal.pkg" "$app"

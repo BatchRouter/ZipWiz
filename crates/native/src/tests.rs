@@ -619,6 +619,7 @@ fn a_spool_leaves_a_full_disk() {
     let mut spool = SpoolFile {
         file: full().unwrap(),
         near: true,
+        moved: false,
     };
     spool.write_all(b"kept").unwrap();
     assert!(!spool.near);
@@ -629,4 +630,39 @@ fn a_spool_leaves_a_full_disk() {
     assert_eq!(error.kind(), io::ErrorKind::StorageFull);
     let folder = std::env::temp_dir();
     assert!(error.to_string().contains(folder.to_str().unwrap()));
+}
+
+/// A full network disk can lose bytes that it accepted before.
+#[test]
+fn a_temporary_copy_that_lost_bytes_is_not_used() {
+    let near = tempdir().unwrap();
+    let text = b"first second third";
+    let digest = blake3::hash(text);
+    for lost in [false, true] {
+        let mut file = SpoolFile::new(Some(near.path())).unwrap();
+        file.write_all(text).unwrap();
+        if lost {
+            file.seek(io::SeekFrom::Start(6)).unwrap();
+            file.write_all(&[0; 6]).unwrap();
+        }
+        file.leave().unwrap();
+        let mut spool = tree::Spool::Disk(file);
+        assert!(spool.moved());
+        assert_eq!(spool.check(&digest).is_err(), lost);
+    }
+
+    let root = tempdir().unwrap();
+    let sources =
+        ["a", "b", "c"].map(|name| source(root.path(), name, name, name.repeat(100).as_bytes()));
+    for lost in [false, true] {
+        let mut plan = tree::Plan::build(&sources, true, Some(near.path())).unwrap();
+        if lost {
+            let file = &mut plan.spool.as_mut().unwrap().file;
+            file.seek(io::SeekFrom::Start(150)).unwrap();
+            file.write_all(&[0; 10]).unwrap();
+        }
+        let mut written = Vec::new();
+        assert_eq!(plan.write_to(&mut written).is_err(), lost);
+        assert!(lost || written.len() as u64 == plan.raw_size);
+    }
 }

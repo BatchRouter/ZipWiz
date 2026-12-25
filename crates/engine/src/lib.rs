@@ -549,7 +549,14 @@ fn edit(
     let restored = members.join("original-members");
     fs::create_dir(&restored)?;
     let entries = backend.list(&backup, &options)?;
-    backend.extract(&backup, &restored, &[], &options)?;
+    backend
+        .extract(&backup, &restored, &[], &options)
+        .with_context(|| {
+            format!(
+                "unpacking the archive for the edit in {}",
+                members.display()
+            )
+        })?;
     let mut files = collect_tree(&restored)
         .context("reading the restored tree with its original permissions for an edit")?;
     validate_restore(&entries, &[], &files)?;

@@ -316,7 +316,13 @@ pub fn create(archive: &Path, sources: &[Source], options: &Options) -> Result<(
     };
     let staging = match seal(&mut compressed) {
         // The spool may hold the room that the archive needs.
-        Err(error) if disk_full(&error) && compressed.leave().is_ok() => seal(&mut compressed),
+        Err(error) if disk_full(&error) => {
+            if compressed.leave().is_err() {
+                progress::checkpoint()?;
+                return Err(error);
+            }
+            seal(&mut compressed)
+        }
         result => result,
     }?;
     ensure!(
@@ -386,9 +392,13 @@ fn disk_full(error: &anyhow::Error) -> bool {
 /// An unnamed temporary file for bytes on their way into or out of an archive. The system's
 /// temporary folder is often held in memory, so the file starts in a folder near the output. It
 /// moves when that disk is full or, like FAT, cannot hold a file of this size.
+///
+/// A network disk can accept bytes and lose them when it turns out to be full. So the content has
+/// to be checked against a hash once the file has `moved`.
 pub(crate) struct SpoolFile {
     file: File,
     near: bool,
+    moved: bool,
 }
 
 impl SpoolFile {
@@ -396,10 +406,17 @@ impl SpoolFile {
     /// folder.
     pub(crate) fn new(folder: Option<&Path>) -> io::Result<Self> {
         if let Some(file) = folder.and_then(|folder| tempfile::tempfile_in(folder).ok()) {
-            return Ok(Self { file, near: true });
+            return Ok(Self {
+                file,
+                near: true,
+                moved: false,
+            });
         }
-        let file = tempfile::tempfile()?;
-        Ok(Self { file, near: false })
+        Ok(Self {
+            file: tempfile::tempfile()?,
+            near: false,
+            moved: false,
+        })
     }
 
     /// Move to the system's temporary folder, and keep the position. Fails when already there.
@@ -411,9 +428,15 @@ impl SpoolFile {
         let length = self.file.metadata()?.len();
         self.file.rewind()?;
         let mut file = tempfile::tempfile()?;
-        io::copy(&mut tree::Cancellable((&self.file).take(length)), &mut file)?;
+        if io::copy(&mut tree::Cancellable((&self.file).take(length)), &mut file)? != length {
+            return Err(io::ErrorKind::UnexpectedEof.into());
+        }
         file.seek(io::SeekFrom::Start(position))?;
-        *self = Self { file, near: false };
+        *self = Self {
+            file,
+            near: false,
+            moved: true,
+        };
         Ok(())
     }
 }
@@ -671,7 +694,10 @@ fn read_body(mut input: impl Read, folder: Option<&Path>) -> Result<tree::Tree> 
         "decoded archive spool has an invalid size"
     );
     spool.rewind()?;
-    tree::Tree::read(spool, raw_size, filtered_table_size)
+    if spool.moved() {
+        spool.check(&actual_digest)?;
+    }
+    tree::Tree::read(spool, raw_size, actual_digest, filtered_table_size)
 }
 
 fn copy_bounded(mut reader: impl Read, output: &mut impl Write, limit: u64) -> Result<u64> {

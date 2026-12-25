@@ -51,14 +51,23 @@ pub(crate) fn make_default() -> Result<String> {
     platform::make_default()
 }
 
+/// A program below the Windows folder, named in full. For a bare name, Windows first looks in
+/// the folder ZipWiz was opened from, which for a portable copy can be a Downloads folder.
+#[cfg(any(windows, test))]
+pub(crate) fn windows_program(path: &str) -> std::process::Command {
+    let windows = std::env::var_os("SystemRoot")
+        .map_or_else(|| r"C:\Windows".into(), std::path::PathBuf::from);
+    std::process::Command::new(windows.join(path))
+}
+
 #[cfg(windows)]
 mod platform {
+    use super::windows_program;
     use anyhow::{Context, Result, bail};
-    use std::process::Command;
 
     pub(super) fn make_default() -> Result<String> {
         // The installer registers ZipWiz under this key; a portable copy is not registered.
-        let registered = Command::new("reg")
+        let registered = windows_program(r"System32\reg.exe")
             .args([
                 "query",
                 r"HKCU\Software\RegisteredApplications",
@@ -72,7 +81,7 @@ mod platform {
                 "Install ZipWiz with the Windows installer to register its archive types, then try again."
             );
         }
-        Command::new("explorer.exe")
+        windows_program("explorer.exe")
             .arg("ms-settings:defaultapps?registeredAppUser=ZipWiz")
             .spawn()
             .context("Could not open Windows Default apps")?;
@@ -249,6 +258,17 @@ mod platform {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn windows_programs_are_named_in_full() {
+        for name in ["explorer.exe", r"System32\reg.exe"] {
+            let command = windows_program(name);
+            let program = std::path::Path::new(command.get_program());
+            assert!(program.ends_with(name) && program != std::path::Path::new(name));
+            #[cfg(windows)]
+            assert!(program.is_absolute() && program.is_file(), "{program:?}");
+        }
+    }
 
     /// The lists must match the packaged desktop entry and plist generator, or the system
     /// would be asked to use ZipWiz for types the packages never declared.

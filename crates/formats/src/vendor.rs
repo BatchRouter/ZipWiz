@@ -1,4 +1,4 @@
-use crate::common::{self, Action, Catalog};
+use crate::common::{self, Action, Attributes, Catalog};
 use anyhow::{Context, Result, bail, ensure};
 use std::{
     env,
@@ -6,8 +6,9 @@ use std::{
     io::{self, Read, Write},
     path::{Path, PathBuf},
     process::{Child, ChildStdout, Command, Stdio},
+    time::{Duration, SystemTime},
 };
-use zipwiz_model::{Capability, Entry, Options, Source, progress};
+use zipwiz_model::{Capability, Entry, Options, Source, local_time, progress};
 
 const MAX_INVENTORY_BYTES: u64 = 64 * 1024 * 1024;
 
@@ -60,6 +61,11 @@ impl Format {
             Self::Rpm => "rpm",
             Self::Dmg => "dmg",
         }
+    }
+
+    /// Formats that store wall-clock time rather than UTC.
+    fn stores_local_time(self) -> bool {
+        matches!(self, Self::Rar | Self::Cab | Self::Arj | Self::Lzh)
     }
 
     fn handler(self) -> &'static str {
@@ -438,9 +444,46 @@ fn property_set(record: &str) -> Result<Fields<'_>> {
 struct Listed {
     argument: String,
     entry: Entry,
+    attributes: Attributes,
 }
 
-fn parse_listing(text: &str, action: Action<'_>) -> Result<Vec<Listed>> {
+/// The UTC seconds of a listed `YYYY-MM-DD HH:MM:SS` time. 7-Zip prints local time, using
+/// today's offset for every date. A format that stores local time comes out as stored, so it
+/// takes the offset of its own date.
+fn modified_seconds(value: &str, stored_local: bool) -> Option<i64> {
+    let mut parts = value
+        .split(['-', ' ', ':', '.'])
+        .map(|part| part.parse::<u16>().ok());
+    let mut next = || parts.next().flatten();
+    let year = i32::from(next()?);
+    let month = time::Month::try_from(u8::try_from(next()?).ok()?).ok()?;
+    let day = u8::try_from(next()?).ok()?;
+    let hour = u8::try_from(next()?).ok()?;
+    let minute = u8::try_from(next()?).ok()?;
+    let second = u8::try_from(next().unwrap_or(0)).ok()?;
+    let printed = time::PrimitiveDateTime::new(
+        time::Date::from_calendar_date(year, month, day).ok()?,
+        time::Time::from_hms(hour, minute, second).ok()?,
+    )
+    .assume_utc()
+    .unix_timestamp();
+    Some(if stored_local {
+        local_time::to_utc(printed)
+    } else {
+        let now = time::OffsetDateTime::now_utc().unix_timestamp();
+        printed - local_time::offset(now)
+    })
+}
+
+/// The permission bits of a listed mode such as `-rwxr-xr-x`.
+fn mode_bits(mode: &str) -> Option<u32> {
+    let bits = mode.get(1..10)?.bytes().fold(0, |bits, flag| {
+        bits << 1 | u32::from(!matches!(flag, b'-' | b'S' | b'T'))
+    });
+    (bits != 0).then_some(bits)
+}
+
+fn parse_listing(text: &str, action: Action<'_>, stored_local: bool) -> Result<Vec<Listed>> {
     let mut catalog = Catalog::default();
     let mut result = Vec::new();
     let mut root_seen = false;
@@ -526,15 +569,30 @@ fn parse_listing(text: &str, action: Action<'_>) -> Result<Vec<Listed>> {
             root_seen = true;
             continue;
         };
+        let modified_unix_seconds = fields
+            .get("Modified")
+            .and_then(|value| modified_seconds(value, stored_local));
+        let attributes = Attributes {
+            modified: modified_unix_seconds.and_then(|seconds| {
+                let offset = Duration::from_secs(seconds.unsigned_abs());
+                if seconds < 0 {
+                    SystemTime::UNIX_EPOCH.checked_sub(offset)
+                } else {
+                    SystemTime::UNIX_EPOCH.checked_add(offset)
+                }
+            }),
+            mode: mode.and_then(mode_bits),
+        };
         let entry = Entry {
             name: name.into(),
             size,
             is_dir,
-            modified_unix_seconds: None,
+            modified_unix_seconds,
         };
         catalog.add(&entry)?;
         result.push(Listed {
             entry,
+            attributes,
             argument: raw.to_owned(),
         });
     }
@@ -573,7 +631,7 @@ pub(crate) fn visit(
     });
     let mut early = Early(None);
     if let Action::Extract { members, .. } = action
-        && members.is_empty()
+        && members.members().is_empty()
         && let Some(exe) = &guess
     {
         let args = extract_args(&kind, archive_arg, &[]);
@@ -600,7 +658,7 @@ pub(crate) fn visit(
             inventory(&reader.path, &args)?
         }
     };
-    let entries = parse_listing(&listing, action)?;
+    let entries = parse_listing(&listing, action, format.stores_local_time())?;
     // The caller approves the listing before anything is tested or written.
     check(
         &entries
@@ -624,6 +682,14 @@ pub(crate) fn visit(
             let lists = (&entries[..], &wanted[..], &folders[..]);
             stream_members(tool, &kind, archive_arg, lists, &mut early, action)?;
         }
+        // 7-Zip writes only bytes, so times and permissions are set once everything is there.
+        for item in &wanted {
+            item.attributes.apply(action, &item.entry)?;
+        }
+        common::apply_directories(
+            action,
+            folders.iter().map(|item| (&item.entry, item.attributes)),
+        )?;
     }
     Ok(entries.into_iter().map(|item| item.entry).collect())
 }
@@ -673,6 +739,17 @@ fn create_folders(folders: &[&Listed], action: Action<'_>) -> Result<()> {
 /// Members named on the command line one by one; beyond this, stream every file and skip the rest.
 const MAX_INCLUDE_ARGUMENTS: usize = 256;
 
+/// How long those names may be together. Windows limits a command line to 32,767 characters,
+/// and the rest of the command needs room too.
+const MAX_INCLUDE_LENGTH: usize = 30_000;
+
+fn fits_command_line(wanted: &[&Listed]) -> bool {
+    // Each name takes `-i!`, two quotes and a space besides itself.
+    let length = |item: &&Listed| item.argument.encode_utf16().count() + 6;
+    wanted.len() <= MAX_INCLUDE_ARGUMENTS
+        && wanted.iter().map(length).sum::<usize>() <= MAX_INCLUDE_LENGTH
+}
+
 /// Restore regular members in one decode pass. 7-Zip writes the selected members to stdout,
 /// concatenated in archive order, and they are split here by their listed sizes. The external
 /// command writes only stdout; all filesystem output is ours.
@@ -688,7 +765,7 @@ fn stream_members(
     action: Action<'_>,
 ) -> Result<()> {
     let files = entries.iter().filter(|item| !item.entry.is_dir).count();
-    let filtered = wanted.len() < files && wanted.len() <= MAX_INCLUDE_ARGUMENTS;
+    let filtered = wanted.len() < files && fits_command_line(wanted);
     let streamed: Vec<&Listed> = if filtered {
         wanted.to_vec()
     } else {
@@ -962,6 +1039,46 @@ fn read_percentages(mut stdout: impl Read) {
     }
 }
 
+/// Copy the inputs for RAR to pack, with the times and permissions it is to record.
+fn stage_sources(staged: &Path, sources: &[Source]) -> Result<()> {
+    let mut folders = Vec::new();
+    for source in sources {
+        let metadata = fs::metadata(&source.path)?;
+        if source.is_dir {
+            let folder = staged.join(zipwiz_model::member_path(&source.name)?);
+            fs::create_dir_all(&folder)?;
+            folders.push((folder, metadata));
+        } else {
+            let mut dest = common::new_output(staged, &source.name)?;
+            common::copy_exact(File::open(&source.path)?, &mut dest, source.size)?;
+            dest.flush()?;
+            dest.set_times(fs::FileTimes::new().set_modified(metadata.modified()?))?;
+            // The copy stays readable for RAR whoever owns the source.
+            #[cfg(unix)]
+            set_mode(&dest, &metadata, 0o400)?;
+        }
+    }
+    // A folder's time changes while its children are written, so folders come last.
+    folders.sort_by_key(|(folder, _)| std::cmp::Reverse(folder.components().count()));
+    for (folder, metadata) in folders {
+        fs::set_times(
+            &folder,
+            fs::FileTimes::new().set_modified(metadata.modified()?),
+        )?;
+        // The owner keeps write access, so the private copies can be removed.
+        #[cfg(unix)]
+        set_mode(&File::open(&folder)?, &metadata, 0o700)?;
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn set_mode(copy: &File, source: &fs::Metadata, owner: u32) -> io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let mode = source.permissions().mode() & 0o777 | owner;
+    copy.set_permissions(fs::Permissions::from_mode(mode))
+}
+
 pub(crate) fn create_rar(path: &Path, sources: &[Source], options: &Options) -> Result<()> {
     common::no_password(options)?;
     let writer =
@@ -972,18 +1089,10 @@ pub(crate) fn create_rar(path: &Path, sources: &[Source], options: &Options) -> 
     );
     let level = common::level(options, [1, 3, 5], 0, 5)?;
     ensure!(!sources.is_empty(), "RAR creation requires an input member");
-    let scratch = tempfile::tempdir()?;
+    let scratch = zipwiz_model::private_folder("zipwiz-rar-", &std::env::temp_dir())?;
     let staged = scratch.path().join("files");
     fs::create_dir(&staged)?;
-    for source in sources {
-        if source.is_dir {
-            fs::create_dir_all(staged.join(zipwiz_model::member_path(&source.name)?))?;
-        } else {
-            let mut dest = common::new_output(&staged, &source.name)?;
-            common::copy_exact(File::open(&source.path)?, &mut dest, source.size)?;
-            dest.flush()?;
-        }
-    }
+    stage_sources(&staged, sources)?;
     let rar = scratch.path().join("payload.rar");
     let status = command(&writer)
         .current_dir(&staged)
@@ -1009,4 +1118,84 @@ pub(crate) fn create_rar(path: &Path, sources: &[Source], options: &Options) -> 
     io::copy(&mut File::open(rar)?, &mut output)?;
     output.flush()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn long_names_are_not_put_on_the_command_line() {
+        let listed = |name: String| Listed {
+            entry: Entry {
+                name: name.clone(),
+                size: 0,
+                is_dir: false,
+                modified_unix_seconds: None,
+            },
+            argument: name,
+            attributes: Attributes::default(),
+        };
+        let short: Vec<Listed> = (0..200).map(|i| listed(format!("{i}"))).collect();
+        let long: Vec<Listed> = (0..200)
+            .map(|i| listed(format!("{}{i}", "n".repeat(170))))
+            .collect();
+        assert!(fits_command_line(&short.iter().collect::<Vec<_>>()));
+        assert!(!fits_command_line(&long.iter().collect::<Vec<_>>()));
+    }
+
+    #[test]
+    fn listed_modes_and_times_are_read() {
+        assert_eq!(mode_bits("-rwxr-xr-x"), Some(0o755));
+        assert_eq!(mode_bits("drwSr--r-T"), Some(0o644));
+        assert_eq!(mode_bits("----------"), None);
+        let noon = 1_579_089_600;
+        assert_eq!(
+            modified_seconds("2020-01-15 12:00:00.1234567", true),
+            Some(local_time::to_utc(noon))
+        );
+        assert_eq!(modified_seconds("", true), None);
+    }
+
+    #[test]
+    fn rar_copies_keep_the_source_times() -> Result<()> {
+        let root = tempfile::tempdir()?;
+        let old = SystemTime::UNIX_EPOCH + Duration::from_secs(1_600_000_000);
+        let times = fs::FileTimes::new().set_modified(old);
+        let folder = root.path().join("folder");
+        fs::create_dir(&folder)?;
+        let file = folder.join("run");
+        fs::write(&file, "data")?;
+        File::options().write(true).open(&file)?.set_times(times)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&file, fs::Permissions::from_mode(0o750))?;
+        }
+        fs::set_times(&folder, times)?;
+        let source = |path: &Path, name: &str, is_dir: bool| Source {
+            path: path.to_owned(),
+            name: name.into(),
+            size: if is_dir { 0 } else { 4 },
+            is_dir,
+        };
+        let staged = root.path().join("staged");
+        fs::create_dir(&staged)?;
+        stage_sources(
+            &staged,
+            &[
+                source(&folder, "folder", true),
+                source(&file, "folder/run", false),
+            ],
+        )?;
+        assert_eq!(fs::metadata(staged.join("folder"))?.modified()?, old);
+        let copy = fs::metadata(staged.join("folder/run"))?;
+        assert_eq!(copy.modified()?, old);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(copy.permissions().mode() & 0o777, 0o750);
+        }
+        Ok(())
+    }
 }

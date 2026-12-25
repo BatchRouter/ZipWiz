@@ -1,4 +1,7 @@
 //! Verified volume sets and single-parity recovery for exact archive bytes.
+//!
+//! Files written from a downloaded archive or volume are marked as downloaded too, and
+//! each operation returns a note when that did not work.
 
 mod io_support;
 mod layout;
@@ -12,6 +15,8 @@ use std::path::Path;
 use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
 use tempfile::NamedTempFile;
+use zipwiz_model::mark::{Mark, Note};
+use zipwiz_model::progress;
 
 use crate::io_support::{
     BUFFER_BYTES, FileRange, PublishedParts, close_staged, ensure_new, finish_hash, hash_stream,
@@ -24,12 +29,14 @@ use crate::layout::{
 };
 
 /// Write a manifest and adjacent regular-file volumes, optionally with XOR parity.
-pub fn split(archive: &Path, manifest: &Path, part_bytes: u64, parity: bool) -> Result<()> {
+pub fn split(archive: &Path, manifest: &Path, part_bytes: u64, parity: bool) -> Result<Note> {
     ensure_new(manifest)?;
     let mut source = open_regular(archive)?;
+    let mark = Mark::read([archive]);
     let initial = source.metadata()?;
     let archive_bytes = initial.len();
     let count = unit_count(archive_bytes, part_bytes, MAX_VOLUME_BYTES)?;
+    progress::phase("Creating volumes", archive_bytes);
 
     let destination = parent(manifest);
     let staging = tempfile::Builder::new()
@@ -121,6 +128,11 @@ pub fn split(archive: &Path, manifest: &Path, part_bytes: u64, parity: bool) -> 
     let mut manifest_file = NamedTempFile::new_in(staging.path())?;
     write_json(&mut manifest_file, &envelope)?;
     let staged_manifest = close_staged(manifest_file)?;
+    mark.apply(&staged_manifest)?;
+    for (temporary, _) in &staged {
+        mark.apply(temporary)?;
+    }
+    progress::checkpoint()?;
 
     let mut published = PublishedParts::default();
     for (temporary, path) in staged {
@@ -129,7 +141,7 @@ pub fn split(archive: &Path, manifest: &Path, part_bytes: u64, parity: bool) -> 
     }
     publish_staged(staged_manifest, manifest)?;
     published.commit();
-    Ok(())
+    Ok(mark.note())
 }
 
 fn write_json(writer: &mut NamedTempFile, value: &impl serde::Serialize) -> Result<()> {
@@ -158,6 +170,7 @@ fn write_volume_parity(
         strip.fill(0);
         xor_at(ranges, offset, strip, scratch)?;
         output.write_all(strip)?;
+        progress::checkpoint()?;
         hash.update(&*strip);
         offset += n as u64;
     }
@@ -203,10 +216,18 @@ fn load_volumes(manifest: &Path) -> Result<VolumeSet> {
 
 /// Join a volume set into a new file and reconstruct a single damaged part per
 /// group when its verified parity volume is available.
-pub fn join(manifest: &Path, output: &Path) -> Result<()> {
+pub fn join(manifest: &Path, output: &Path) -> Result<Note> {
     ensure_new(output)?;
     let set = load_volumes(manifest)?;
     let directory = parent(manifest);
+    let volumes = set.parts.iter().chain(set.parity.iter().flatten());
+    let mark = Mark::read(
+        volumes
+            .map(|volume| directory.join(&volume.name))
+            .chain([manifest.to_path_buf()]),
+    );
+    // Every volume is verified and then copied.
+    progress::phase("Joining volumes", set.archive.bytes.saturating_mul(2));
     let mut temp = NamedTempFile::new_in(parent(output))?;
     let mut restore = Restore::new(temp.as_file_mut());
     for (index, group) in set.parts.chunks(GROUP_UNITS).enumerate() {
@@ -231,16 +252,18 @@ pub fn join(manifest: &Path, output: &Path) -> Result<()> {
         })?;
     }
     restore.finish(&set.archive)?;
-    publish(temp, output)
+    publish(temp, output, &mark)
 }
 
 /// Write a recovery record with hashes and one XOR parity block per eight input blocks.
-pub fn protect(archive: &Path, recovery: &Path, block_bytes: u64) -> Result<()> {
+pub fn protect(archive: &Path, recovery: &Path, block_bytes: u64) -> Result<Note> {
     ensure_new(recovery)?;
     let mut source = open_regular(archive)?;
+    let mark = Mark::read([archive]);
     let initial = source.metadata()?;
     let archive_bytes = initial.len();
     let count = unit_count(archive_bytes, block_bytes, MAX_BLOCK_BYTES)?;
+    progress::phase("Writing recovery data", archive_bytes);
     let mut output = NamedTempFile::new_in(parent(recovery))?;
     output.write_all(RECOVERY_MAGIC)?;
 
@@ -296,7 +319,7 @@ pub fn protect(archive: &Path, recovery: &Path, block_bytes: u64) -> Result<()> 
     output.write_all(&Sha256::digest(&json))?;
     output.write_all(&(json.len() as u64).to_le_bytes())?;
     output.write_all(FOOTER_MAGIC)?;
-    publish(output, recovery)
+    publish(output, recovery, &mark)
 }
 
 fn load_protection(file: &mut File) -> Result<Protection> {
@@ -340,10 +363,11 @@ fn load_protection(file: &mut File) -> Result<Protection> {
 
 /// Rebuild a protected archive into a new file using its original block hashes
 /// and parity record. Each group can recover a single changed or absent block.
-pub fn repair(archive: &Path, recovery: &Path, output: &Path) -> Result<()> {
+pub fn repair(archive: &Path, recovery: &Path, output: &Path) -> Result<Note> {
     ensure_new(output)?;
     let source = open_regular(archive)?;
     let mut record = open_regular(recovery)?;
+    let mark = Mark::read([archive, recovery]);
     let meta = load_protection(&mut record)?;
     let source_bytes = source.metadata()?.len();
     ensure!(
@@ -351,6 +375,8 @@ pub fn repair(archive: &Path, recovery: &Path, output: &Path) -> Result<()> {
         "damaged archive is longer than its protected length"
     );
 
+    // Every block is verified and then copied.
+    progress::phase("Repairing archive", meta.archive.bytes.saturating_mul(2));
     let mut temp = NamedTempFile::new_in(parent(output))?;
     let mut restore = Restore::new(temp.as_file_mut());
     let mut parity_start = RECOVERY_MAGIC.len() as u64;
@@ -389,7 +415,7 @@ pub fn repair(archive: &Path, recovery: &Path, output: &Path) -> Result<()> {
         parity_start += parity.bytes;
     }
     restore.finish(&meta.archive)?;
-    publish(temp, output)
+    publish(temp, output, &mark)
 }
 
 struct Restore<'a> {
@@ -465,6 +491,7 @@ impl<'a> Restore<'a> {
             hash.update(&*data);
             self.whole.update(&*data);
             self.output.write_all(data)?;
+            progress::advance(n as u64)?;
             offset += n as u64;
         }
         ensure!(

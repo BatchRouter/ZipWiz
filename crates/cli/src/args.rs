@@ -183,6 +183,19 @@ pub(crate) enum Command {
 }
 
 impl Command {
+    /// Whether the command leaves unfinished files behind when it is killed.
+    pub(crate) fn writes_files(&self) -> bool {
+        !matches!(
+            self,
+            Self::List { .. }
+                | Self::Find { .. }
+                | Self::Test { .. }
+                | Self::Inspect { .. }
+                | Self::Formats
+                | Self::Estimate { .. }
+        )
+    }
+
     pub(crate) fn accepts_password(&self) -> bool {
         !matches!(
             self,

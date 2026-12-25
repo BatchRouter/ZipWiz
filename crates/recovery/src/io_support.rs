@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
 use tempfile::{NamedTempFile, TempPath};
+use zipwiz_model::mark::{Mark, Note};
+use zipwiz_model::{persist_new, progress};
 
 use crate::layout::Unit;
 
@@ -84,14 +86,16 @@ pub(crate) fn close_staged(mut temp: NamedTempFile) -> Result<TempPath> {
 }
 
 pub(crate) fn publish_staged(temp: TempPath, path: &Path) -> Result<()> {
-    temp.persist_noclobber(path)
-        .map_err(|error| error.error)
-        .with_context(|| format!("publish new file {}", path.display()))?;
+    persist_new(temp, path).with_context(|| format!("publish new file {}", path.display()))?;
     Ok(())
 }
 
-pub(crate) fn publish(temp: NamedTempFile, path: &Path) -> Result<()> {
-    publish_staged(close_staged(temp)?, path)
+pub(crate) fn publish(temp: NamedTempFile, path: &Path, mark: &Mark) -> Result<Note> {
+    let staged = close_staged(temp)?;
+    mark.apply(&staged)?;
+    progress::checkpoint()?;
+    publish_staged(staged, path)?;
+    Ok(mark.note())
 }
 
 #[derive(Default)]
@@ -160,6 +164,7 @@ pub(crate) fn hash_stream(
         reader.read_exact(chunk)?;
         hash.update(&*chunk);
         consume(chunk)?;
+        progress::advance(n as u64)?;
         remaining -= n as u64;
     }
     Ok(Unit {

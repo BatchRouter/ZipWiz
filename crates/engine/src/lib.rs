@@ -13,13 +13,14 @@ use std::path::{Path, PathBuf};
 pub use anyhow;
 pub use estimate::{Estimate, estimate};
 pub use zipwiz_model::{
-    Capability, Entry, Options, Preset, Source, member_path, progress, selected,
+    Capability, Entry, Options, Preset, Selection, Source, mark, member_path, progress,
 };
 
+use mark::{Mark, Note};
 use paths::{
-    canonical_target, check_members, collect_for_restore, collect_inputs, collect_tree,
-    existing_path, finish_sources, inspect, is_within, nearest_directory, validate_entries,
-    validate_restore,
+    canonical_destination, canonical_target, check_members, collect_for_restore, collect_inputs,
+    collect_tree, existing_path, finish_sources, inspect, is_within, nearest_directory,
+    validate_entries, validate_restore, volumes,
 };
 use publish::{Original, publish_new_archive, publish_new_destination, publish_restore};
 
@@ -166,35 +167,26 @@ impl Drop for PrivateStage {
 }
 
 fn stage_in(directory: &Path) -> Result<PrivateStage> {
-    let staging = tempfile::Builder::new()
-        .prefix(".zipwiz-stage-")
-        .tempdir_in(directory)
-        .with_context(|| {
-            format!(
-                "creating a private staging directory in {}",
-                directory.display()
-            )
-        })?;
+    let staging = zipwiz_model::private_folder(".zipwiz-stage-", directory).with_context(|| {
+        format!(
+            "creating a private staging directory in {}",
+            directory.display()
+        )
+    })?;
     Ok(PrivateStage {
         directory: Some(staging),
         parent_mtime: None,
     })
 }
 
+/// Files are created in a private folder and renamed into place, and a rename keeps the
+/// permissions and group given where a file was created. So an existing destination holds the
+/// folder itself; a new one inherits from its parent, so the folder goes there.
 fn extraction_stage(root: &Path) -> Result<PrivateStage> {
-    if let Some(parent) = root.parent() {
-        let parent = nearest_directory(parent)?;
-        let metadata = inspect(root)?;
-        let can_stage_beside = stage_volume_matches(&parent, metadata.as_ref())?;
-        if can_stage_beside {
-            match stage_in(&parent) {
-                Ok(stage) => return Ok(stage),
-                Err(error) if !metadata.is_some_and(|meta| meta.is_dir()) => return Err(error),
-                Err(_) => {}
-            }
-        }
-    }
-    let metadata = inspect(root)?.context("missing extraction destination")?;
+    let Some(metadata) = inspect(root)? else {
+        let parent = root.parent().context("missing extraction parent")?;
+        return stage_in(&nearest_directory(parent)?);
+    };
     ensure!(
         metadata.is_dir(),
         "extraction destination is not a directory"
@@ -203,20 +195,6 @@ fn extraction_stage(root: &Path) -> Result<PrivateStage> {
     let mut stage = stage_in(root)?;
     stage.parent_mtime = Some((root.to_path_buf(), modified));
     Ok(stage)
-}
-
-#[cfg(unix)]
-fn stage_volume_matches(parent: &Path, root: Option<&fs::Metadata>) -> Result<bool> {
-    use std::os::unix::fs::MetadataExt;
-    Ok(match root {
-        Some(root) => root.dev() == fs::metadata(parent)?.dev(),
-        None => true,
-    })
-}
-
-#[cfg(not(unix))]
-fn stage_volume_matches(_: &Path, _: Option<&fs::Metadata>) -> Result<bool> {
-    Ok(true)
 }
 
 fn check_sources(target: &Path, inputs: &[Source], target_exists: bool) -> Result<()> {
@@ -275,6 +253,7 @@ pub fn create(archive: &Path, inputs: &[PathBuf], options: &Options) -> Result<(
         .test(&staged, &options)
         .context("verifying the staged archive")?;
     File::options().write(true).open(&staged)?.sync_all()?;
+    progress::checkpoint()?;
     publish_new_archive(&staged, &target)
 }
 
@@ -285,14 +264,16 @@ pub fn list(archive: &Path, options: &Options) -> Result<Vec<Entry>> {
     Backend::read(&path)?.list(&path, options)
 }
 
-/// Restore all members or the named members and directory subtrees.
-pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Options) -> Result<()> {
+/// Restore all members or the named members and directory subtrees. Files restored from a
+/// downloaded archive are marked as downloaded too, and a note says when that did not work.
+pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Options) -> Result<Note> {
     let path = archive_file(archive)?;
-    let root = canonical_target(dest)?;
+    let root = canonical_destination(dest)?;
     ensure!(
         !is_within(&root, &path),
         "the extraction destination overlaps the archive"
     );
+    let mark = Mark::read(volumes(&path));
     let scratch = extraction_stage(&root)?;
     let backend = Backend::read(&path)?;
     progress::phase("Checking archive", 0);
@@ -327,10 +308,11 @@ pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Option
     };
     let (sources, directories) = collect_for_restore(scratch.path())?;
     validate_restore(&entries, members, &sources)?;
-    if publish_new_destination(&root, scratch.path(), &directories)? {
-        return Ok(());
+    mark.apply_all(sources.iter().map(|source| source.path.as_path()))?;
+    if !publish_new_destination(&root, &sources, &directories, &mark)? {
+        publish_restore(&root, &sources, &directories, &mark)?;
     }
-    publish_restore(&root, &sources, &directories)
+    Ok(mark.note())
 }
 
 /// Verify data integrity and check that all member names are portable.
@@ -360,9 +342,10 @@ fn file_bytes(sources: &[Source]) -> u64 {
 
 /// Bytes of the regular members a restore of `members` writes. An empty selection means all.
 fn selected_bytes(entries: &[Entry], members: &[String]) -> u64 {
+    let members = Selection::new(members);
     entries
         .iter()
-        .filter(|entry| !entry.is_dir && selected(&entry.name, members))
+        .filter(|entry| !entry.is_dir && members.contains(&entry.name))
         .map(|entry| entry.size)
         .sum()
 }
@@ -402,8 +385,14 @@ pub fn is_archive(path: &Path) -> bool {
 }
 
 /// Remove named members and append new inputs. To change an existing file explicitly,
-/// remove its old name first or use `replace_member`.
-pub fn update(archive: &Path, add: &[PathBuf], remove: &[String], options: &Options) -> Result<()> {
+/// remove its old name first or use `replace_member`. Every edit keeps the download mark on the
+/// archive, and a note says when that did not work.
+pub fn update(
+    archive: &Path,
+    add: &[PathBuf],
+    remove: &[String],
+    options: &Options,
+) -> Result<Note> {
     ensure!(
         !add.is_empty() || !remove.is_empty(),
         "provide archive members to add or remove"
@@ -411,7 +400,8 @@ pub fn update(archive: &Path, add: &[PathBuf], remove: &[String], options: &Opti
     edit(archive, options, |target, entries, files, _| {
         check_members(entries, remove)?;
         if !remove.is_empty() {
-            files.retain(|file| !selected(&file.name, remove));
+            let remove = Selection::new(remove);
+            files.retain(|file| !remove.contains(&file.name));
         }
         let mut additions = collect_inputs(add)?;
         check_sources(target, &additions, true)?;
@@ -432,7 +422,7 @@ pub fn replace_member(
     member: &str,
     replacement: &Path,
     options: &Options,
-) -> Result<()> {
+) -> Result<Note> {
     member_path(member)?;
     edit(archive, options, |target, _, files, work| {
         let entry = files
@@ -475,7 +465,7 @@ pub fn replace_member(
 }
 
 /// Rename an existing file or directory subtree within the original archive format.
-pub fn rename_member(archive: &Path, from: &str, to: &str, options: &Options) -> Result<()> {
+pub fn rename_member(archive: &Path, from: &str, to: &str, options: &Options) -> Result<Note> {
     member_path(from)?;
     member_path(to)?;
     ensure!(from != to, "choose a different name for the archive member");
@@ -503,7 +493,7 @@ fn edit(
     archive: &Path,
     options: &Options,
     changes: impl FnOnce(&Path, &[Entry], &mut Vec<Source>, &Path) -> Result<()>,
-) -> Result<()> {
+) -> Result<Note> {
     let path = archive_file(archive)?;
     let mut original = Original::lock(&path)?;
     let work = stage_in(path.parent().context("missing archive parent")?)?;
@@ -547,14 +537,27 @@ fn edit(
     };
     options.format = Some(format.clone());
 
-    let restored = work.path().join("original-members");
+    // The members are not encrypted, so they stay off the disk that holds a protected archive.
+    let private = match &options.password {
+        Some(_) => Some(stage_in(&std::env::temp_dir())?),
+        None => None,
+    };
+    let members = private.as_ref().unwrap_or(&work).path();
+    let restored = members.join("original-members");
     fs::create_dir(&restored)?;
     let entries = backend.list(&backup, &options)?;
-    backend.extract(&backup, &restored, &[], &options)?;
+    backend
+        .extract(&backup, &restored, &[], &options)
+        .with_context(|| {
+            format!(
+                "unpacking the archive for the edit in {}",
+                members.display()
+            )
+        })?;
     let mut files = collect_tree(&restored)
         .context("reading the restored tree with its original permissions for an edit")?;
     validate_restore(&entries, &[], &files)?;
-    changes(&path, &entries, &mut files, work.path())?;
+    changes(&path, &entries, &mut files, members)?;
     finish_sources(&mut files)?;
     let output_dir = work.path().join("output");
     fs::create_dir(&output_dir)?;
@@ -574,6 +577,7 @@ fn edit(
             "the staged update did not preserve the original editable format"
         );
     }
+    progress::checkpoint()?;
     original.publish(&replacement, &path)
 }
 

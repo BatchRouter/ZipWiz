@@ -4,12 +4,13 @@ use bzip2::{Compression as BzLevel, read::MultiBzDecoder, write::BzEncoder};
 use flate2::{Compression as GzipLevel, GzBuilder, read::MultiGzDecoder};
 use lzma_rust2::{XzOptions, XzReader, XzWriter};
 use std::{
+    cell::Cell,
     fs::{self, File},
     io::{self, BufRead, BufReader, BufWriter, Cursor, Read, Write},
     path::Path,
     time::{Duration, SystemTime},
 };
-use zipwiz_model::{Entry, Options, Source, progress, selected};
+use zipwiz_model::{Entry, Options, Source, progress};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Compression {
@@ -266,15 +267,56 @@ pub(crate) fn create_tar(
     })
 }
 
+/// The largest set of long-name and PAX records accepted ahead of one TAR member.
+const TAR_METADATA_LIMIT: u64 = 16 << 20;
+
+/// The TAR reader holds the records ahead of a member in memory, whatever length they declare.
+/// This stops it once `remaining` bytes have been read; `None` leaves member data unlimited.
+struct TarInput<'a, R> {
+    reader: R,
+    remaining: &'a Cell<Option<u64>>,
+}
+
+impl<R: Read> Read for TarInput<'_, R> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        let Some(remaining) = self.remaining.get() else {
+            return self.reader.read(buffer);
+        };
+        if remaining == 0 && !buffer.is_empty() {
+            return Err(io::Error::other(
+                "TAR member metadata exceeds the 16 MiB limit",
+            ));
+        }
+        let length = buffer
+            .len()
+            .min(usize::try_from(remaining).unwrap_or(usize::MAX));
+        let count = self.reader.read(&mut buffer[..length])?;
+        self.remaining.set(Some(remaining - count as u64));
+        Ok(count)
+    }
+}
+
 fn traverse_tar(reader: impl Read, action: Action<'_>, editing: bool) -> Result<Vec<Entry>> {
-    let mut archive = tar::Archive::new(reader);
+    let remaining = Cell::new(None);
+    let mut archive = tar::Archive::new(TarInput {
+        reader,
+        remaining: &remaining,
+    });
     let mut catalog = Catalog::default();
     let mut entries = Vec::new();
     let mut directories = Vec::new();
     let mut root_seen = false;
-    for item in archive.entries()? {
+    let mut items = archive.entries()?;
+    loop {
+        remaining.set(Some(TAR_METADATA_LIMIT));
+        let Some(item) = items.next() else { break };
         let mut item = item?;
+        remaining.set(None);
         let kind = item.header().entry_type();
+        if kind.is_pax_global_extensions() {
+            skip_global_header(&mut item, editing)?;
+            continue;
+        }
         let is_dir = kind.is_dir();
         ensure!(is_dir || kind.is_file(), "unsupported TAR member type");
         let raw_name = item.path_bytes();
@@ -312,9 +354,12 @@ fn traverse_tar(reader: impl Read, action: Action<'_>, editing: bool) -> Result<
         } else {
             action.content(&entry, &mut item)?;
             attributes.apply(action, &entry)?;
+            // Pass over unread data here, so that only metadata counts toward the limit.
+            io::copy(&mut item, &mut io::sink())?;
         }
         entries.push(entry);
     }
+    remaining.set(None);
     // Force verification of the enclosing stream and reject non-padding past TAR's end marker.
     let mut reader = archive.into_inner();
     let mut tail_bytes = 0u64;
@@ -344,6 +389,25 @@ fn traverse_tar(reader: impl Read, action: Action<'_>, editing: bool) -> Result<
             .map(|(entry, attributes)| (entry, *attributes)),
     )?;
     Ok(entries)
+}
+
+/// `git archive` starts a TAR with a global PAX record that holds the commit ID. Nothing in
+/// it is restored, so records that would rename or resize members are refused.
+fn skip_global_header(item: &mut tar::Entry<'_, impl Read>, editing: bool) -> Result<()> {
+    ensure!(!editing, "TAR PAX metadata cannot be preserved by editing");
+    ensure!(
+        item.size() <= TAR_METADATA_LIMIT,
+        "TAR member metadata exceeds the 16 MiB limit"
+    );
+    if let Some(fields) = item.pax_extensions()? {
+        for field in fields {
+            ensure!(
+                !matches!(field?.key_bytes(), b"path" | b"linkpath" | b"size"),
+                "unsupported TAR global header"
+            );
+        }
+    }
+    Ok(())
 }
 
 fn tar_modified_seconds(item: &mut tar::Entry<'_, impl Read>, header_seconds: u64) -> Option<i64> {
@@ -444,9 +508,20 @@ pub(crate) fn editable(
     traverse_tar(reader, Action::List, true).map(|_| ())
 }
 
-pub(crate) fn visit_tar(path: &Path, options: &Options, action: Action<'_>) -> Result<Vec<Entry>> {
+/// Whether a restore must read the archive once before writing, to find a wrong member name.
+fn check_first(action: Action<'_>, listed: bool) -> bool {
+    matches!(action, Action::Extract { members, .. } if !listed && !members.members().is_empty())
+}
+
+/// `listed` says that the caller has read the listing and checked its selection.
+pub(crate) fn visit_tar(
+    path: &Path,
+    options: &Options,
+    action: Action<'_>,
+    listed: bool,
+) -> Result<Vec<Entry>> {
     common::no_password(options)?;
-    if matches!(action, Action::Extract { .. }) {
+    if check_first(action, listed) {
         let entries = traverse_tar(BufReader::new(File::open(path)?), Action::List, false)?;
         ensure_selection(&entries, action)?;
     }
@@ -490,13 +565,14 @@ pub(crate) fn visit_stream(
     options: &Options,
     action: Action<'_>,
     compression: Compression,
+    listed: bool,
 ) -> Result<Vec<Entry>> {
     common::no_password(options)?;
     let (mut decoder, name) = open_decoder(path, compression)?;
     let mut prefix = Vec::new();
     decoder.by_ref().take(512).read_to_end(&mut prefix)?;
     if prefix_is_tar(path, &prefix) {
-        if matches!(action, Action::Extract { .. }) {
+        if check_first(action, listed) {
             let entries = traverse_tar(Cursor::new(prefix).chain(decoder), Action::List, false)?;
             ensure_selection(&entries, action)?;
             return traverse_tar(open_decoder(path, compression)?.0, action, false);
@@ -509,8 +585,7 @@ pub(crate) fn visit_stream(
     let size = match action {
         Action::Extract { dest, members } => {
             ensure!(
-                selected(&name, members)
-                    && (members.is_empty() || members.iter().all(|x| x == &name)),
+                members.members().iter().all(|x| x == &name),
                 "requested member is not the decompressed stream filename: {name:?}"
             );
             let mut file = common::new_output(dest, &name)?;

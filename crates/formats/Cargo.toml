@@ -10,7 +10,7 @@ bzip2 = "0.6"
 flate2 = "1"
 getrandom = "0.4"
 lzma-rust2 = "0.26"
-sevenz-rust2 = { version = "0.27", default-features = false, features = ["compress", "aes256", "bzip2", "deflate", "ppmd", "lz4", "zstd"] }
+sevenz-rust2 = { version = "0.28", default-features = false, features = ["compress", "aes256", "bzip2", "deflate", "ppmd", "lz4", "zstd"] }
 tar = { version = "0.4", default-features = false }
 zip = { version = "9.9", default-features = false, features = ["aes-crypto", "bzip2", "deflate", "deflate64", "lzma", "ppmd", "xz", "zstd", "legacy-zip", "time"] }
 zipwiz-model = { path = "../model" }

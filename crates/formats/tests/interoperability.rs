@@ -1,7 +1,7 @@
 use anyhow::{Context, Result, ensure};
 use std::{
     env, fs,
-    io::{Cursor, Write},
+    io::{Cursor, Read, Write},
     path::{Path, PathBuf},
     process::Command,
     time::{Duration, UNIX_EPOCH},
@@ -68,6 +68,33 @@ fn builtin_archive_formats_have_content_driven_paths_and_selected_restores() -> 
             contents
         );
         assert!(!restore.path().join("skip.txt").exists());
+    }
+    Ok(())
+}
+
+#[test]
+fn a_file_can_end_the_way_it_starts() -> Result<()> {
+    let scratch = tempfile::tempdir()?;
+    let payload = scratch.path().join("input.bin");
+    // The repeat is almost the whole file away, so readers need the full dictionary.
+    let mut state = 1_u32;
+    let mut contents: Vec<u8> = (0..5_000)
+        .map(|_| {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (state >> 24) as u8
+        })
+        .collect();
+    contents.extend_from_within(..500);
+    fs::write(&payload, &contents)?;
+    for format in ["zip", "7z", "tar.gz", "tar.bz2", "tar.xz", "tar.zst"] {
+        let archive = scratch.path().join(format!("a-{format}.stage"));
+        create(&archive, &[file(&payload, "input.bin")?], &settings(format))?;
+        let restore = tempfile::tempdir()?;
+        extract(&archive, restore.path(), &[], &Options::default())?;
+        assert!(
+            fs::read(restore.path().join("input.bin"))? == contents,
+            "{format}"
+        );
     }
     Ok(())
 }
@@ -217,6 +244,50 @@ fn portable_path_conflicts_fail_before_archive_creation() -> Result<()> {
         assert!(create(&archive, &files, &settings("zip")).is_err());
         assert!(!archive.exists());
     }
+    Ok(())
+}
+
+#[test]
+fn tar_metadata_is_bounded_while_member_data_is_not() -> Result<()> {
+    let scratch = tempfile::tempdir()?;
+    let archive = scratch.path().join("test.tar.gz");
+    let write = |kind, length: u64| -> Result<()> {
+        let output =
+            flate2::write::GzEncoder::new(fs::File::create(&archive)?, flate2::Compression::fast());
+        let mut builder = tar::Builder::new(output);
+        for (kind, name, length) in [
+            (kind, "record", length),
+            (tar::EntryType::Regular, "last", 0),
+        ] {
+            let mut header = tar::Header::new_gnu();
+            header.set_entry_type(kind);
+            header.set_path(name)?;
+            header.set_mode(0o644);
+            header.set_mtime(0);
+            header.set_size(length);
+            header.set_cksum();
+            builder.append(&header, std::io::repeat(b'a').take(length))?;
+        }
+        builder.into_inner()?.finish()?;
+        Ok(())
+    };
+    let size = 17 << 20;
+    for kind in [
+        tar::EntryType::GNULongName,
+        tar::EntryType::GNULongLink,
+        tar::EntryType::XHeader,
+    ] {
+        write(kind, size)?;
+        let error = list(&archive, &Options::default()).unwrap_err();
+        assert!(format!("{error:#}").contains("16 MiB limit"), "{error:#}");
+    }
+    write(tar::EntryType::GNULongName, 300)?;
+    let entries = list(&archive, &Options::default())?;
+    assert_eq!(entries[0].name, "a".repeat(300));
+    write(tar::EntryType::Regular, size)?;
+    let entries = list(&archive, &Options::default())?;
+    assert_eq!((entries.len(), entries[0].size), (2, size));
+    test(&archive, &Options::default())?;
     Ok(())
 }
 
@@ -588,5 +659,62 @@ fn empty_tars_keep_their_format_on_extensionless_stage_paths() -> Result<()> {
         assert_eq!(detect(&path)?, format);
         assert!(list(&path, &Options::default())?.is_empty());
     }
+    Ok(())
+}
+
+#[test]
+fn a_git_archive_global_header_is_passed_over() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let archive = temp.path().join("repo.tar");
+    let mut builder = tar::Builder::new(fs::File::create(&archive)?);
+    for (kind, name, data) in [
+        (
+            tar::EntryType::XGlobalHeader,
+            "pax_global_header",
+            &b"19 comment=0123456\n"[..],
+        ),
+        (tar::EntryType::Regular, "file", b"data"),
+    ] {
+        let mut header = tar::Header::new_ustar();
+        header.set_entry_type(kind);
+        header.set_mode(0o644);
+        header.set_size(data.len() as u64);
+        builder.append_data(&mut header, name, data)?;
+    }
+    builder.finish()?;
+    drop(builder);
+    let options = Options::default();
+    let names: Vec<_> = list(&archive, &options)?
+        .into_iter()
+        .map(|entry| entry.name)
+        .collect();
+    assert_eq!(names, ["file"]);
+    test(&archive, &options)?;
+    let out = temp.path().join("out");
+    fs::create_dir(&out)?;
+    extract(&archive, &out, &[], &options)?;
+    assert_eq!(fs::read_dir(&out)?.count(), 1);
+    assert_eq!(fs::read(out.join("file"))?, b"data");
+    assert!(zipwiz_formats::editable_format(&archive, &options).is_err());
+    Ok(())
+}
+
+#[test]
+fn zip_backslashes_separate_folders_and_stay_read_only() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let archive = temp.path().join("windows.zip");
+    let mut writer = zip::ZipWriter::new(fs::File::create(&archive)?);
+    let stored = zip::write::SimpleFileOptions::default();
+    writer.start_file(r"dir\file", stored)?;
+    writer.write_all(b"data")?;
+    writer.finish()?;
+    let options = Options::default();
+    assert_eq!(list(&archive, &options)?[0].name, "dir/file");
+    let out = temp.path().join("out");
+    fs::create_dir(&out)?;
+    extract(&archive, &out, &["dir".into()], &options)?;
+    assert_eq!(fs::read(out.join("dir/file"))?, b"data");
+    let error = zipwiz_formats::editable_format(&archive, &options).unwrap_err();
+    assert!(format!("{error:#}").contains("backslashes"), "{error:#}");
     Ok(())
 }

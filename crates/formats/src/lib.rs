@@ -12,7 +12,7 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use streams::Compression;
-use zipwiz_model::{Capability, Entry, Options, Source};
+use zipwiz_model::{Capability, Entry, Options, Selection, Source};
 
 #[derive(Clone, Copy)]
 enum Format {
@@ -175,12 +175,20 @@ pub fn create(archive: &Path, sources: &[Source], options: &Options) -> Result<(
     }
 }
 
-fn visit(archive: &Path, options: &Options, action: Action<'_>) -> Result<Vec<Entry>> {
+/// `listed` says that the caller has read the listing and checked its selection.
+fn visit(
+    archive: &Path,
+    options: &Options,
+    action: Action<'_>,
+    listed: bool,
+) -> Result<Vec<Entry>> {
     match signature(archive)? {
         Format::Zip => zip_backend::visit(archive, options, action),
         Format::SevenZip => seven::visit(archive, options, action),
-        Format::Tar => streams::visit_tar(archive, options, action),
-        Format::Stream(compression) => streams::visit_stream(archive, options, action, compression),
+        Format::Tar => streams::visit_tar(archive, options, action, listed),
+        Format::Stream(compression) => {
+            streams::visit_stream(archive, options, action, compression, listed)
+        }
         Format::Vendor(format) => vendor::visit(archive, options, action, format, &mut |_| Ok(())),
         Format::CompressedTar(_) => {
             unreachable!("compressed streams are detected by the stream reader")
@@ -189,15 +197,27 @@ fn visit(archive: &Path, options: &Options, action: Action<'_>) -> Result<Vec<En
 }
 
 pub fn list(archive: &Path, options: &Options) -> Result<Vec<Entry>> {
-    visit(archive, options, Action::List)
+    visit(archive, options, Action::List, false)
 }
 
 pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Options) -> Result<()> {
+    restore(archive, dest, members, options, false)
+}
+
+fn restore(
+    archive: &Path,
+    dest: &Path,
+    members: &[String],
+    options: &Options,
+    listed: bool,
+) -> Result<()> {
     common::require_empty(dest)?;
     for member in members {
         zipwiz_model::member_path(member)?;
     }
-    visit(archive, options, Action::Extract { dest, members }).map(|_| ())
+    let members = &Selection::new(members);
+    let action = Action::Extract { dest, members };
+    visit(archive, options, action, listed).map(|_| ())
 }
 
 /// Restore after `check` approves the archive listing, and return that listing. Formats read
@@ -218,19 +238,22 @@ pub fn extract_checked(
         return vendor::visit(
             archive,
             options,
-            Action::Extract { dest, members },
+            Action::Extract {
+                dest,
+                members: &Selection::new(members),
+            },
             format,
             &mut check,
         );
     }
     let entries = list(archive, options)?;
     check(&entries)?;
-    extract(archive, dest, members, options)?;
+    restore(archive, dest, members, options, true)?;
     Ok(entries)
 }
 
 pub fn test(archive: &Path, options: &Options) -> Result<()> {
-    visit(archive, options, Action::Test).map(|_| ())
+    visit(archive, options, Action::Test, false).map(|_| ())
 }
 
 pub fn capabilities() -> Vec<Capability> {

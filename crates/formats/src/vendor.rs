@@ -1089,7 +1089,7 @@ pub(crate) fn create_rar(path: &Path, sources: &[Source], options: &Options) -> 
     );
     let level = common::level(options, [1, 3, 5], 0, 5)?;
     ensure!(!sources.is_empty(), "RAR creation requires an input member");
-    let scratch = tempfile::tempdir()?;
+    let scratch = zipwiz_model::private_folder("zipwiz-rar-", &std::env::temp_dir())?;
     let staged = scratch.path().join("files");
     fs::create_dir(&staged)?;
     stage_sources(&staged, sources)?;

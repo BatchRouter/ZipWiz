@@ -167,15 +167,12 @@ impl Drop for PrivateStage {
 }
 
 fn stage_in(directory: &Path) -> Result<PrivateStage> {
-    let staging = tempfile::Builder::new()
-        .prefix(".zipwiz-stage-")
-        .tempdir_in(directory)
-        .with_context(|| {
-            format!(
-                "creating a private staging directory in {}",
-                directory.display()
-            )
-        })?;
+    let staging = zipwiz_model::private_folder(".zipwiz-stage-", directory).with_context(|| {
+        format!(
+            "creating a private staging directory in {}",
+            directory.display()
+        )
+    })?;
     Ok(PrivateStage {
         directory: Some(staging),
         parent_mtime: None,

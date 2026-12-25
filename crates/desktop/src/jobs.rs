@@ -200,7 +200,8 @@ impl Job {
             Self::StageEdit(archive, member, options, stamp) => {
                 stamp.check(&archive)?;
                 let relative = member_path(&member)?;
-                let directory = tempfile::Builder::new().prefix("zipwiz-edit-").tempdir()?;
+                let directory =
+                    zipwiz_model::private_folder("zipwiz-edit-", &std::env::temp_dir())?;
                 let output = directory.path().join("working");
                 let note = engine::extract(&archive, &output, &[member], &options)?;
                 stamp.check(&archive)?;

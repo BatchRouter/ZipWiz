@@ -1,5 +1,5 @@
 use crate::attributes::{self, Attributes};
-use crate::{HashWriter, MAX_RAW_BYTES, spool_file};
+use crate::{HashWriter, MAX_RAW_BYTES, SpoolFile, disk_full};
 use anyhow::{Context, Result, bail, ensure};
 use std::collections::HashMap;
 use std::fs::{self, File, Metadata, OpenOptions};
@@ -11,6 +11,7 @@ const MAX_ENTRIES: usize = 1_000_000;
 const MAX_NAME: usize = 32_768;
 pub(crate) const MAX_TABLE_BYTES: u64 = 64 << 20;
 const BUFFER_SIZE: usize = 64 << 10;
+const LOST_BYTES: &str = "the disk lost part of a temporary copy, which can happen when a network disk is full; free some space and try again";
 
 enum Kind {
     File(u64),
@@ -18,16 +19,22 @@ enum Kind {
     Directory,
 }
 
+/// The files of a dense plan, one after the other, with the size and hash of each.
+pub(crate) struct Dense {
+    pub(crate) file: SpoolFile,
+    parts: Vec<(u64, blake3::Hash)>,
+}
+
 pub(crate) struct Plan<'a> {
     sources: Vec<&'a Source>,
     table: Vec<u8>,
-    spool: Option<File>,
+    pub(crate) spool: Option<Dense>,
     pub(crate) raw_size: u64,
 }
 
 impl<'a> Plan<'a> {
     /// `folder` holds the data spool of a dense plan.
-    pub(crate) fn build(sources: &'a [Source], dense: bool, folder: &Path) -> Result<Self> {
+    pub(crate) fn build(sources: &'a [Source], dense: bool, folder: Option<&Path>) -> Result<Self> {
         ensure!(sources.len() <= MAX_ENTRIES, "too many archive members");
         validate_names(
             sources
@@ -153,8 +160,8 @@ impl<'a> Plan<'a> {
                 break;
             }
             let length = (data_size - start).min(piece as u64) as usize;
-            spool.seek(SeekFrom::Start(start))?;
-            spool.read_exact(&mut buffer[..length])?;
+            spool.file.seek(SeekFrom::Start(start))?;
+            spool.file.read_exact(&mut buffer[..length])?;
             out.extend_from_slice(&buffer[..length]);
         }
         Ok(out)
@@ -163,13 +170,16 @@ impl<'a> Plan<'a> {
     pub(crate) fn write_to(&mut self, writer: &mut impl Write) -> Result<()> {
         writer.write_all(&self.table)?;
         if let Some(spool) = &mut self.spool {
-            spool.rewind()?;
-            // Maximum compresses here for a long time, so a cancel must be able to stop it.
-            let copied = io::copy(&mut Cancellable(spool), writer)?;
-            ensure!(
-                copied == self.raw_size - self.table.len() as u64,
-                "incomplete archive spool"
-            );
+            spool.file.rewind()?;
+            // The hash in the archive is made from these bytes, so nothing after this would notice
+            // that the disk lost some.
+            for (size, digest) in &spool.parts {
+                let mut hashed = HashWriter::new(&mut *writer);
+                // Maximum compresses here for a long time, so a cancel must be able to stop it.
+                let mut part = Cancellable((&mut *spool.file).take(*size));
+                io::copy(&mut part, &mut hashed)?;
+                ensure!(hashed.finish().1 == *digest, LOST_BYTES);
+            }
         } else {
             for source in &self.sources {
                 if !source.is_dir {
@@ -182,7 +192,7 @@ impl<'a> Plan<'a> {
 }
 
 /// Fails once the operation is cancelled. The bytes were counted when they were spooled.
-struct Cancellable<R>(R);
+pub(crate) struct Cancellable<R>(pub(crate) R);
 
 impl<R: Read> Read for Cancellable<R> {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
@@ -202,8 +212,12 @@ fn extension(source: &Source) -> &[u8] {
         .as_bytes()
 }
 
-fn spool_deduplicated(sources: &[&Source], folder: &Path) -> Result<(Vec<Kind>, File, u64)> {
-    let mut spool = spool_file(folder).context("creating archive data spool")?;
+fn spool_deduplicated(
+    sources: &[&Source],
+    folder: Option<&Path>,
+) -> Result<(Vec<Kind>, Dense, u64)> {
+    let mut spool = SpoolFile::new(folder).context("creating archive data spool")?;
+    let mut parts = Vec::new();
     let mut end = 0;
     let mut kinds = Vec::with_capacity(sources.len());
     let mut seen: HashMap<(u64, blake3::Hash), (usize, u64)> = HashMap::new();
@@ -225,10 +239,11 @@ fn spool_deduplicated(sources: &[&Source], folder: &Path) -> Result<(Vec<Kind>, 
         } else {
             seen.entry(key).or_insert((index, end));
             end = bounded_add(end, source.size)?;
+            parts.push((source.size, digest));
             kinds.push(Kind::File(source.size));
         }
     }
-    Ok((kinds, spool, end))
+    Ok((kinds, Dense { file: spool, parts }, end))
 }
 
 fn equal_regions(file: &mut File, first: u64, second: u64, size: u64) -> Result<bool> {
@@ -454,11 +469,18 @@ struct Stored {
 
 pub(crate) struct Tree {
     raw: Spool,
+    digest: blake3::Hash,
     entries: Vec<Stored>,
 }
 
 impl Tree {
-    pub(crate) fn read(raw: Spool, length: u64, filtered_table_size: Option<u64>) -> Result<Self> {
+    /// `raw` holds the decoded bytes that `digest` was made from.
+    pub(crate) fn read(
+        raw: Spool,
+        length: u64,
+        digest: blake3::Hash,
+        filtered_table_size: Option<u64>,
+    ) -> Result<Self> {
         let mut input = BufReader::new(raw).take(MAX_TABLE_BYTES);
         let records = read_index(&mut input).context("validating archive tree")?;
         let mut data = MAX_TABLE_BYTES - input.limit();
@@ -514,7 +536,11 @@ impl Tree {
             data == length,
             "archive sizes do not match its decoded payload"
         );
-        Ok(Self { raw, entries })
+        Ok(Self {
+            raw,
+            digest,
+            entries,
+        })
     }
 
     /// The listing in path order, keeping the tree for extraction.
@@ -538,7 +564,7 @@ impl Tree {
         entries
     }
 
-    pub(crate) fn extract(self, dest: &Path, members: &[String]) -> Result<()> {
+    pub(crate) fn extract(mut self, dest: &Path, members: &[String]) -> Result<()> {
         for item in members {
             member_path(item)?;
         }
@@ -576,7 +602,21 @@ impl Tree {
                 files.push((target, item.offset, item.metadata.size, item.attributes));
             }
         }
-        write_files(&self.raw, &files)?;
+        if let Err(error) = write_files(&self.raw, &files) {
+            // The decoded copy may hold the room that the files need.
+            if !disk_full(&error) {
+                return Err(error);
+            }
+            for (target, ..) in &files {
+                let _ = fs::remove_file(target);
+            }
+            if self.raw.leave().is_err() {
+                progress::checkpoint()?;
+                return Err(error);
+            }
+            self.raw.check(&self.digest)?;
+            write_files(&self.raw, &files)?;
+        }
         directories.sort_unstable_by_key(|(path, _)| std::cmp::Reverse(path.components().count()));
         for (path, attributes) in directories {
             attributes.apply(&path)?;
@@ -591,19 +631,40 @@ impl Tree {
 /// 2.37 s vs 0.81 s with eight, because reads on one synchronous handle are serialized).
 pub(crate) enum Spool {
     Memory(io::Cursor<Vec<u8>>),
-    Disk(File),
+    Disk(SpoolFile),
 }
 
 /// Decoded payloads up to this size are held in memory instead of a temporary file.
 pub(crate) const MEMORY_SPOOL_LIMIT: u64 = 512 << 20;
 
 impl Spool {
-    pub(crate) fn new(decoded_size: u64, folder: &Path) -> Result<Self> {
+    pub(crate) fn new(decoded_size: u64, folder: Option<&Path>) -> Result<Self> {
         Ok(if decoded_size <= MEMORY_SPOOL_LIMIT {
             Self::Memory(io::Cursor::new(Vec::with_capacity(decoded_size as usize)))
         } else {
-            Self::Disk(spool_file(folder).context("creating decoded archive spool")?)
+            Self::Disk(SpoolFile::new(folder).context("creating decoded archive spool")?)
         })
+    }
+
+    fn leave(&mut self) -> io::Result<()> {
+        match self {
+            Self::Memory(_) => Err(io::Error::other("not on a disk")),
+            Self::Disk(file) => file.leave(),
+        }
+    }
+
+    pub(crate) fn moved(&self) -> bool {
+        matches!(self, Self::Disk(file) if file.moved)
+    }
+
+    /// Make sure that the disk still holds the bytes that `digest` was made from.
+    pub(crate) fn check(&mut self, digest: &blake3::Hash) -> Result<()> {
+        self.rewind()?;
+        let mut hashed = HashWriter::new(io::sink());
+        io::copy(&mut Cancellable(&mut *self), &mut hashed)?;
+        ensure!(hashed.finish().1 == *digest, LOST_BYTES);
+        self.rewind()?;
+        Ok(())
     }
 
     /// Copy `size` bytes starting at `offset` into `output`, without moving any cursor.

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use clap::{CommandFactory, Parser, error::ErrorKind};
 use serde::Serialize;
 use zipwiz_engine as engine;
@@ -150,7 +150,16 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
             validate_members(&members)?;
             let destination = match destination.or(output) {
                 Some(destination) => destination,
-                None => default_destination(&archive)?,
+                None => {
+                    let destination = default_destination(&archive)?;
+                    // The archive chose this name, not the user, so a link there is a trap.
+                    ensure!(
+                        !fs::symlink_metadata(&destination).is_ok_and(|meta| meta.is_symlink()),
+                        "{} is a link. Name the destination to extract through it.",
+                        destination.display()
+                    );
+                    destination
+                }
             };
             let note =
                 engine::extract(&archive, &destination, &members, &options).with_context(|| {

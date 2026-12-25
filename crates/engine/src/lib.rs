@@ -540,14 +540,27 @@ fn edit(
     };
     options.format = Some(format.clone());
 
-    let restored = work.path().join("original-members");
+    // The members are not encrypted, so they stay off the disk that holds a protected archive.
+    let private = match &options.password {
+        Some(_) => Some(stage_in(&std::env::temp_dir())?),
+        None => None,
+    };
+    let members = private.as_ref().unwrap_or(&work).path();
+    let restored = members.join("original-members");
     fs::create_dir(&restored)?;
     let entries = backend.list(&backup, &options)?;
-    backend.extract(&backup, &restored, &[], &options)?;
+    backend
+        .extract(&backup, &restored, &[], &options)
+        .with_context(|| {
+            format!(
+                "unpacking the archive for the edit in {}",
+                members.display()
+            )
+        })?;
     let mut files = collect_tree(&restored)
         .context("reading the restored tree with its original permissions for an edit")?;
     validate_restore(&entries, &[], &files)?;
-    changes(&path, &entries, &mut files, work.path())?;
+    changes(&path, &entries, &mut files, members)?;
     finish_sources(&mut files)?;
     let output_dir = work.path().join("output");
     fs::create_dir(&output_dir)?;

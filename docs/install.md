@@ -25,6 +25,12 @@ The ZipWiz Windows executables are unsigned. Windows may show an unknown publish
 
 For a portable desktop app, extract the `-portable.zip` archive into a folder and open `zipwiz-desktop.exe`. Keep its companion files in that folder. The `-cli.zip` archive contains the standalone `zwz.exe`. Run it directly from the extracted directory or add that directory to your `PATH`.
 
+This command in PowerShell checks the portable archive's SHA-256, puts it in `%LOCALAPPDATA%\Programs\ZipWiz` and adds that folder to your user `PATH`. It adds no Start menu entry and no Explorer actions. `-Version`, `-InstallDir` and `-NoPathUpdate` are described at the top of [install.ps1](../install.ps1).
+
+```powershell
+irm https://github.com/BatchRouter/ZipWiz/releases/latest/download/install.ps1 | iex
+```
+
 The [download page](https://batchrouter.github.io/ZipWiz/#download) displays the Scoop route when the StartWiz manifest points to a public release. It requires Scoop to be installed first.
 
 Setup installs **Compress with ZipWiz** for files and folders and **Extract with ZipWiz** for supported archive extensions. On Windows 11, look in **Show more options**. ZipWiz groups calls from a normal Explorer selection into one desktop request. Large selections can be split when they exceed Windows command-line limits. Choose ZipWiz under **Open with** for `.zwz` files.
@@ -49,7 +55,7 @@ chmod +x zipwiz-linux-x64.AppImage
 ./zipwiz-linux-x64.AppImage
 ```
 
-It uses the OpenGL and X11 or Wayland libraries of your desktop and the glibc versions above. On a system without FUSE, add `--appimage-extract-and-run` as the first argument. For the CLI, link to the file under the name `zwz`, for example `ln -s "$PWD/zipwiz-linux-x64.AppImage" ~/.local/bin/zwz`. The AppImage does not add file-manager actions or register archive types. Use a native package or the shell installer for those. Delete the file to remove it.
+It uses the OpenGL and X11 or Wayland libraries of your desktop and the glibc versions above. On a system without FUSE, add `--appimage-extract-and-run` as the first argument. For the CLI, run `./zipwiz-linux-x64.AppImage zwz`, or link to the file under the name `zwz`, for example `ln -s "$PWD/zipwiz-linux-x64.AppImage" ~/.local/bin/zwz`. The AppImage does not add file-manager actions or register archive types. Use a native package or the shell installer for those. Delete the file to remove it.
 
 Nautilus actions require its Python extension loader (`python3-nautilus` on Debian-based distributions, `nautilus-python` on Fedora). Restart Nautilus after installing the loader and ZipWiz. Dolphin installs service menu entries for KDE 5 and KDE 6. The actions pass the selected local files or directories to ZipWiz together.
 
@@ -57,13 +63,13 @@ Remove native packages with `sudo apt remove zipwiz` or `sudo dnf remove zipwiz`
 
 ## macOS
 
-ZipWiz supports Intel and Apple Silicon Macs on macOS 12 or later. Open the universal DMG or choose the matching `intel` or `apple-silicon` build, then drag `ZipWiz.app` into Applications. The architecture-specific `.tar.gz` downloads contain the same app bundle. The `-cli.tar.gz` downloads contain `zwz` and its notices.
+ZipWiz supports Intel and Apple Silicon Macs on macOS 12 or later. Open `ZipWiz-Setup.ewz` with [ExeWiz](https://batchrouter.github.io/ExeWiz/), or `zipwiz-macos-universal.pkg` to install for everyone on the Mac and use `zwz` in new terminals. You can also open the universal DMG or choose the matching `intel` or `apple-silicon` build, then drag `ZipWiz.app` into Applications. The architecture-specific `.tar.gz` downloads contain the same app bundle. The `-cli.tar.gz` downloads contain `zwz` and its notices.
 
 Open a `.zwz` archive in Finder to start extraction. For Quick Actions after using the DMG, create `~/Library/Services` if needed and copy the two `.workflow` bundles from the disk image’s **Finder Quick Actions** folder into it. They appear in Finder’s Quick Actions or Services menu. macOS also lets you enable Finder Quick Actions in System Settings. [Apple Finder Quick Actions guide](https://support.apple.com/guide/automator/use-quick-action-workflows-aut73234890a/mac)
 
 The bundled CLI is at `/Applications/ZipWiz.app/Contents/MacOS/zwz` when installed system-wide. The app is ad-hoc signed and unnotarized. Gatekeeper may block the first launch. [Apple Gatekeeper guidance](https://support.apple.com/en-us/102445)
 
-Remove a DMG-installed copy by moving `ZipWiz.app` to Trash. If you copied its Quick Actions into Services, remove those two `.workflow` files there as well.
+Remove a copy from the DMG or the PKG by moving `ZipWiz.app` to Trash. The PKG also adds `/etc/paths.d/zipwiz`, which you can delete then. If you copied its Quick Actions into Services, remove those two `.workflow` files there as well.
 
 ## Downloaded installer for Linux and macOS
 

@@ -78,6 +78,36 @@ function Test-ShellBatch([string] $Portable, [string] $Action) {
     }
 }
 
+# Serve this run's archive to the published script, and change nothing outside the test folder.
+function Test-InstallScript {
+    $archive = "zipwiz-windows-$Arch-portable.zip"
+    $checksums = Join-Path $scratch.FullName 'install-SHA256SUMS'
+    $release = "https://github.com/BatchRouter/ZipWiz/releases/download/v$Version"
+    # The script calls the function below, which sees the script's variables first. This name is not one of them.
+    $servedFiles = @{ "$release/SHA256SUMS" = $checksums; "$release/$archive" = Join-Path $out $archive }
+    function Invoke-WebRequest {
+        param([switch] $UseBasicParsing, [string] $Uri, [string] $OutFile)
+        if (-not $servedFiles.ContainsKey($Uri)) { throw "Unexpected install URL: $Uri" }
+        Copy-Item -LiteralPath $servedFiles[$Uri] -Destination $OutFile
+    }
+    $script = Join-Path $PSScriptRoot '../../install.ps1'
+    $target = Join-Path $scratch.FullName 'script install'
+    "$((Get-FileHash -LiteralPath (Join-Path $out $archive) -Algorithm SHA256).Hash)  $archive" | Set-Content -LiteralPath $checksums -Encoding ascii
+    # The second time replaces the first.
+    foreach ($attempt in 1, 2) { & $script -Version "v$Version" -InstallDir $target -NoPathUpdate }
+    Test-Cli $target -Full
+    ('0' * 64) + "  $archive" | Set-Content -LiteralPath $checksums -Encoding ascii
+    $refused = $false
+    try {
+        & $script -Version "v$Version" -InstallDir $target -NoPathUpdate
+    } catch {
+        if ($_.Exception.Message -ne 'The ZipWiz download failed SHA-256 verification.') { throw }
+        $refused = $true
+    }
+    if (-not $refused) { throw 'The PowerShell installer accepted a bad checksum.' }
+    Test-Cli $target -Full
+}
+
 function Test-InstalledPackage([string] $Setup) {
     if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
         throw 'Setup lifecycle checks require a fresh GitHub-hosted runner.'
@@ -167,6 +197,7 @@ try {
     if (Test-Path -LiteralPath (Join-Path $cli 'zipwiz-desktop.exe')) { throw 'CLI archive contains the desktop UI.' }
     Test-Cli $cli -VerifyVectors
     Test-Cli $portable -Full
+    Test-InstallScript
     Test-ShellBatch $portable '--compress'
     Test-ShellBatch $portable '--extract'
     $setup = Join-Path $out "zipwiz-windows-$Arch-setup.exe"

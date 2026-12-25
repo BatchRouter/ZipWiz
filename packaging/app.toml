@@ -1,0 +1,43 @@
+# What BuildWiz needs to know about ZipWiz. All settings:
+# https://github.com/BatchRouter/BuildWiz#settings
+name = "ZipWiz"
+id = "com.batchrouter.ZipWiz"
+publisher = "BatchRouter <hello@batchrouter.com>"
+publisher-url = "https://batchrouter.com"
+commands = ["zwz"]
+window = "zipwiz-desktop"
+summary = "Create and extract archives"
+description = """
+ZipWiz provides a graphical archive manager, a command-line utility, and
+file-manager integration."""
+# build.yml scans the Windows files with Microsoft Defender and installs them. A release needs that too.
+more-jobs = true
+
+[linux]
+build = [
+    "rpm2cpio", "cpio", "dpkg-dev", "libglib2.0-bin", "libgtk-3-dev",
+    "libxcb-render0-dev", "libxcb-shape0-dev", "libxcb-xfixes0-dev",
+]
+
+[macos]
+app-in-archive = true
+each-processor = [".dmg"]
+
+[windows]
+# Scoop knows the archives by these names.
+archives = "zipwiz-{system}-portable"
+
+# The packages also hold 7-Zip and the file manager menus, so ZipWiz makes and tests them with its own scripts.
+[own]
+linux = ["bash packaging/build.sh {system} {kind} {target} {version}"]
+macos = ["bash packaging/build.sh {system} {kind} {target} {version}"]
+windows = ["pwsh -NoProfile -File packaging/build.ps1 {system} {kind} {target} {version}"]
+universal = ["bash packaging/macos/universal.sh dist"]
+files = [
+    "zipwiz-linux-x64-cli.tar.gz",
+    "zipwiz-linux-arm64-cli.tar.gz",
+    "zipwiz-macos-apple-silicon-cli.tar.gz",
+    "zipwiz-macos-intel-cli.tar.gz",
+    "zipwiz-windows-x64-cli.zip",
+    "zipwiz-windows-arm64-cli.zip",
+]

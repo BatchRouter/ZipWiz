@@ -18,11 +18,11 @@ from urllib.request import Request, urlopen
 
 from site_research_views import LAB_VIEWS, render_lab_view, snapshot_path
 
-TAG = "v0.3.8"
+TAG = "v0.3.11"
 RELEASE = "https://github.com/BatchRouter/ZipWiz"
 API = f"https://api.github.com/repos/BatchRouter/ZipWiz/releases/tags/{TAG}"
 HEADERS = {"User-Agent": "ZipWiz Pages verification", "Accept-Encoding": "identity"}
-SOURCE_REV = "d139e656349521512adde5447fa0ee561d2cf30b"
+SOURCE_REV = "7057ee67b521ace5caff5d48de98226f74c1e550"
 RAW_SOURCE = "https://raw.githubusercontent.com/BatchRouter/ZipWiz"
 SCOOP_MANIFEST = "https://raw.githubusercontent.com/BatchRouter/StartWiz/main/bucket/zipwiz.json"
 PAGES_INSTALLER = "https://batchrouter.github.io/ZipWiz/install.sh"
@@ -51,10 +51,14 @@ ASSETS = {
     "zipwiz-macos-apple-silicon.tar.gz",
     "zipwiz-macos-apple-silicon-cli.tar.gz",
     "zipwiz-macos-universal.dmg",
+    "zipwiz-macos-universal.pkg",
     "ZipWiz-Setup.ewz",
     "install.sh",
+    "install.ps1",
     "SHA256SUMS",
 }
+# AppImage update tools read these. The page does not list them, because nobody opens one.
+UPDATE_FILES = {"zipwiz-linux-x64.AppImage.zsync", "zipwiz-linux-arm64.AppImage.zsync"}
 MARKDOWN_LINKS = re.compile(r"!?\[[^\]\n]*\]\(([^)\s]+)\)")
 SCRIPT_DATA = re.compile(
     r'<script type="application/json" id="scorecard-data">(.+?)</script>', re.S,
@@ -105,6 +109,7 @@ def release_metadata():
 
 
 def check_release(expected):
+    expected = expected | UPDATE_FILES
     release = release_metadata()
     if release["draft"] or release["prerelease"]:
         raise ValueError("The website must link a public stable release")
@@ -266,7 +271,7 @@ def available_for_pages(expected):
         and item["size"] > 0
         and item["browser_download_url"] == f"{RELEASE}/releases/download/{TAG}/{item['name']}"
     ]
-    return release if sorted(ready) == sorted(expected) else None
+    return release if sorted(ready) == sorted(expected | UPDATE_FILES) else None
 
 
 def optional_public_file(url):

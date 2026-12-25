@@ -13,6 +13,8 @@ $notices = 'target/release-notices'
 New-Item -ItemType Directory -Force -Path $notices | Out-Null
 & {
     $PSNativeCommandUseErrorActionPreference = $true
+    # A fresh Windows does not have the Visual C++ runtime, so the programs bring it along.
+    $env:RUSTFLAGS = '-C target-feature=+crt-static'
     # A watchdog per test program: a hang fails in minutes and names the test.
     pwsh -NoProfile -File packaging/windows/test-with-watchdog.ps1 -Target $Target
     cargo build --locked --release --target $Target -p zipwiz-cli -p zipwiz-desktop

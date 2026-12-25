@@ -90,6 +90,8 @@ cargo test --locked --workspace --all-targets
 
 The build produces `zwz` and `zipwiz-desktop` under `target/release`, with the `.exe` extension on Windows. [Contributing](CONTRIBUTING.md)
 
+To see changes in the window while you write them, use [live mode](https://github.com/BatchRouter/CoreWiz/blob/dev/AI/instructions/live.md) from CoreWiz.
+
 ## The Wiz family
 
 Find files by name with [SearchWiz](https://batchrouter.github.io/SearchWiz/), review disk usage with [SpaceWiz](https://batchrouter.github.io/SpaceWiz/) and copy files with [CopyWiz](https://batchrouter.github.io/CopyWiz/). [McpWiz](https://batchrouter.github.io/McpWiz/) connects MCP clients to the Wiz command-line tools. [StartWiz](https://batchrouter.github.io/StartWiz/) provides the suite’s downloads and [CoreWiz](https://batchrouter.github.io/CoreWiz/) maintains shared Rust components and design guidance. [BatchRouter](https://batchrouter.com)

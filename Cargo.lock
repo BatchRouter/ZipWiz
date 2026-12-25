@@ -5453,7 +5453,7 @@ dependencies = [
 
 [[package]]
 name = "zipwiz-cli"
-version = "0.3.11"
+version = "0.3.12"
 dependencies = [
  "anyhow",
  "clap",
@@ -5471,7 +5471,7 @@ dependencies = [
 
 [[package]]
 name = "zipwiz-desktop"
-version = "0.3.11"
+version = "0.3.12"
 dependencies = [
  "anyhow",
  "eframe",
@@ -5487,7 +5487,7 @@ dependencies = [
 
 [[package]]
 name = "zipwiz-engine"
-version = "0.3.11"
+version = "0.3.12"
 dependencies = [
  "anyhow",
  "same-file",
@@ -5501,7 +5501,7 @@ dependencies = [
 
 [[package]]
 name = "zipwiz-formats"
-version = "0.3.11"
+version = "0.3.12"
 dependencies = [
  "anyhow",
  "bzip2",
@@ -5520,7 +5520,7 @@ dependencies = [
 
 [[package]]
 name = "zipwiz-model"
-version = "0.3.11"
+version = "0.3.12"
 dependencies = [
  "anyhow",
  "libc",
@@ -5531,7 +5531,7 @@ dependencies = [
 
 [[package]]
 name = "zipwiz-native"
-version = "0.3.11"
+version = "0.3.12"
 dependencies = [
  "age",
  "anyhow",
@@ -5548,7 +5548,7 @@ dependencies = [
 
 [[package]]
 name = "zipwiz-numeric"
-version = "0.3.11"
+version = "0.3.12"
 dependencies = [
  "anyhow",
  "zstd",
@@ -5556,7 +5556,7 @@ dependencies = [
 
 [[package]]
 name = "zipwiz-recovery"
-version = "0.3.11"
+version = "0.3.12"
 dependencies = [
  "anyhow",
  "libc",

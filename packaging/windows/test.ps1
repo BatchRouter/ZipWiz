@@ -195,6 +195,9 @@ try {
     Expand-Archive -LiteralPath (Join-Path $out "zipwiz-windows-$Arch-cli.zip") -DestinationPath $cli
     Expand-Archive -LiteralPath (Join-Path $out "zipwiz-windows-$Arch-portable.zip") -DestinationPath $portable
     if (Test-Path -LiteralPath (Join-Path $cli 'zipwiz-desktop.exe')) { throw 'CLI archive contains the desktop UI.' }
+    $needsRuntime = Get-ChildItem -LiteralPath $cli, $portable -Recurse -File |
+        Where-Object Extension -In '.exe', '.dll' | Select-String -SimpleMatch 'vcruntime140', 'msvcp140' -List
+    if ($needsRuntime) { throw "A fresh Windows cannot start these, the Visual C++ runtime is missing: $($needsRuntime.Filename)" }
     Test-Cli $cli -VerifyVectors
     Test-Cli $portable -Full
     Test-InstallScript

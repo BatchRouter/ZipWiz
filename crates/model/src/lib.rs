@@ -8,7 +8,7 @@ pub mod mark;
 mod persist;
 pub mod progress;
 
-pub use persist::persist_new;
+pub use persist::{persist_new, private_folder};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

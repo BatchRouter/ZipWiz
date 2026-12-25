@@ -578,6 +578,52 @@ fn large_files_do_not_need_the_system_temporary_folder() {
 
 #[cfg(unix)]
 #[test]
+fn protected_archives_leave_no_plain_copy_beside_them() {
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path();
+    fs::write(root.join("data"), vec![b'a'; 1 << 16]).unwrap();
+    // The spools are unnamed files. Without a temporary folder there is no place left for them.
+    for preset in ["quick", "maximum"] {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_zwz"))
+            .current_dir(root)
+            .args(["create", "a.zwz", "data", "--password-stdin", "--preset"])
+            .arg(preset)
+            .env("TMPDIR", root.join("missing"))
+            .stdin(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut input = child.stdin.take().unwrap();
+        input.write_all(b"test-password-42\n").unwrap();
+        drop(input);
+        let output = child.wait_with_output().unwrap();
+        let error = String::from_utf8_lossy(&output.stderr);
+        assert!(error.contains("spool"), "{preset}: {error}");
+        assert!(!root.join("a.zwz").exists());
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_beside_the_archive_does_not_choose_the_destination() {
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path();
+    fs::write(root.join("file"), "content").unwrap();
+    success(root, &["create", "data.zip", "file"]);
+    fs::create_dir(root.join("elsewhere")).unwrap();
+    std::os::unix::fs::symlink("elsewhere", root.join("data")).unwrap();
+
+    let refused = run(root, &["extract", "data.zip"], None);
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("is a link"));
+    assert!(!root.join("elsewhere/file").exists());
+
+    success(root, &["extract", "data.zip", "data"]);
+    assert!(root.join("elsewhere/file").exists());
+}
+
+#[cfg(unix)]
+#[test]
 fn ctrl_c_removes_the_unfinished_files() {
     let scratch = tempfile::tempdir().unwrap();
     let root = scratch.path();

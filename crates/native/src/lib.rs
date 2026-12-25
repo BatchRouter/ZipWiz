@@ -254,11 +254,18 @@ pub fn create(archive: &Path, sources: &[Source], options: &Options) -> Result<(
         "archive already exists: {}",
         archive.display()
     );
+    // The spools are not encrypted, so they stay off the disk that a protected archive goes to.
+    let temporary = std::env::temp_dir();
+    let spools = if password.is_some() {
+        &temporary
+    } else {
+        parent
+    };
     let filter = numeric::choose(sources, encoder, options)?;
     let mut plan = tree::Plan::build(
         sources,
         filter.is_none() && matches!(encoder, Encoder::Xz(_)),
-        parent,
+        spools,
     )?;
     let raw_size = plan.raw_size;
     // Maximum without an explicit LZMA2 level picks PPMd or LZMA2 from the payload itself.
@@ -268,7 +275,7 @@ pub fn create(archive: &Path, sources: &[Source], options: &Options) -> Result<(
         } else {
             encoder
         };
-    let mut compressed = spool_file(parent).context("creating compressed archive spool")?;
+    let mut compressed = spool_file(spools).context("creating compressed archive spool")?;
     let (tag, digest) = if let Some(filter) = filter {
         let mut digest = None;
         Encoder::Zstd(filter.level).write(&mut compressed, None, |writer| {
@@ -571,9 +578,35 @@ fn copy_bounded(mut reader: impl Read, output: &mut impl Write, limit: u64) -> R
     Ok(copied)
 }
 
+/// Read an archive without writing its files. The disk that holds the archive may lack the room
+/// for a decoded copy, and must not get one of a protected archive.
+fn verify(archive: &Path, options: &Options) -> Result<tree::Tree> {
+    let temporary = std::env::temp_dir();
+    let (_, encrypted) = open_archive(archive)?;
+    if encrypted {
+        return read_archive(archive, options, &temporary);
+    }
+    match read_archive(archive, options, folder_of(archive)) {
+        Err(error) if disk_full(&error) => read_archive(archive, options, &temporary),
+        result => result,
+    }
+}
+
+fn disk_full(error: &anyhow::Error) -> bool {
+    error
+        .chain()
+        .filter_map(|cause| cause.downcast_ref::<io::Error>())
+        .any(|cause| {
+            matches!(
+                cause.kind(),
+                io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded
+            )
+        })
+}
+
 /// Fully verify the archive, then return its entries in path order.
 pub fn list(archive: &Path, options: &Options) -> Result<Vec<Entry>> {
-    Ok(read_archive(archive, options, folder_of(archive))?.list())
+    Ok(verify(archive, options)?.list())
 }
 
 /// Verify before writing into the engine's empty, private staging directory.
@@ -619,7 +652,7 @@ fn check_destination(dest: &Path) -> Result<()> {
 
 /// Fully validate the archive, including its payload and member table.
 pub fn test(archive: &Path, options: &Options) -> Result<()> {
-    read_archive(archive, options, folder_of(archive))?;
+    verify(archive, options)?;
     Ok(())
 }
 

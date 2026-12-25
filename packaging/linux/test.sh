@@ -74,10 +74,11 @@ mkdir "$stage/appimage"
 (cd "$stage/appimage" && "$appimage" --appimage-extract > /dev/null)
 appdir="$stage/appimage/squashfs-root"
 desktop-file-validate "$appdir/com.batchrouter.ZipWiz.desktop"
-for notice in LICENSE THIRD-PARTY-NOTICES.txt APPIMAGE-RUNTIME-LICENSE.txt libxkbcommon0-copyright.txt \
-    libxkbcommon-x11-0-copyright.txt libxcb-xkb1-copyright.txt; do
-    [[ -s "$appdir/usr/share/doc/zipwiz/$notice" ]]
+for notice in bin/LICENSE bin/THIRD-PARTY-NOTICES.txt share/doc/appimage-runtime/LICENSE \
+    share/doc/libxkbcommon0/copyright share/doc/libxkbcommon-x11-0/copyright share/doc/libxcb-xkb1/copyright; do
+    [[ -s "$appdir/usr/$notice" ]]
 done
+bash "$BUILDWIZ/linux/test-appimage.sh" "$appimage" "$version" ZipWiz
 cp "$appimage" "$stage/appimage/zwz"
 APPIMAGE_EXTRACT_AND_RUN=1 python3 "$repo/packaging/test-cli.py" "$stage/appimage/zwz" "$version" \
     "$appdir/usr/bin/backends/7zip/7zz"

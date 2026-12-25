@@ -35,6 +35,22 @@ The desktop packages include the app, the `zwz` command and the bundled 7-Zip he
 
 Run `zwz --version` after installation. You can run `~/.local/bin/zwz --version` on Linux or macOS if `~/.local/bin` is outside your PATH. Stable Rust and native build tools can also install the CLI with `cargo install --locked --git https://github.com/BatchRouter/ZipWiz.git --tag v0.3.8 zipwiz-cli`.
 
+<details>
+<summary>All downloads</summary>
+
+| System | Installer | Without installing |
+| --- | --- | --- |
+| Every system, with [ExeWiz](https://batchrouter.github.io/ExeWiz/) | [ZipWiz-Setup.ewz](https://github.com/BatchRouter/ZipWiz/releases/latest/download/ZipWiz-Setup.ewz) |  |
+| Windows x64 | [Setup](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-windows-x64-setup.exe) | [ZIP](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-windows-x64-portable.zip), [cli.zip](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-windows-x64-cli.zip) |
+| Windows ARM64 | [Setup](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-windows-arm64-setup.exe) | [ZIP](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-windows-arm64-portable.zip), [cli.zip](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-windows-arm64-cli.zip) |
+| macOS 12 or later | [Disk image](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-macos-universal.dmg), [Package](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-macos-universal.pkg), [Disk image for Apple silicon](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-macos-apple-silicon.dmg), [Disk image for Intel](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-macos-intel.dmg) | [Apple silicon](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-macos-apple-silicon.tar.gz), [Intel](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-macos-intel.tar.gz), [apple-silicon-cli.tar.gz](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-macos-apple-silicon-cli.tar.gz), [intel-cli.tar.gz](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-macos-intel-cli.tar.gz) |
+| Linux x64 | [DEB](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-linux-x64.deb), [RPM](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-linux-x64.rpm) | [AppImage](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-linux-x64.AppImage), [tar.gz](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-linux-x64.tar.gz), [cli.tar.gz](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-linux-x64-cli.tar.gz) |
+| Linux ARM64 | [DEB](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-linux-arm64.deb), [RPM](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-linux-arm64.rpm) | [AppImage](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-linux-arm64.AppImage), [tar.gz](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-linux-arm64.tar.gz), [cli.tar.gz](https://github.com/BatchRouter/ZipWiz/releases/latest/download/zipwiz-linux-arm64-cli.tar.gz) |
+
+Also in the release: [install.sh](https://github.com/BatchRouter/ZipWiz/releases/latest/download/install.sh), [install.ps1](https://github.com/BatchRouter/ZipWiz/releases/latest/download/install.ps1), [SHA256SUMS](https://github.com/BatchRouter/ZipWiz/releases/latest/download/SHA256SUMS).
+
+</details>
+
 [Website](https://batchrouter.github.io/ZipWiz/) · [Downloads](https://github.com/BatchRouter/ZipWiz/releases) · [Docs](https://batchrouter.github.io/DocWiz/zipwiz/) · [Contribute](CONTRIBUTING.md)
 
 ![ZipWiz desktop opening Workshop-demo.zwz with three folders and Plan.txt selected](site/assets/zipwiz-desktop.png)

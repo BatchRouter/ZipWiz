@@ -15,7 +15,7 @@ internal static class ZipWizShell
 {
     private const int Quiet = 420;
     private const int Window = 1600;
-    private const int MaxPaths = 100;
+    private const int MaxPaths = 5000;
     private const int MaxPathBytes = 131072;
 
     private static void Main(string[] args)
@@ -97,6 +97,8 @@ internal static class ZipWizShell
                         received.Add(path);
                     }
                     if (received.Count != count) continue;
+                    // A large selection is still arriving, so wait for the rest of it.
+                    clock.Restart();
                     foreach (var path in received)
                         if (seen.Add(path))
                             paths.Add(path);

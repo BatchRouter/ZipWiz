@@ -248,10 +248,7 @@ pub fn create(archive: &Path, sources: &[Source], options: &Options) -> Result<(
         "an archive password cannot be empty"
     );
     let encoder = Encoder::choose(options)?;
-    let parent = archive
-        .parent()
-        .filter(|path| !path.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
+    let parent = folder_of(archive);
     ensure!(
         !archive.exists(),
         "archive already exists: {}",
@@ -261,6 +258,7 @@ pub fn create(archive: &Path, sources: &[Source], options: &Options) -> Result<(
     let mut plan = tree::Plan::build(
         sources,
         filter.is_none() && matches!(encoder, Encoder::Xz(_)),
+        parent,
     )?;
     let raw_size = plan.raw_size;
     // Maximum without an explicit LZMA2 level picks PPMd or LZMA2 from the payload itself.
@@ -270,7 +268,7 @@ pub fn create(archive: &Path, sources: &[Source], options: &Options) -> Result<(
         } else {
             encoder
         };
-    let mut compressed = tempfile::tempfile().context("creating compressed archive spool")?;
+    let mut compressed = spool_file(parent).context("creating compressed archive spool")?;
     let (tag, digest) = if let Some(filter) = filter {
         let mut digest = None;
         Encoder::Zstd(filter.level).write(&mut compressed, None, |writer| {
@@ -338,10 +336,22 @@ pub fn create(archive: &Path, sources: &[Source], options: &Options) -> Result<(
         "archive exceeds its file size limit"
     );
     staging.as_file().sync_all()?;
-    staging
-        .persist_noclobber(archive)
+    zipwiz_model::persist_new(staging.into_temp_path(), archive)
         .with_context(|| format!("publishing archive {}", archive.display()))?;
     Ok(())
+}
+
+/// An unnamed temporary file in `folder`, which has the room the output needs. The system's
+/// temporary folder is often held in memory, so it is used only when `folder` cannot be written.
+pub(crate) fn spool_file(folder: &Path) -> io::Result<File> {
+    tempfile::tempfile_in(folder).or_else(|_| tempfile::tempfile())
+}
+
+/// The folder that holds `path`.
+fn folder_of(path: &Path) -> &Path {
+    path.parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or(Path::new("."))
 }
 
 fn write_body(
@@ -414,10 +424,11 @@ impl<R: Read> Read for HeaderReader<'_, R> {
     }
 }
 
-fn read_archive(archive: &Path, options: &Options) -> Result<tree::Tree> {
+/// `spool` is the folder for the decoded copy of a large archive.
+fn read_archive(archive: &Path, options: &Options, spool: &Path) -> Result<tree::Tree> {
     let (input, encrypted) = open_archive(archive)?;
     if !encrypted {
-        return read_body(input);
+        return read_body(input, spool);
     }
     let password = options
         .password
@@ -447,10 +458,10 @@ fn read_archive(archive: &Path, options: &Options) -> Result<tree::Tree> {
         }
         result => result.context("could not open encrypted archive with the supplied password")?,
     };
-    read_body(plaintext).context("validating encrypted archive")
+    read_body(plaintext, spool).context("validating encrypted archive")
 }
 
-fn read_body(mut input: impl Read) -> Result<tree::Tree> {
+fn read_body(mut input: impl Read, folder: &Path) -> Result<tree::Tree> {
     let mut header = [0; 49];
     input
         .read_exact(&mut header)
@@ -467,7 +478,7 @@ fn read_body(mut input: impl Read) -> Result<tree::Tree> {
     );
     progress::add_total(raw_size);
 
-    let mut spool = HashWriter::new(tree::Spool::new(raw_size)?);
+    let mut spool = HashWriter::new(tree::Spool::new(raw_size, folder)?);
     let mut compressed = BufReader::with_capacity(64 << 10, (&mut input).take(compressed_size));
     let mut filtered_table_size = None;
     let written = match header[0] {
@@ -562,13 +573,13 @@ fn copy_bounded(mut reader: impl Read, output: &mut impl Write, limit: u64) -> R
 
 /// Fully verify the archive, then return its entries in path order.
 pub fn list(archive: &Path, options: &Options) -> Result<Vec<Entry>> {
-    Ok(read_archive(archive, options)?.list())
+    Ok(read_archive(archive, options, folder_of(archive))?.list())
 }
 
 /// Verify before writing into the engine's empty, private staging directory.
 pub fn extract(archive: &Path, dest: &Path, members: &[String], options: &Options) -> Result<()> {
     check_destination(dest)?;
-    let verified = read_archive(archive, options)?;
+    let verified = read_archive(archive, options, folder_of(dest))?;
     check_destination(dest)?;
     verified.extract(dest, members)
 }
@@ -584,7 +595,7 @@ pub fn extract_checked(
     check: impl FnOnce(&[Entry]) -> Result<()>,
 ) -> Result<Vec<Entry>> {
     check_destination(dest)?;
-    let verified = read_archive(archive, options)?;
+    let verified = read_archive(archive, options, folder_of(dest))?;
     let entries = verified.entries();
     check(&entries)?;
     check_destination(dest)?;
@@ -608,7 +619,7 @@ fn check_destination(dest: &Path) -> Result<()> {
 
 /// Fully validate the archive, including its payload and member table.
 pub fn test(archive: &Path, options: &Options) -> Result<()> {
-    read_archive(archive, options)?;
+    read_archive(archive, options, folder_of(archive))?;
     Ok(())
 }
 

@@ -1,11 +1,11 @@
 use crate::attributes::{self, Attributes};
-use crate::{HashWriter, MAX_RAW_BYTES};
+use crate::{HashWriter, MAX_RAW_BYTES, spool_file};
 use anyhow::{Context, Result, bail, ensure};
 use std::collections::HashMap;
 use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use zipwiz_model::{Entry, Source, member_path, progress, selected};
+use zipwiz_model::{Entry, Selection, Source, member_path, progress};
 
 const MAX_ENTRIES: usize = 1_000_000;
 const MAX_NAME: usize = 32_768;
@@ -26,7 +26,8 @@ pub(crate) struct Plan<'a> {
 }
 
 impl<'a> Plan<'a> {
-    pub(crate) fn build(sources: &'a [Source], dense: bool) -> Result<Self> {
+    /// `folder` holds the data spool of a dense plan.
+    pub(crate) fn build(sources: &'a [Source], dense: bool, folder: &Path) -> Result<Self> {
         ensure!(sources.len() <= MAX_ENTRIES, "too many archive members");
         validate_names(
             sources
@@ -74,7 +75,7 @@ impl<'a> Plan<'a> {
             .collect::<Vec<_>>();
 
         let (kinds, spool, payload_bytes) = if dense {
-            let (kinds, spool, size) = spool_deduplicated(&sources)?;
+            let (kinds, spool, size) = spool_deduplicated(&sources, folder)?;
             (kinds, Some(spool), size)
         } else {
             let kinds = sources
@@ -163,7 +164,8 @@ impl<'a> Plan<'a> {
         writer.write_all(&self.table)?;
         if let Some(spool) = &mut self.spool {
             spool.rewind()?;
-            let copied = io::copy(spool, writer)?;
+            // Maximum compresses here for a long time, so a cancel must be able to stop it.
+            let copied = io::copy(&mut Cancellable(spool), writer)?;
             ensure!(
                 copied == self.raw_size - self.table.len() as u64,
                 "incomplete archive spool"
@@ -179,6 +181,16 @@ impl<'a> Plan<'a> {
     }
 }
 
+/// Fails once the operation is cancelled. The bytes were counted when they were spooled.
+struct Cancellable<R>(R);
+
+impl<R: Read> Read for Cancellable<R> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        progress::checkpoint()?;
+        self.0.read(buffer)
+    }
+}
+
 fn extension(source: &Source) -> &[u8] {
     if source.is_dir {
         return b"";
@@ -190,8 +202,8 @@ fn extension(source: &Source) -> &[u8] {
         .as_bytes()
 }
 
-fn spool_deduplicated(sources: &[&Source]) -> Result<(Vec<Kind>, File, u64)> {
-    let mut spool = tempfile::tempfile().context("creating archive data spool")?;
+fn spool_deduplicated(sources: &[&Source], folder: &Path) -> Result<(Vec<Kind>, File, u64)> {
+    let mut spool = spool_file(folder).context("creating archive data spool")?;
     let mut end = 0;
     let mut kinds = Vec::with_capacity(sources.len());
     let mut seen: HashMap<(u64, blake3::Hash), (usize, u64)> = HashMap::new();
@@ -529,19 +541,21 @@ impl Tree {
     pub(crate) fn extract(self, dest: &Path, members: &[String]) -> Result<()> {
         for item in members {
             member_path(item)?;
-            ensure!(
-                self.entries
-                    .iter()
-                    .any(|entry| selected(&entry.metadata.name, std::slice::from_ref(item))),
-                "archive member not found: {item:?}"
-            );
+        }
+        let members = Selection::new(members);
+        let names = self
+            .entries
+            .iter()
+            .map(|entry| entry.metadata.name.as_str());
+        if let Some(item) = members.missing(names) {
+            bail!("archive member not found: {item:?}");
         }
         // Folders first, in table order, so every parent exists before any file is written.
         let mut directories = Vec::new();
         let mut files = Vec::new();
         let mut made = std::collections::HashSet::new();
         for item in self.entries {
-            if !selected(&item.metadata.name, members) {
+            if !members.contains(&item.metadata.name) {
                 continue;
             }
             let target: PathBuf = dest.join(&item.metadata.name);
@@ -584,11 +598,11 @@ pub(crate) enum Spool {
 pub(crate) const MEMORY_SPOOL_LIMIT: u64 = 512 << 20;
 
 impl Spool {
-    pub(crate) fn new(decoded_size: u64) -> Result<Self> {
+    pub(crate) fn new(decoded_size: u64, folder: &Path) -> Result<Self> {
         Ok(if decoded_size <= MEMORY_SPOOL_LIMIT {
             Self::Memory(io::Cursor::new(Vec::with_capacity(decoded_size as usize)))
         } else {
-            Self::Disk(tempfile::tempfile().context("creating decoded archive spool")?)
+            Self::Disk(spool_file(folder).context("creating decoded archive spool")?)
         })
     }
 

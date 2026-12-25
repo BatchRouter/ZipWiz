@@ -5,7 +5,7 @@ use std::io::{self, Read, Write};
 use std::path::Path;
 use std::time::SystemTime;
 use zipwiz_model::{
-    Entry, MAX_IMPLIED_FOLDERS, MAX_NAME_BYTES, Options, Source, member_path, progress, selected,
+    Entry, MAX_IMPLIED_FOLDERS, MAX_NAME_BYTES, Options, Selection, Source, member_path, progress,
 };
 
 #[derive(Clone, Copy)]
@@ -14,7 +14,7 @@ pub(crate) enum Action<'a> {
     Test,
     Extract {
         dest: &'a Path,
-        members: &'a [String],
+        members: &'a Selection<'a>,
     },
 }
 
@@ -40,7 +40,7 @@ impl Attributes {
         let Action::Extract { dest, members } = action else {
             return Ok(());
         };
-        if !selected(&entry.name, members) {
+        if !members.contains(&entry.name) {
             return Ok(());
         }
         let path = dest.join(member_path(&entry.name)?);
@@ -140,13 +140,13 @@ impl Action<'_> {
         match self {
             Self::List => false,
             Self::Test => true,
-            Self::Extract { members, .. } => selected(name, members),
+            Self::Extract { members, .. } => members.contains(name),
         }
     }
 
     pub(crate) fn directory(self, entry: &Entry) -> Result<()> {
         if let Self::Extract { dest, members } = self
-            && selected(&entry.name, members)
+            && members.contains(&entry.name)
         {
             fs::create_dir_all(dest.join(member_path(&entry.name)?))?;
         }
@@ -156,7 +156,7 @@ impl Action<'_> {
     pub(crate) fn content(self, entry: &Entry, reader: impl Read) -> Result<()> {
         match self {
             Self::Test => copy_exact(reader, io::sink(), entry.size),
-            Self::Extract { dest, members } if selected(&entry.name, members) => {
+            Self::Extract { dest, members } if members.contains(&entry.name) => {
                 let mut file = new_output(dest, &entry.name)?;
                 copy_exact(reader, &mut file, entry.size)?;
                 file.flush()?;
@@ -171,7 +171,7 @@ impl Action<'_> {
     /// for it.
     pub(crate) fn output(self, entry: &Entry) -> Result<Option<File>> {
         match self {
-            Self::Extract { dest, members } if selected(&entry.name, members) => {
+            Self::Extract { dest, members } if members.contains(&entry.name) => {
                 Ok(Some(new_output(dest, &entry.name)?))
             }
             _ => Ok(None),
@@ -180,7 +180,7 @@ impl Action<'_> {
 
     pub(crate) fn checked_selection(self, catalog: &Catalog) -> Result<()> {
         if let Self::Extract { members, .. } = self {
-            for member in members {
+            for member in members.members() {
                 ensure!(
                     catalog.contains(member),
                     "archive member not found: {member:?}"

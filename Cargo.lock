@@ -5016,8 +5016,7 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 [[package]]
 name = "winit"
 version = "0.30.13"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a6755fa58a9f8350bd1e472d4c3fcc25f824ec358933bba33306d0b63df5978d"
+source = "git+https://github.com/BatchRouter/CoreWiz.git?rev=94eb24ce4cdb07f0fa1cef0663ba0115186c63ef#94eb24ce4cdb07f0fa1cef0663ba0115186c63ef"
 dependencies = [
  "ahash",
  "android-activity",
@@ -5084,8 +5083,8 @@ dependencies = [
 
 [[package]]
 name = "wiz-ui"
-version = "0.2.3"
-source = "git+https://github.com/BatchRouter/CoreWiz.git?rev=1fa481a1c7085cf87942520ec73e61e03dbf0997#1fa481a1c7085cf87942520ec73e61e03dbf0997"
+version = "0.3.0"
+source = "git+https://github.com/BatchRouter/CoreWiz.git?rev=94eb24ce4cdb07f0fa1cef0663ba0115186c63ef#94eb24ce4cdb07f0fa1cef0663ba0115186c63ef"
 dependencies = [
  "egui",
  "png",
@@ -5458,9 +5457,11 @@ version = "0.3.9"
 dependencies = [
  "anyhow",
  "clap",
+ "libc",
  "rpassword",
  "serde",
  "serde_json",
+ "signal-hook-registry",
  "tempfile",
  "winresource",
  "zipwiz-engine",
@@ -5522,6 +5523,7 @@ name = "zipwiz-model"
 version = "0.3.9"
 dependencies = [
  "anyhow",
+ "libc",
  "rustix 1.1.6",
  "serde",
  "tempfile",

@@ -51,8 +51,8 @@ pub(crate) fn extract_name(path: &Path) -> String {
     format!("{} extracted", archive_name(path))
 }
 
-fn password_box(ui: &mut egui::Ui, value: &mut String, hint: &str) {
-    ui.label(RichText::new("Password").strong());
+fn password_box(ui: &mut egui::Ui, label: &str, value: &mut String, hint: &str) {
+    ui.label(RichText::new(label).strong());
     let edit = wiz_ui::text_edit(ui, value)
         .password(true)
         .hint_text(hint)
@@ -127,6 +127,7 @@ pub(crate) struct CreateForm {
     format: String,
     effort: u8,
     password: String,
+    repeat: String,
     pub estimate: Option<zipwiz_engine::Estimate>,
     pub estimate_error: Option<String>,
     needs_estimate: bool,
@@ -139,6 +140,7 @@ impl CreateForm {
             format: "zwz".into(),
             effort: 1,
             password: String::new(),
+            repeat: String::new(),
             estimate: None,
             estimate_error: None,
             needs_estimate: true,
@@ -169,6 +171,11 @@ impl CreateForm {
             format: Some(self.format.clone()),
             ..Options::default()
         }
+    }
+
+    /// Nothing opens a new archive whose password was mistyped, so it is typed twice.
+    fn passwords_match(&self) -> bool {
+        self.password == self.repeat
     }
 
     fn update_estimate(&mut self) {
@@ -206,6 +213,7 @@ impl CreateForm {
         });
         if old_format != self.format {
             self.password.clear();
+            self.repeat.clear();
             self.update_estimate();
         }
         let supports_password = capabilities
@@ -220,8 +228,14 @@ impl CreateForm {
             egui::CollapsingHeader::new(RichText::new(heading).color(OCHRE))
                 .id_salt("create-password")
                 .show(ui, |ui| {
-                    password_box(ui, &mut self.password, "Enter a password")
+                    password_box(ui, "Password", &mut self.password, "Enter a password");
+                    let label = "Repeat password";
+                    password_box(ui, label, &mut self.repeat, "Enter it again");
                 });
+            // Outside the section, so it shows when the section is closed.
+            if !self.passwords_match() {
+                ui.label(RichText::new("The two passwords differ.").color(ERROR));
+            }
         }
         ui.separator();
         self.effort_control(ui);
@@ -237,7 +251,7 @@ impl CreateForm {
 
     /// One step: choose where to save, then create. The save dialog opens beside the sources.
     fn primary(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
-        let ready = can_start && !self.inputs.is_empty();
+        let ready = can_start && !self.inputs.is_empty() && self.passwords_match();
         if !primary_button(ui, Icon::Create, "Create archive…", ready) {
             return FormAction::None;
         }
@@ -268,18 +282,15 @@ impl CreateForm {
             ("Maximum", "Spend more effort reducing archive size"),
         ];
         let palette = wiz_ui::palette(ui.ctx());
-        ui.label(RichText::new("Compression effort").strong());
+        let label = ui.label(RichText::new("Compression effort").strong()).id;
         let before = self.effort;
-        ui.scope(|ui| {
-            ui.spacing_mut().slider_width = (ui.available_width() - 150.0).clamp(100.0, 325.0);
+        ui.horizontal(|ui| {
+            let width = (ui.available_width() - 150.0).clamp(100.0, 325.0);
+            ui.add(wiz_ui::Slider::new(&mut self.effort, 0..=2).width(width))
+                .labelled_by(label)
+                .on_hover_text("Compression effort. Use the arrow keys or choose a preset below.");
             let position = PRESETS[usize::from(self.effort)].0;
-            ui.add(
-                egui::Slider::new(&mut self.effort, 0..=2)
-                    .show_value(false)
-                    .trailing_fill(true)
-                    .text(RichText::new(position).color(palette.accent).strong()),
-            )
-            .on_hover_text("Compression effort. Use the arrow keys or choose a preset below.");
+            ui.label(RichText::new(position).color(palette.accent).strong());
         });
         ui.horizontal_wrapped(|ui| {
             for (position, (name, description)) in (0u8..=2).zip(PRESETS) {
@@ -472,7 +483,12 @@ impl ExtractForm {
             }
         }
         ui.label("Each archive gets a new folder. Existing folders are preserved.");
-        password_box(ui, &mut self.password, "Only if the archive is protected");
+        password_box(
+            ui,
+            "Password",
+            &mut self.password,
+            "Only if the archive is protected",
+        );
         let _ = can_start;
         FormAction::None
     }
@@ -528,7 +544,12 @@ impl OpenForm {
             self.archive.as_deref(),
             "Choose the archive you want to open.",
         );
-        password_box(ui, &mut self.password, "Only if the archive is protected");
+        password_box(
+            ui,
+            "Password",
+            &mut self.password,
+            "Only if the archive is protected",
+        );
         let _ = can_start;
         FormAction::None
     }
@@ -735,7 +756,7 @@ impl EditForm {
         ui.label("Save back replaces this member in the archive. Close the editor first.");
         if self.working.is_some() {
             ui.label(
-                RichText::new("Closing this dialog discards the temporary working copy.")
+                RichText::new("Cancel closes this dialog and discards the temporary working copy.")
                     .color(wiz_ui::palette(ui.ctx()).muted),
             );
         }
@@ -988,6 +1009,11 @@ pub(crate) enum Dialog {
 }
 
 impl Dialog {
+    /// Whether closing the dialog would delete something the user may have changed.
+    pub(crate) fn holds_work(&self) -> bool {
+        matches!(self, Self::Edit(form) if form.working.is_some())
+    }
+
     pub(crate) fn title(&self) -> &'static str {
         match self {
             Self::Open(_) => "Open archive",
@@ -1056,4 +1082,19 @@ pub(crate) enum FormAction {
     Replace(Dialog),
     /// Sample the inputs for a size estimate without blocking other work.
     Estimate(Vec<PathBuf>, Options),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_password_must_be_entered_twice() {
+        let mut form = CreateForm::new(vec![]);
+        assert!(form.passwords_match());
+        form.password = "secret".into();
+        assert!(!form.passwords_match());
+        form.repeat = "secret".into();
+        assert!(form.passwords_match());
+    }
 }

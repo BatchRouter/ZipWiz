@@ -4,12 +4,13 @@ use std::fs;
 use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyhow::{Context, Result, bail};
 use clap::{CommandFactory, Parser, error::ErrorKind};
 use serde::Serialize;
 use zipwiz_engine as engine;
-use zipwiz_model::{Entry, Options, mark, member_path, selected};
+use zipwiz_model::{Entry, Options, Selection, mark, member_path, progress};
 use zipwiz_recovery as recovery;
 
 use args::{Cli, Command};
@@ -39,12 +40,40 @@ fn main() -> ExitCode {
         {
             ExitCode::SUCCESS
         }
+        Err(_) if INTERRUPTED.load(Ordering::Relaxed) => {
+            let _ = writeln!(
+                io::stderr().lock(),
+                "{}: cancelled; nothing was changed",
+                env!("CARGO_BIN_NAME")
+            );
+            ExitCode::from(130)
+        }
         Err(error) => {
             let message = printable(&format!("{error:#}"));
             let _ = writeln!(io::stderr().lock(), "{}: {message}", env!("CARGO_BIN_NAME"));
             ExitCode::FAILURE
         }
     }
+}
+
+static INTERRUPTED: AtomicBool = AtomicBool::new(false);
+
+/// Let Ctrl-C end a job through its error path, which removes the unfinished files. A second
+/// press quits at once.
+fn stop_on_interrupt() -> Result<progress::Session> {
+    let job = progress::Progress::new();
+    let session = progress::watch(job.clone());
+    let stop = move || {
+        if INTERRUPTED.swap(true, Ordering::Relaxed) {
+            // SAFETY: `_exit` may be called from a signal handler.
+            unsafe { libc::_exit(130) }
+        }
+        job.cancel();
+    };
+    // SAFETY: the handler only touches atomics and calls `_exit`.
+    unsafe { signal_hook_registry::register(libc::SIGINT, stop) }
+        .context("could not watch for Ctrl-C")?;
+    Ok(session)
 }
 
 /// Format readers can quote bytes of a damaged archive in their errors. Escape control
@@ -76,10 +105,15 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
     }
     let options = Options {
         preset: preset.into(),
-        password: archive_password(password, password_stdin)?,
+        password: archive_password(
+            password,
+            password_stdin,
+            matches!(command, Command::Create { .. }),
+        )?,
         level,
         format,
     };
+    let _job = command.writes_files().then(stop_on_interrupt).transpose()?;
 
     match command {
         Command::Create { archive, inputs } => {
@@ -248,13 +282,29 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
     Ok(())
 }
 
-fn archive_password(prompt: bool, from_stdin: bool) -> Result<Option<String>> {
+fn ask_password(prompt: &str) -> Result<String> {
+    rpassword::prompt_password(prompt)
+        .context("could not read the archive password from the terminal")
+}
+
+/// Nothing opens a new archive whose password was mistyped, so it is typed twice.
+fn confirm_password(first: &str, second: &str) -> Result<()> {
+    if first != second {
+        bail!("the two passwords differ, so nothing was created; run the command again");
+    }
+    Ok(())
+}
+
+fn archive_password(prompt: bool, from_stdin: bool, new_archive: bool) -> Result<Option<String>> {
     let password = if prompt {
         if !io::stdin().is_terminal() {
             bail!("--password requires a terminal; use --password-stdin for noninteractive input");
         }
-        rpassword::prompt_password("Archive password: ")
-            .context("could not read the archive password from the terminal")?
+        let password = ask_password("Archive password: ")?;
+        if new_archive && !password.is_empty() {
+            confirm_password(&password, &ask_password("Repeat the password: ")?)?;
+        }
+        password
     } else if from_stdin {
         read_password_line(io::stdin().lock())
             .context("could not read the archive password from standard input")?
@@ -330,7 +380,8 @@ fn filtered_entries(archive: &Path, members: &[String], options: &Options) -> Re
     validate_members(members)?;
     let mut entries = engine::list(archive, options)
         .with_context(|| format!("could not list {}", archive.display()))?;
-    entries.retain(|entry| selected(&entry.name, members));
+    let members = Selection::new(members);
+    entries.retain(|entry| members.contains(&entry.name));
     Ok(entries)
 }
 
@@ -439,6 +490,12 @@ mod tests {
             "without newline"
         );
         assert_eq!(read_password_line(&b"literal\r"[..]).unwrap(), "literal\r");
+    }
+
+    #[test]
+    fn a_new_password_must_be_typed_the_same_twice() {
+        assert!(confirm_password("secret", "secret").is_ok());
+        assert!(confirm_password("secret", "secert").is_err());
     }
 
     #[test]

@@ -56,6 +56,8 @@ pub(crate) enum Output {
     Archive(Loaded, String),
     WorkingCopy(WorkingCopy, String),
     Message(String),
+    /// The archive at this path was saved, and its file list was not read again.
+    Unlisted(PathBuf, String),
     /// A finished job wrote files at this path, which the user can reveal.
     Saved(String, PathBuf),
 }
@@ -146,11 +148,20 @@ impl Job {
                             target.display()
                         );
                     }
-                    let extracted = engine::extract(&archive, &target, &members, &options).with_context(|| {
-                        format!("Could not restore {}. {completed} of {total} archives were already restored.",
-                            archive.display())
-                    })?;
-                    note = note.or(extracted);
+                    match engine::extract(&archive, &target, &members, &options) {
+                        Ok(extracted) => note = note.or(extracted),
+                        Err(error) if completed > 0 && progress::is_cancellation(&error) => {
+                            return Ok(Output::Message(format!(
+                                "Cancelled. {completed} of {total} archives were already restored."
+                            )));
+                        }
+                        Err(error) => {
+                            return Err(error.context(format!(
+                                "Could not restore {}. {completed} of {total} archives were already restored.",
+                                archive.display()
+                            )));
+                        }
+                    }
                 }
                 let message = format!(
                     "Extracted {total} {}",
@@ -273,12 +284,24 @@ fn load(archive: PathBuf, options: Options, message: &str) -> Result<Output> {
 }
 
 fn load_after_save(archive: PathBuf, options: Options, message: &str) -> Result<Output> {
-    load(archive.clone(), options, message).with_context(|| {
-        format!(
-            "{message} at {}. The refreshed archive list was unavailable.",
-            archive.display()
-        )
-    })
+    let loaded = load(archive.clone(), options, message);
+    after_save(loaded, archive, message)
+}
+
+/// The archive is saved, so a failure to read it again must not say that nothing changed.
+fn after_save(loaded: Result<Output>, archive: PathBuf, message: &str) -> Result<Output> {
+    match loaded {
+        Err(error) if progress::is_cancellation(&error) => {
+            let message = format!("{message}. The file list was not refreshed.");
+            Ok(Output::Unlisted(archive, message))
+        }
+        loaded => loaded.with_context(|| {
+            format!(
+                "{message} at {}. The refreshed archive list was unavailable.",
+                archive.display()
+            )
+        }),
+    }
 }
 
 /// Run an archive job on its own thread and report its progress to the returned handle.
@@ -362,6 +385,7 @@ fn explorer_folder(path: &Path) -> Result<std::ffi::OsString> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::forms::{Dialog, EditForm};
 
     #[test]
     fn explorer_receives_a_folder_as_one_quoted_argument() {
@@ -415,6 +439,33 @@ mod tests {
                 "{name} is not shown, only: {shown}"
             );
         }
+    }
+
+    #[test]
+    fn cancelling_the_reread_still_reports_the_save() {
+        let cancelled = Err(anyhow::anyhow!(progress::CANCELLED));
+        let Ok(Output::Unlisted(_, message)) =
+            after_save(cancelled, "a.zwz".into(), "Archive updated")
+        else {
+            panic!("a saved archive was reported as unchanged");
+        };
+        assert_eq!(message, "Archive updated. The file list was not refreshed.");
+    }
+
+    #[test]
+    fn a_working_copy_keeps_its_dialog_open() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("example.zwz");
+        std::fs::write(&path, "archive").unwrap();
+        let stamp = ArchiveStamp::read(&path).unwrap();
+        let form = || EditForm::new(path.clone(), "member".into(), Options::default(), stamp);
+        assert!(!Dialog::Edit(form()).holds_work());
+        let mut form = form();
+        form.working = Some(WorkingCopy {
+            file: directory.path().join("working"),
+            _directory: tempfile::tempdir().unwrap(),
+        });
+        assert!(Dialog::Edit(form).holds_work());
     }
 
     #[test]

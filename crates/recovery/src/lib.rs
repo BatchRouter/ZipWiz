@@ -16,6 +16,7 @@ use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
 use tempfile::NamedTempFile;
 use zipwiz_model::mark::{Mark, Note};
+use zipwiz_model::progress;
 
 use crate::io_support::{
     BUFFER_BYTES, FileRange, PublishedParts, close_staged, ensure_new, finish_hash, hash_stream,
@@ -35,6 +36,7 @@ pub fn split(archive: &Path, manifest: &Path, part_bytes: u64, parity: bool) -> 
     let initial = source.metadata()?;
     let archive_bytes = initial.len();
     let count = unit_count(archive_bytes, part_bytes, MAX_VOLUME_BYTES)?;
+    progress::phase("Creating volumes", archive_bytes);
 
     let destination = parent(manifest);
     let staging = tempfile::Builder::new()
@@ -130,6 +132,7 @@ pub fn split(archive: &Path, manifest: &Path, part_bytes: u64, parity: bool) -> 
     for (temporary, _) in &staged {
         mark.apply(temporary)?;
     }
+    progress::checkpoint()?;
 
     let mut published = PublishedParts::default();
     for (temporary, path) in staged {
@@ -167,6 +170,7 @@ fn write_volume_parity(
         strip.fill(0);
         xor_at(ranges, offset, strip, scratch)?;
         output.write_all(strip)?;
+        progress::checkpoint()?;
         hash.update(&*strip);
         offset += n as u64;
     }
@@ -222,6 +226,8 @@ pub fn join(manifest: &Path, output: &Path) -> Result<Note> {
             .map(|volume| directory.join(&volume.name))
             .chain([manifest.to_path_buf()]),
     );
+    // Every volume is verified and then copied.
+    progress::phase("Joining volumes", set.archive.bytes.saturating_mul(2));
     let mut temp = NamedTempFile::new_in(parent(output))?;
     let mut restore = Restore::new(temp.as_file_mut());
     for (index, group) in set.parts.chunks(GROUP_UNITS).enumerate() {
@@ -257,6 +263,7 @@ pub fn protect(archive: &Path, recovery: &Path, block_bytes: u64) -> Result<Note
     let initial = source.metadata()?;
     let archive_bytes = initial.len();
     let count = unit_count(archive_bytes, block_bytes, MAX_BLOCK_BYTES)?;
+    progress::phase("Writing recovery data", archive_bytes);
     let mut output = NamedTempFile::new_in(parent(recovery))?;
     output.write_all(RECOVERY_MAGIC)?;
 
@@ -368,6 +375,8 @@ pub fn repair(archive: &Path, recovery: &Path, output: &Path) -> Result<Note> {
         "damaged archive is longer than its protected length"
     );
 
+    // Every block is verified and then copied.
+    progress::phase("Repairing archive", meta.archive.bytes.saturating_mul(2));
     let mut temp = NamedTempFile::new_in(parent(output))?;
     let mut restore = Restore::new(temp.as_file_mut());
     let mut parity_start = RECOVERY_MAGIC.len() as u64;
@@ -482,6 +491,7 @@ impl<'a> Restore<'a> {
             hash.update(&*data);
             self.whole.update(&*data);
             self.output.write_all(data)?;
+            progress::advance(n as u64)?;
             offset += n as u64;
         }
         ensure!(

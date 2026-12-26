@@ -109,10 +109,9 @@ fn main() -> ExitCode {
     };
     let options = eframe::NativeOptions {
         viewport,
-        renderer: eframe::Renderer::Glow,
         ..Default::default()
     };
-    match eframe::run_native(
+    match wiz_ui::start::run(
         "ZipWiz",
         options,
         Box::new(move |creation| Ok(Box::new(app::Desktop::new(&creation.egui_ctx, launch)))),

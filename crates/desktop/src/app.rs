@@ -1,5 +1,5 @@
 use crate::Launch;
-use crate::browse::{self, Browser, display_bytes};
+use crate::browse::{self, Browser};
 use crate::forms::{
     self, ChangeForm, CreateForm, Dialog, DropForm, EditForm, ExtractForm, FormAction, OpenForm,
     RecoveryForm, RecoveryMode, RenameForm,
@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::{Duration, Instant};
+use wiz_base::size::size;
 use wiz_ui::{Button, Palette, Product};
 use zipwiz_model::mark::MARKING;
 use zipwiz_model::progress::{self, Progress};
@@ -110,20 +111,16 @@ fn progress_detail(snapshot: progress::Snapshot, phase_elapsed: Duration) -> Str
         return format!("{} of {} files and folders", snapshot.done, snapshot.total);
     }
     let mut parts = vec![if snapshot.total > 0 {
-        format!(
-            "{} of {}",
-            display_bytes(snapshot.done),
-            display_bytes(snapshot.total)
-        )
+        format!("{} of {}", size(snapshot.done), size(snapshot.total))
     } else if snapshot.done > 0 {
-        display_bytes(snapshot.done)
+        size(snapshot.done)
     } else {
         "Preparing".into()
     }];
     let seconds = phase_elapsed.as_secs_f64();
     if seconds >= 1.0 && snapshot.done > 0 {
         let rate = snapshot.done as f64 / seconds;
-        parts.push(format!("{}/s", display_bytes(rate as u64)));
+        parts.push(format!("{}/s", size(rate as u64)));
         if snapshot.total > snapshot.done && rate > 0.0 {
             let left = ((snapshot.total - snapshot.done) as f64 / rate).ceil() as u64;
             parts.push(if left < 60 {
@@ -203,6 +200,7 @@ pub(crate) struct Desktop {
     busy: Option<Busy>,
     estimate: Option<Receiver<Result<zipwiz_engine::Estimate>>>,
     notice: Option<Notice>,
+    reveal: Option<Receiver<std::io::Result<()>>>,
     pending_archive: Option<PathBuf>,
     recent: VecDeque<PathBuf>,
     capabilities: Vec<Capability>,
@@ -219,6 +217,7 @@ impl Desktop {
             busy: None,
             estimate: None,
             notice: None,
+            reveal: None,
             pending_archive: None,
             recent: VecDeque::new(),
             capabilities: zipwiz_engine::capabilities(),
@@ -713,12 +712,9 @@ impl Desktop {
                 )
                 .on_hover_text(browser.loaded.archive.display().to_string());
                 ui.label(
-                    RichText::new(format!(
-                        "{files} files  ·  {} unpacked",
-                        display_bytes(bytes)
-                    ))
-                    .small()
-                    .color(palette.muted),
+                    RichText::new(format!("{files} files  ·  {} unpacked", size(bytes)))
+                        .small()
+                        .color(palette.muted),
                 );
                 if selection > 0 {
                     ui.label(
@@ -852,6 +848,16 @@ impl Desktop {
     fn footer(&mut self, ui: &mut Ui) {
         let palette = wiz_ui::palette(ui.ctx());
         let mut reveal = None;
+        if let Some(shown) = &self.reveal
+            && let Ok(result) = shown.try_recv()
+        {
+            self.reveal = None;
+            if let Err(error) = result {
+                self.notice = Some(Notice::Error(format!(
+                    "Could not show it in the file manager — {error}"
+                )));
+            }
+        }
         ui.horizontal_wrapped(|ui| {
             if let Some(busy) = &self.busy {
                 let snapshot = busy.progress.snapshot();
@@ -906,10 +912,8 @@ impl Desktop {
                 }
             }
         });
-        if let Some(path) = reveal
-            && let Err(error) = jobs::reveal(&path)
-        {
-            self.notice = Some(Notice::Error(format!("{error:#}")));
+        if let Some(path) = reveal {
+            self.reveal = Some(jobs::reveal(&path, ui.ctx().clone()));
         }
     }
 

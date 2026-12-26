@@ -41,3 +41,6 @@ files = [
     "zipwiz-windows-x64-cli.zip",
     "zipwiz-windows-arm64-cli.zip",
 ]
+
+[install]
+portable = true

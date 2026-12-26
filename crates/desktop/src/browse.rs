@@ -776,7 +776,7 @@ fn draw_row(
         if row.directory {
             "—".into()
         } else {
-            display_bytes(row.size)
+            wiz_base::size::size(row.size)
         },
         FontId::monospace(12.0),
         visuals.weak_text_color(),
@@ -822,14 +822,6 @@ fn modified_description(time: Option<OffsetDateTime>) -> String {
                 time.second()
             )
         },
-    )
-}
-
-pub(crate) fn display_bytes(bytes: u64) -> String {
-    const UNITS: [(u64, &str); 3] = [(1 << 30, "GiB"), (1 << 20, "MiB"), (1 << 10, "KiB")];
-    UNITS.iter().find(|(scale, _)| bytes >= *scale).map_or_else(
-        || format!("{bytes} B"),
-        |(scale, unit)| format!("{:.1} {unit}", bytes as f64 / *scale as f64),
     )
 }
 
@@ -967,7 +959,7 @@ mod tests {
         assert_eq!(browser.rows[1].name, "alpha.csv");
         let narrow = render(&mut browser, 320.0, 4.5, none, vec![]);
         label(&narrow, "Type");
-        label(&narrow, "125.0 KiB");
+        label(&narrow, "128 kB");
         render(
             &mut browser,
             320.0,

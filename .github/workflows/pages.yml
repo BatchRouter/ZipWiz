@@ -1,69 +1,35 @@
 name: Publish ZipWiz website
 
+# BuildWiz builds, checks and publishes the website in site/. Only main publishes.
+# scripts/site-pages-check.py holds what only this website checks.
 on:
   push:
-    branches: [main]
-    paths: ['site/**', 'install.sh', 'scripts/site-check.py', 'scripts/site_research_views.py', '.github/workflows/pages.yml']
+    branches: [dev, main]
   pull_request:
     branches: [dev, main]
   workflow_dispatch:
 
 permissions: {}
 
-concurrency:
-  group: github-pages-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
-  build:
-    name: Website checks
-    runs-on: ubuntu-24.04
+  website:
+    uses: BatchRouter/BuildWiz/.github/workflows/pages.yml@0f4976d430ca4a06e64aadc8c05f3f84d5b96c9b
     permissions:
       contents: read
-      pages: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Copy and check the website files
-        shell: bash
-        run: |
-          mkdir _site
-          cp -a site/. _site/
-          cp install.sh _site/
-          test -s _site/index.html
-          test -s _site/assets/zipwiz.png
-          sh -n _site/install.sh
-          find _site -type f -name '*.js' -print0 | xargs -0 -r -n 1 node --check
-      - name: Validate the website without deployment
-        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
-        run: python3 -B scripts/site-check.py --site-root _site
-      - name: Stage the published or pre-release website
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        env:
-          ZIPWIZ_RELEASE_API_TOKEN: ${{ github.token }}
-        run: python3 -B scripts/site-check.py --stage-for-pages _site
-      - name: Configure GitHub Pages
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - name: Upload website
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: _site/
-          include-hidden-files: true
-
-  deploy:
-    needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    permissions:
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    with:
+      files: install.sh
+      check: scripts/site-pages-check.py
+
+  # The name the branch rules of this repository ask for.
+  checks:
+    name: Website checks
+    needs: website
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - name: Deploy website
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.website.result }}

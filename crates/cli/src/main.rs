@@ -9,6 +9,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use anyhow::{Context, Result, bail, ensure};
 use clap::{CommandFactory, Parser, error::ErrorKind};
 use serde::Serialize;
+use wiz_base::json_text::escape_controls;
+use wiz_base::terminal::escape;
 use zipwiz_engine as engine;
 use zipwiz_model::{Entry, Options, Selection, mark, member_path, progress};
 use zipwiz_recovery as recovery;
@@ -27,19 +29,24 @@ fn main() -> ExitCode {
             )
             .exit();
     }
+    if (cli.password || cli.password_stdin) && !cli.command.accepts_password() {
+        Cli::command()
+            .error(
+                ErrorKind::ArgumentConflict,
+                "this command does not use an archive password",
+            )
+            .exit();
+    }
     let stdout = io::stdout();
-    let result = run(cli, &mut stdout.lock());
-    match result {
+    let mut out = Output {
+        inner: stdout.lock(),
+        closed: false,
+    };
+    match run(cli, &mut out) {
         Ok(()) => ExitCode::SUCCESS,
-        Err(error)
-            if error.chain().any(|cause| {
-                cause
-                    .downcast_ref::<io::Error>()
-                    .is_some_and(|error| error.kind() == io::ErrorKind::BrokenPipe)
-            }) =>
-        {
-            ExitCode::SUCCESS
-        }
+        // Every command writes its output after its work is done, so a reader that went away
+        // leaves nothing unfinished. Any other broken pipe is a failure like the rest.
+        Err(_) if out.closed => ExitCode::SUCCESS,
         Err(_) if INTERRUPTED.load(Ordering::Relaxed) => {
             let _ = writeln!(
                 io::stderr().lock(),
@@ -49,10 +56,39 @@ fn main() -> ExitCode {
             ExitCode::from(130)
         }
         Err(error) => {
-            let message = printable(&format!("{error:#}"));
+            // Format readers can quote bytes of a damaged archive in their errors.
+            let error = format!("{error:#}");
+            let message = escape(&error, &['\n']);
             let _ = writeln!(io::stderr().lock(), "{}: {message}", env!("CARGO_BIN_NAME"));
             ExitCode::FAILURE
         }
+    }
+}
+
+/// Standard output that remembers that its reader went away.
+struct Output<W> {
+    inner: W,
+    closed: bool,
+}
+
+impl<W> Output<W> {
+    fn note<T>(&mut self, result: io::Result<T>) -> io::Result<T> {
+        self.closed |= result
+            .as_ref()
+            .is_err_and(|error| error.kind() == io::ErrorKind::BrokenPipe);
+        result
+    }
+}
+
+impl<W: Write> Write for Output<W> {
+    fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
+        let result = self.inner.write(buffer);
+        self.note(result)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        let result = self.inner.flush();
+        self.note(result)
     }
 }
 
@@ -76,20 +112,6 @@ fn stop_on_interrupt() -> Result<progress::Session> {
     Ok(session)
 }
 
-/// Format readers can quote bytes of a damaged archive in their errors. Escape control
-/// characters so that those bytes cannot act on the terminal.
-fn printable(message: &str) -> String {
-    let mut text = String::with_capacity(message.len());
-    for character in message.chars() {
-        if character.is_control() && character != '\n' {
-            text.extend(character.escape_default());
-        } else {
-            text.push(character);
-        }
-    }
-    text
-}
-
 fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
     let Cli {
         format,
@@ -100,9 +122,6 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
         json,
         command,
     } = cli;
-    if (password || password_stdin) && !command.accepts_password() {
-        bail!("this command does not use an archive password");
-    }
     let options = Options {
         preset: preset.into(),
         password: archive_password(
@@ -479,14 +498,36 @@ fn receipt(out: &mut impl Write, json: bool, action: &str, path: &Path) -> Resul
 }
 
 fn write_json(out: &mut impl Write, value: &(impl Serialize + ?Sized)) -> Result<()> {
-    serde_json::to_writer(&mut *out, value)?;
-    writeln!(out)?;
+    // Names come from the archive, so no control character goes out as it is.
+    writeln!(out, "{}", escape_controls(serde_json::to_string(value)?))?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn notes_a_closed_output_pipe_while_writing_results() {
+        struct ClosedPipe;
+
+        impl Write for ClosedPipe {
+            fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+                Err(io::ErrorKind::BrokenPipe.into())
+            }
+
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+
+        let mut out = Output {
+            inner: ClosedPipe,
+            closed: false,
+        };
+        assert!(write_json(&mut out, &["result"]).is_err());
+        assert!(out.closed);
+    }
 
     #[test]
     fn password_line_preserves_spaces_and_only_removes_the_line_ending() {

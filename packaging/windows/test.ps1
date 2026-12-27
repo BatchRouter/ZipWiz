@@ -90,7 +90,9 @@ function Test-InstallScript {
         if (-not $servedFiles.ContainsKey($Uri)) { throw "Unexpected install URL: $Uri" }
         Copy-Item -LiteralPath $servedFiles[$Uri] -Destination $OutFile
     }
-    $script = Join-Path $PSScriptRoot '../../install.ps1'
+    # BuildWiz makes install.ps1 from packaging/app.toml and names it here.
+    $script = $env:APP_INSTALL_PS1
+    if (-not $script) { throw 'Set APP_INSTALL_PS1 to install.ps1, made with: python BuildWiz/scripts/app.py scripts target/scripts' }
     $target = Join-Path $scratch.FullName 'script install'
     "$((Get-FileHash -LiteralPath (Join-Path $out $archive) -Algorithm SHA256).Hash)  $archive" | Set-Content -LiteralPath $checksums -Encoding ascii
     # The second time replaces the first.
@@ -101,7 +103,7 @@ function Test-InstallScript {
     try {
         & $script -Version "v$Version" -InstallDir $target -NoPathUpdate
     } catch {
-        if ($_.Exception.Message -ne 'The ZipWiz download failed SHA-256 verification.') { throw }
+        if ($_.Exception.Message -ne "Checksum mismatch for $archive. The download is damaged, nothing was installed.") { throw }
         $refused = $true
     }
     if (-not $refused) { throw 'The PowerShell installer accepted a bad checksum.' }

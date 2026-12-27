@@ -78,7 +78,7 @@ You should see `verified sample.zwz` and get `restored/sample/hello.txt` and `re
 
 The desktop app follows the palette selected in [ShellWiz](https://github.com/BatchRouter/ShellWiz) under **Personalization → Themes**. Changes apply while the app is open. Without a shared preference, or with **Use each app’s original colors** enabled, ZipWiz uses its own palette.
 
-To choose the format and compression preset that new archives start with, open Settings in the desktop app (Ctrl+, or Command+, on Mac) and pick **Archive creation**. In a small window, Settings and the menus are under **More**.
+To choose the format and compression preset that new archives start with, open Settings in the desktop app (Ctrl+, or Command+, on Mac) and pick **Archive creation**.
 
 | Job | What you can do |
 | --- | --- |

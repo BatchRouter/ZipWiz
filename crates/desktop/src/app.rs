@@ -6,9 +6,9 @@ use crate::forms::{
 };
 use crate::icons::{self, Icon};
 use crate::jobs::{self, Job, Output};
-use crate::settings::{self, CreateDefaults, Settings};
+use crate::settings::{self, CreateDefaults};
 use anyhow::Result;
-use eframe::egui::{self, Color32, Frame, Key, Margin, RichText, Stroke, Ui, vec2};
+use eframe::egui::{self, Align, Color32, Frame, Key, Layout, Margin, RichText, Stroke, Ui, vec2};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -23,7 +23,7 @@ use zipwiz_model::{Capability, Options};
 pub(crate) const OCHRE: Color32 = Color32::from_rgb(240, 197, 125);
 pub(crate) const ERROR: Color32 = Color32::from_rgb(255, 164, 169);
 const SUCCESS: Color32 = Color32::from_rgb(87, 220, 202);
-/// From this window width the header has room for the menus. Below it, More holds them.
+/// From this window width the header has room for the menus.
 const MENUS_IN_HEADER: f32 = 690.0;
 
 /// Use the shared Wiz look with ZipWiz as the default theme.
@@ -138,21 +138,6 @@ fn nav_label(palette: Palette, text: &'static str) -> RichText {
     RichText::new(text).small().color(palette.muted).strong()
 }
 
-/// What the View menu holds.
-fn view_items(ui: &mut Ui, choice: &mut Option<Choice>) {
-    if ui
-        .add(Button::quiet(
-            Icon::Archive,
-            "Make ZipWiz the default for archives",
-        ))
-        .on_hover_text("Open .zip, .7z, .rar, .tar, .gz, .xz, .zst and .zwz files with ZipWiz")
-        .clicked()
-    {
-        *choice = Some(Choice::MakeDefault);
-        ui.close();
-    }
-}
-
 fn section_card(palette: Palette) -> Frame {
     Frame::new()
         .fill(palette.surface)
@@ -172,7 +157,6 @@ enum Choice {
     Do(Action),
     Open(PathBuf),
     MakeDefault,
-    Settings,
 }
 
 #[derive(Clone, Copy)]
@@ -206,8 +190,6 @@ struct Busy {
     phase: (&'static str, Instant),
 }
 
-const SETTINGS_HINT: &str = "Settings · Ctrl/⌘ + ,";
-
 /// Jobs shorter than this finish without flashing the progress card.
 const PROGRESS_DELAY: Duration = Duration::from_millis(250);
 
@@ -215,7 +197,7 @@ pub(crate) struct Desktop {
     browser: Option<Browser>,
     page: Page,
     dialog: Option<Dialog>,
-    settings: Option<Settings>,
+    settings: Option<crate::settings::Settings>,
     settings_path: Option<PathBuf>,
     create_defaults: CreateDefaults,
     /// Why the choices for new archives could not be read.
@@ -604,17 +586,15 @@ impl Desktop {
                 });
                 bar.trailing(|ui| {
                     ui.add_enabled_ui(available, |ui| {
-                        if width < MENUS_IN_HEADER {
-                            choice = self.more(ui);
-                        } else {
-                            let settings = ui
-                                .add(Button::icon(Icon::Settings, "Settings"))
-                                .on_hover_text(SETTINGS_HINT)
-                                .clicked();
+                        if ui
+                            .add(Button::icon(Icon::Settings, "Settings"))
+                            .on_hover_text("Settings · Ctrl/⌘ + ,")
+                            .clicked()
+                        {
+                            self.settings = Some(crate::settings::Settings::default());
+                        }
+                        if width >= MENUS_IN_HEADER {
                             choice = self.menus(ui, width >= 1120.0);
-                            if settings {
-                                choice = Some(Choice::Settings);
-                            }
                         }
                     });
                 });
@@ -627,20 +607,59 @@ impl Desktop {
 
     /// The View, Manage and Recent menus, from the right edge inwards.
     fn menus(&self, ui: &mut Ui, names: bool) -> Option<Choice> {
+        let browser = self.browser.as_ref();
+        let selection = browser.map_or(0, Browser::selection_count);
+        let writable = browser.is_some_and(|browser| browser.loaded.edit_blocked.is_none());
+        let can_edit = writable && browser.and_then(Browser::single_file).is_some();
         fn short(button: Button<'_>, names: bool) -> Button<'_> {
             if names { button } else { button.icon_only() }
         }
         let mut choice = None;
         wiz_ui::button::menu(ui, short(Button::quiet(Icon::View, "View"), names), |ui| {
             ui.set_min_width(250.0);
-            view_items(ui, &mut choice);
+            if ui
+                .add(Button::quiet(
+                    Icon::Archive,
+                    "Make ZipWiz the default for archives",
+                ))
+                .on_hover_text(
+                    "Open .zip, .7z, .rar, .tar, .gz, .xz, .zst and .zwz files with ZipWiz",
+                )
+                .clicked()
+            {
+                choice = Some(Choice::MakeDefault);
+                ui.close();
+            }
         });
         wiz_ui::button::menu(
             ui,
             short(Button::quiet(Icon::Settings, "Manage"), names),
             |ui| {
                 ui.set_min_width(190.0);
-                self.manage_items(ui, &mut choice);
+                ui.label(nav_label(wiz_ui::palette(ui.ctx()), "Selected members"));
+                for (button, item, enabled) in [
+                    (
+                        Button::quiet(Icon::Edit, "Rename…"),
+                        Action::Rename,
+                        writable && selection == 1,
+                    ),
+                    (Button::quiet(Icon::Edit, "Edit…"), Action::Edit, can_edit),
+                    (
+                        Button::quiet(Icon::Trash, "Delete…"),
+                        Action::Delete,
+                        writable && selection != 0,
+                    ),
+                ] {
+                    if ui.add_enabled(enabled, button).clicked() {
+                        choice = Some(Choice::Do(item));
+                        ui.close();
+                    }
+                }
+                ui.separator();
+                if ui.add(Button::quiet(Icon::Lock, "Password…")).clicked() {
+                    choice = Some(Choice::Do(Action::Password));
+                    ui.close();
+                }
             },
         );
         ui.add_enabled_ui(!self.recent.is_empty(), |ui| {
@@ -649,91 +668,24 @@ impl Desktop {
                 short(Button::quiet(Icon::Recent, "Recent"), names),
                 |ui| {
                     ui.set_min_width(190.0);
-                    self.recent_items(ui, &mut choice);
+                    for path in &self.recent {
+                        let name = path
+                            .file_name()
+                            .unwrap_or(path.as_os_str())
+                            .to_string_lossy();
+                        if ui
+                            .add(Button::quiet(Icon::Archive, &name))
+                            .on_hover_text(path.display().to_string())
+                            .clicked()
+                        {
+                            choice = Some(Choice::Open(path.clone()));
+                            ui.close();
+                        }
+                    }
                 },
             );
         });
         choice
-    }
-
-    /// One menu with everything a small window has no room for.
-    fn more(&self, ui: &mut Ui) -> Option<Choice> {
-        let mut choice = None;
-        wiz_ui::button::menu(ui, Button::icon(Icon::More, "More"), |ui| {
-            ui.set_min_width(250.0);
-            let room = ui.ctx().content_rect().height() - wiz_ui::header::HEIGHT - 24.0;
-            egui::ScrollArea::vertical()
-                .max_height(room)
-                .min_scrolled_height(room)
-                .show(ui, |ui| {
-                    if ui
-                        .add(Button::quiet(Icon::Settings, "Settings"))
-                        .on_hover_text(SETTINGS_HINT)
-                        .clicked()
-                    {
-                        choice = Some(Choice::Settings);
-                        ui.close();
-                    }
-                    view_items(ui, &mut choice);
-                    ui.separator();
-                    self.manage_items(ui, &mut choice);
-                    if !self.recent.is_empty() {
-                        ui.separator();
-                        let palette = wiz_ui::palette(ui.ctx());
-                        ui.label(nav_label(palette, "Recent archives"));
-                        self.recent_items(ui, &mut choice);
-                    }
-                });
-        });
-        choice
-    }
-
-    fn manage_items(&self, ui: &mut Ui, choice: &mut Option<Choice>) {
-        let browser = self.browser.as_ref();
-        let selection = browser.map_or(0, Browser::selection_count);
-        let writable = browser.is_some_and(|browser| browser.loaded.edit_blocked.is_none());
-        let can_edit = writable && browser.and_then(Browser::single_file).is_some();
-        ui.label(nav_label(wiz_ui::palette(ui.ctx()), "Selected members"));
-        for (button, item, enabled) in [
-            (
-                Button::quiet(Icon::Edit, "Rename…"),
-                Action::Rename,
-                writable && selection == 1,
-            ),
-            (Button::quiet(Icon::Edit, "Edit…"), Action::Edit, can_edit),
-            (
-                Button::quiet(Icon::Trash, "Delete…"),
-                Action::Delete,
-                writable && selection != 0,
-            ),
-        ] {
-            if ui.add_enabled(enabled, button).clicked() {
-                *choice = Some(Choice::Do(item));
-                ui.close();
-            }
-        }
-        ui.separator();
-        if ui.add(Button::quiet(Icon::Lock, "Password…")).clicked() {
-            *choice = Some(Choice::Do(Action::Password));
-            ui.close();
-        }
-    }
-
-    fn recent_items(&self, ui: &mut Ui, choice: &mut Option<Choice>) {
-        for path in &self.recent {
-            let name = path
-                .file_name()
-                .unwrap_or(path.as_os_str())
-                .to_string_lossy();
-            if ui
-                .add(Button::quiet(Icon::Archive, &name))
-                .on_hover_text(path.display().to_string())
-                .clicked()
-            {
-                *choice = Some(Choice::Open(path.clone()));
-                ui.close();
-            }
-        }
     }
 
     fn choose(&mut self, choice: Option<Choice>, ctx: &egui::Context) {
@@ -741,21 +693,17 @@ impl Desktop {
             Some(Choice::Do(action)) => self.handle(action, ctx),
             Some(Choice::Open(path)) => self.open(path, ctx),
             Some(Choice::MakeDefault) => self.make_default(),
-            Some(Choice::Settings) => self.open_settings(),
             None => {}
         }
-    }
-
-    fn open_settings(&mut self) {
-        let mut settings = Settings::default();
-        settings.error = self.defaults_error.clone();
-        self.settings = Some(settings);
     }
 
     fn show_settings(&mut self, ctx: &egui::Context) {
         let Some(settings) = &mut self.settings else {
             return;
         };
+        if settings.error.is_none() {
+            settings.error.clone_from(&self.defaults_error);
+        }
         let mut chosen = self.create_defaults.clone();
         let (close, make_default) = settings.show(ctx, &self.capabilities, &mut chosen);
         // Kept only once it is on disk, so the window never shows a choice that will be lost.
@@ -785,8 +733,10 @@ impl Desktop {
     }
 
     /// Switch between the archive contents and the volume and recovery tools.
+    /// In a small window the menus are in this row, because the header is full.
     fn tabs(&mut self, ui: &mut Ui, width: f32) {
         let available = self.dialog.is_none() && self.settings.is_none() && self.busy.is_none();
+        let mut choice = None;
         ui.add_enabled_ui(available, |ui| {
             ui.horizontal(|ui| {
                 let recovery = if width < 660.0 {
@@ -805,8 +755,14 @@ impl Desktop {
                         self.page = page;
                     }
                 }
+                if width < MENUS_IN_HEADER {
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        choice = self.menus(ui, false);
+                    });
+                }
             });
         });
+        self.choose(choice, &ui.ctx().clone());
     }
 
     fn contents(&mut self, ui: &mut Ui, ctx: &egui::Context) {
@@ -1227,7 +1183,7 @@ impl Desktop {
             return;
         }
         if ctx.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, Key::Comma)) {
-            self.open_settings();
+            self.settings = Some(crate::settings::Settings::default());
             return;
         }
         let action = ctx.input_mut(|input| {
@@ -1393,13 +1349,7 @@ mod tests {
                     .map(|widget| widget.rect)
                     .collect()
             });
-            // Five actions, three window buttons, two tabs, and More or Settings and three menus.
-            let expected = if (width as f32) < MENUS_IN_HEADER {
-                11
-            } else {
-                14
-            };
-            assert!(buttons.len() >= expected, "{width}: {buttons:?}");
+            assert!(buttons.len() >= 14, "{width}: {buttons:?}");
             for (index, a) in buttons.iter().enumerate() {
                 assert!(
                     a.left() >= 0.0 && a.right() <= width as f32,
@@ -1411,41 +1361,6 @@ mod tests {
                 }
             }
         }
-    }
-
-    #[test]
-    fn a_small_window_reaches_every_action_through_more() {
-        let ctx = egui::Context::default();
-        ctx.enable_accesskit();
-        let mut desktop = Desktop::with_settings_path(&ctx, Launch::Empty, None);
-        desktop.recent.push_back(PathBuf::from("example.zwz"));
-        for width in [490.0, MENUS_IN_HEADER - 1.0] {
-            click(&mut desktop, &ctx, width, "More");
-            let controls = named(frame(&mut desktop, &ctx, width, vec![]));
-            for expected in [
-                "Create",
-                "Open",
-                "Extract",
-                "Add",
-                "Test",
-                "Settings",
-                "Make ZipWiz the default for archives",
-                "Rename…",
-                "Edit…",
-                "Delete…",
-                "Password…",
-                "example.zwz",
-            ] {
-                assert!(
-                    controls.iter().any(|(label, _)| label == expected),
-                    "{width}: {expected} is missing"
-                );
-            }
-            click(&mut desktop, &ctx, width, "More");
-        }
-        click(&mut desktop, &ctx, 490.0, "More");
-        click(&mut desktop, &ctx, 490.0, "Settings");
-        assert!(desktop.settings.is_some());
     }
 
     #[test]
@@ -1505,7 +1420,7 @@ mod tests {
         ctx.enable_accesskit();
         let mut desktop = Desktop::with_settings_path(&ctx, Launch::Empty, Some(path.clone()));
         assert!(matches!(desktop.notice, Some(Notice::Error(_))));
-        desktop.open_settings();
+        desktop.settings = Some(Default::default());
         // The window slides in.
         for _ in 0..30 {
             frame(&mut desktop, &ctx, 900.0, vec![]);

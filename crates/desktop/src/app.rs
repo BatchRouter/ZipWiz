@@ -34,7 +34,7 @@ fn configure(ctx: &egui::Context) {
     });
 }
 
-/// A shared Wiz button: the primary style for a dialog's main action, the secondary style otherwise.
+/// A shared Wiz button: the primary style for a main action, the secondary style otherwise.
 pub(crate) fn icon_button(
     ui: &mut Ui,
     icon: Icon,
@@ -56,7 +56,7 @@ fn mark(ui: &mut Ui, icon: Icon, size: f32, foreground: Color32, accent: Color32
     icons::paint(ui.painter(), rect, icon, foreground, accent);
 }
 
-/// The frame every dialog and the progress card share: centred, rounded, with room to breathe.
+/// The frame of the progress card: centred, rounded, with room to breathe.
 fn dialog_frame(palette: Palette) -> Frame {
     Frame::new()
         .fill(palette.panel)
@@ -989,42 +989,40 @@ impl Desktop {
             return;
         };
         let enabled = self.busy.is_none();
-        let mut cancelled = false;
         let mut action = FormAction::None;
-        let width = (ctx.content_rect().width() - 64.0).clamp(300.0, 520.0);
-        let height = (ctx.content_rect().height() - 190.0).clamp(160.0, 560.0);
-        let modal = egui::Modal::new(egui::Id::new("zipwiz-dialog"))
-            .frame(dialog_frame(palette))
-            .show(ctx, |ui| {
-                ui.set_width(width);
-                dialog_heading(ui, dialog.icon(), dialog.title());
-                ui.add_space(12.0);
-                egui::ScrollArea::vertical()
-                    .max_height(height)
-                    .auto_shrink([false, true])
-                    .show(ui, |ui| {
-                        ui.add_enabled_ui(enabled, |ui| {
-                            action = dialog.show(ui, &self.capabilities, enabled);
-                        });
-                    });
-                ui.add_space(14.0);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.add_enabled_ui(enabled, |ui| {
-                        let primary = dialog.primary(ui, enabled);
-                        if !matches!(primary, FormAction::None) {
-                            action = primary;
-                        }
-                        cancelled = ui.button("Cancel").clicked();
-                    });
-                    if let Some(busy) = &self.busy {
-                        ui.label(RichText::new(busy.label).small().color(palette.muted));
-                        ui.spinner();
-                    }
-                });
+        let question = wiz_ui::Dialog::new(dialog.title(), "")
+            .yes(dialog.answer())
+            .icon(dialog.icon())
+            .width(520.0)
+            .ready(dialog.ready(enabled))
+            .busy(!enabled)
+            // A stray click or Esc must not discard the edits in a working copy.
+            .keep_open(dialog.holds_work());
+        let question = if dialog.destroys() {
+            question.danger()
+        } else {
+            question
+        };
+        let answer = question.show_with(ctx, |ui| {
+            ui.add_enabled_ui(enabled, |ui| {
+                action = dialog.show(ui, &self.capabilities, enabled);
             });
-        // A stray click or Esc must not discard the edits in a working copy.
-        if enabled && (cancelled || (modal.should_close() && !dialog.holds_work())) {
-            return;
+            if let Some(busy) = &self.busy {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(RichText::new(busy.label).small().color(palette.muted));
+                });
+            }
+        });
+        match answer {
+            Some(false) => return,
+            Some(true) => {
+                let primary = dialog.primary(enabled);
+                if !matches!(primary, FormAction::None) {
+                    action = primary;
+                }
+            }
+            None => {}
         }
         match action {
             FormAction::None => self.dialog = Some(dialog),

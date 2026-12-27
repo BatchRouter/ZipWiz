@@ -26,3 +26,4 @@ New-Item -ItemType Directory -Force -Path $notices | Out-Null
 $compiler = & "$env:BUILDWIZ/windows/install-compiler.ps1" -Destination "$env:RUNNER_TEMP/zipwiz-inno"
 ./packaging/windows/package.ps1 -Version $Version -Arch $Arch -BinaryDir "target/$Target/release" `
     -NoticesDir $notices -BackendDir target/backend -OutputDir dist -Compiler $compiler
+& "$env:BUILDWIZ/windows/window.ps1" "target/$Target/release/zipwiz-desktop.exe"

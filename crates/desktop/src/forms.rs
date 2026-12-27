@@ -1,9 +1,10 @@
 use crate::app::{ERROR, OCHRE, icon_button};
-use crate::browse::display_bytes;
 use crate::icons::Icon;
 use crate::jobs::{ArchiveStamp, Job, WorkingCopy, reveal};
 use eframe::egui::{self, RichText};
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::Receiver;
+use wiz_base::size::size;
 use zipwiz_model::{Capability, Options, Preset};
 
 fn choose_archive(title: &str) -> Option<PathBuf> {
@@ -347,12 +348,9 @@ impl CreateForm {
                     let change = if saving < 0.0 { "larger" } else { "smaller" };
                     ui.horizontal_wrapped(|ui| {
                         ui.label(
-                            RichText::new(format!(
-                                "≈ {} payload",
-                                display_bytes(estimate.estimated_bytes)
-                            ))
-                            .color(palette.accent)
-                            .strong(),
+                            RichText::new(format!("≈ {} payload", size(estimate.estimated_bytes)))
+                                .color(palette.accent)
+                                .strong(),
                         );
                         ui.label(format!(
                             "{:.1}% {change}  ·  ≈ {} ms codec time",
@@ -364,8 +362,8 @@ impl CreateForm {
                 ui.label(
                     RichText::new(format!(
                         "Sampled {} of {}. Headers, encryption and file I/O add overhead.",
-                        display_bytes(estimate.sample_bytes),
-                        display_bytes(estimate.input_bytes)
+                        size(estimate.sample_bytes),
+                        size(estimate.input_bytes)
                     ))
                     .small()
                     .color(palette.muted),
@@ -694,6 +692,7 @@ pub(crate) struct EditForm {
     pub working: Option<WorkingCopy>,
     stamp: ArchiveStamp,
     replacement: Option<PathBuf>,
+    reveal: Option<Receiver<std::io::Result<()>>>,
     error: Option<String>,
 }
 
@@ -711,17 +710,26 @@ impl EditForm {
             working: None,
             stamp,
             replacement: None,
+            reveal: None,
             error: None,
         }
     }
 
     fn show(&mut self, ui: &mut egui::Ui, can_start: bool) -> FormAction {
+        if let Some(shown) = &self.reveal
+            && let Ok(result) = shown.try_recv()
+        {
+            self.reveal = None;
+            self.error = result
+                .err()
+                .map(|error| format!("Could not show the working copy — {error}"));
+        }
         ui.label(RichText::new(&self.member).strong());
         ui.label("Make an isolated working copy and edit it with an application you choose, or select a finished replacement file.");
         if let Some(copy) = &self.working {
             show_path(ui, Some(&copy.file), "");
             if ui.button("Reveal working copy").clicked() {
-                self.error = reveal(&copy.file).err().map(|error| error.to_string());
+                self.reveal = Some(reveal(&copy.file, ui.ctx().clone()));
             }
         } else if ui
             .add_enabled(can_start, egui::Button::new("Prepare working copy"))

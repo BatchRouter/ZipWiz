@@ -24,15 +24,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: BatchRouter/DesignWiz
+          ref: 9da8bd0540c972afc232c2338e3f40a56afab1dd
+          path: .designwiz
+          persist-credentials: false
       - name: Render the public installation command
         id: site
         shell: bash
         env:
           ZIPWIZ_RELEASE_API_TOKEN: ${{ github.token }}
         run: |
-          mkdir _site
-          cp -a site/. _site/
-          cp install.sh _site/
+          mv .designwiz "$RUNNER_TEMP/designwiz"
+          python3 -B "$RUNNER_TEMP/designwiz/website/apply.py" . --out _site --name ZipWiz --no-ignore-file --file install.sh
           python3 -B scripts/site-check.py --stage-for-pages _site
           if [[ -f _site/install.sh ]]; then
             echo 'published=true' >> "$GITHUB_OUTPUT"

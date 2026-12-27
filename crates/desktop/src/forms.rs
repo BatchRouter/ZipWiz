@@ -1,6 +1,7 @@
 use crate::app::{ERROR, OCHRE, icon_button};
 use crate::icons::Icon;
 use crate::jobs::{ArchiveStamp, Job, WorkingCopy, reveal};
+use crate::settings::CreateDefaults;
 use eframe::egui::{self, RichText};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
@@ -135,11 +136,15 @@ pub(crate) struct CreateForm {
 }
 
 impl CreateForm {
-    pub(crate) fn new(inputs: Vec<PathBuf>) -> Self {
+    pub(crate) fn new(inputs: Vec<PathBuf>, defaults: &CreateDefaults) -> Self {
         Self {
             inputs,
-            format: "zwz".into(),
-            effort: 1,
+            format: defaults.format.clone(),
+            effort: match defaults.preset {
+                Preset::Quick => 0,
+                Preset::Standard => 1,
+                Preset::Maximum => 2,
+            },
             password: String::new(),
             repeat: String::new(),
             estimate: None,
@@ -160,7 +165,7 @@ impl CreateForm {
         }
     }
 
-    fn options(&self) -> Options {
+    pub(crate) fn options(&self) -> Options {
         let preset = match self.effort {
             0 => Preset::Quick,
             2 => Preset::Maximum,
@@ -403,7 +408,7 @@ fn add_suffix(path: PathBuf, extension: &str) -> PathBuf {
     }
 }
 
-fn format_label(format: &str) -> String {
+pub(crate) fn format_label(format: &str) -> String {
     if format == "zwz" {
         "ZipWiz (.zwz)".into()
     } else {
@@ -963,8 +968,9 @@ impl DropForm {
         FormAction::None
     }
 
-    fn primary(&self) -> FormAction {
-        FormAction::Replace(Dialog::Create(CreateForm::new(self.paths.clone())))
+    fn primary(&self, defaults: &CreateDefaults) -> FormAction {
+        let paths = self.paths.clone();
+        FormAction::Replace(Dialog::Create(CreateForm::new(paths, defaults)))
     }
 }
 
@@ -1056,13 +1062,13 @@ impl Dialog {
     }
 
     /// Do the main action, when it can be done.
-    pub(crate) fn primary(&mut self, can_start: bool) -> FormAction {
+    pub(crate) fn primary(&mut self, can_start: bool, defaults: &CreateDefaults) -> FormAction {
         if !self.ready(can_start) {
             return FormAction::None;
         }
         match self {
             Self::Open(form) => form.primary(),
-            Self::Dropped(form) => form.primary(),
+            Self::Dropped(form) => form.primary(defaults),
             Self::Create(form) => form.primary(),
             Self::Extract(form) => form.primary(),
             Self::Change(form) => form.primary(),
@@ -1102,7 +1108,7 @@ mod tests {
 
     #[test]
     fn a_new_password_must_be_entered_twice() {
-        let mut form = CreateForm::new(vec![]);
+        let mut form = CreateForm::new(vec![], &CreateDefaults::default());
         assert!(form.passwords_match());
         form.password = "secret".into();
         assert!(!form.passwords_match());

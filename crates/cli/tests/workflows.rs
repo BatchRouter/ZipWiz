@@ -402,8 +402,10 @@ fn malformed_invocations_have_a_usage_exit_status() {
         &["update", "demo.zwz"][..],
         &["split", "demo.zwz", "volume.json", "--part-size", "0"][..],
         &["--password", "list", "demo.zwz", "--password-stdin"][..],
+        &["formats", "--password-stdin", "--json"][..],
     ] {
         let output = run(scratch.path(), args, None);
+        assert!(output.stdout.is_empty(), "{args:?}");
         assert_eq!(
             output.status.code(),
             Some(2),
@@ -686,4 +688,47 @@ fn ctrl_c_removes_the_unfinished_files() {
     assert_eq!(output.status.code(), Some(130), "{output:?}");
     assert!(!staging());
     assert!(!root.join("noise.zwz").exists());
+}
+
+/// Runs `zwz` with a standard output that nobody reads any more.
+fn run_unread(directory: &Path, args: &[&str]) -> Output {
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    Command::new(env!("CARGO_BIN_EXE_zwz"))
+        .current_dir(directory)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(writer)
+        .stderr(Stdio::piped())
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn a_closed_output_pipe_ends_quietly_only_after_the_work() {
+    let scratch = tempfile::tempdir().unwrap();
+    fs::write(scratch.path().join("file.txt"), "text").unwrap();
+    for args in [
+        &["create", "demo.zip", "file.txt"][..],
+        &["extract", "demo.zip", "restored"][..],
+        &["list", "demo.zip", "--json"][..],
+        &["formats"][..],
+    ] {
+        let output = run_unread(scratch.path(), args);
+        assert_eq!(output.status.code(), Some(0), "{args:?}: {output:?}");
+        assert!(output.stderr.is_empty(), "{args:?}: {output:?}");
+    }
+    assert_eq!(
+        fs::read(scratch.path().join("restored/file.txt")).unwrap(),
+        b"text"
+    );
+    for args in [
+        &["create", "other.zip", "missing.txt"][..],
+        &["extract", "missing.zip", "nowhere"][..],
+    ] {
+        let output = run_unread(scratch.path(), args);
+        assert_eq!(output.status.code(), Some(1), "{args:?}: {output:?}");
+        assert!(!output.stderr.is_empty(), "{args:?}");
+    }
+    assert!(!scratch.path().join("other.zip").exists());
 }

@@ -9,6 +9,7 @@ anyhow = "1"
 libc = "0.2"
 serde = { version = "1", features = ["derive"] }
 tempfile = "3"
+wiz-base = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "bf703bc76b1582bc51911875769af5852b671fde", default-features = false }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # Safe wrappers for extended attributes.

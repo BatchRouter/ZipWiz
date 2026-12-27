@@ -8,7 +8,10 @@ pub mod mark;
 mod persist;
 pub mod progress;
 
-pub use persist::{persist_new, private_folder};
+pub use persist::private_folder;
+/// Give a finished temporary file its name without replacing anything, also on exFAT, FAT
+/// and SMB.
+pub use wiz_base::save::persist_new;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

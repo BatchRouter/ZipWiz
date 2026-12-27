@@ -31,11 +31,17 @@ WizardStyle=modern
 [Files]
 Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[Tasks]
+Name: "defaultapp"; Description: "Open archives with ZipWiz by default (.zip, .7z, .rar, .tar, .gz, .bz2, .xz, .zst and .zwz)"; GroupDescription: "File types:"
+
 [Icons]
-Name: "{userprograms}\ZipWiz"; Filename: "{app}\zipwiz-desktop.exe"; IconFilename: "{app}\zipwiz.ico"; WorkingDir: "{app}"; AppUserModelID: "com.batchrouter.ZipWiz"
+; Start in Documents, so file dialogs never open in the program folder.
+Name: "{userprograms}\ZipWiz"; Filename: "{app}\zipwiz-desktop.exe"; IconFilename: "{app}\zipwiz.ico"; WorkingDir: "{userdocs}"; AppUserModelID: "com.batchrouter.ZipWiz"
 
 [Run]
 Filename: "{app}\zipwiz-desktop.exe"; Description: "Open ZipWiz"; Flags: nowait postinstall skipifsilent
+; Windows keeps the user's own earlier choices; this page sets ZipWiz for every type at once.
+Filename: "ms-settings:defaultapps?registeredAppUser=ZipWiz"; Description: "Confirm ZipWiz in Windows Default apps"; Flags: shellexec nowait postinstall skipifsilent unchecked; Tasks: defaultapp
 
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\.zwz\OpenWithProgids"; ValueType: string; ValueName: "BatchRouter.ZipWiz.Archive"; ValueData: ""; Flags: uninsdeletevalue
@@ -72,6 +78,80 @@ Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tar\shell\ZipWiz.E
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tgz\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Extract with ZipWiz"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tgz\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tgz\shell\ZipWiz.Extract\command"; ValueType: string; ValueData: """{app}\zipwiz-shell.exe"" --extract ""%1"""
+; Offer ZipWiz for every archive type it reads, in Open with and in Windows Default apps.
+Root: HKCU; Subkey: "Software\Classes\.zip\OpenWithProgids"; ValueType: string; ValueName: "BatchRouter.ZipWiz.Archive"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.7z\OpenWithProgids"; ValueType: string; ValueName: "BatchRouter.ZipWiz.Archive"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.rar\OpenWithProgids"; ValueType: string; ValueName: "BatchRouter.ZipWiz.Archive"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.tar\OpenWithProgids"; ValueType: string; ValueName: "BatchRouter.ZipWiz.Archive"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.gz\OpenWithProgids"; ValueType: string; ValueName: "BatchRouter.ZipWiz.Archive"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.tgz\OpenWithProgids"; ValueType: string; ValueName: "BatchRouter.ZipWiz.Archive"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.bz2\OpenWithProgids"; ValueType: string; ValueName: "BatchRouter.ZipWiz.Archive"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.tbz2\OpenWithProgids"; ValueType: string; ValueName: "BatchRouter.ZipWiz.Archive"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.xz\OpenWithProgids"; ValueType: string; ValueName: "BatchRouter.ZipWiz.Archive"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.txz\OpenWithProgids"; ValueType: string; ValueName: "BatchRouter.ZipWiz.Archive"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.zst\OpenWithProgids"; ValueType: string; ValueName: "BatchRouter.ZipWiz.Archive"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.tzst\OpenWithProgids"; ValueType: string; ValueName: "BatchRouter.ZipWiz.Archive"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.cab\OpenWithProgids"; ValueType: string; ValueName: "BatchRouter.ZipWiz.Archive"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.iso\OpenWithProgids"; ValueType: string; ValueName: "BatchRouter.ZipWiz.Archive"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.wim\OpenWithProgids"; ValueType: string; ValueName: "BatchRouter.ZipWiz.Archive"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "ZipWiz"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Open, create and check archives."
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\zipwiz.ico,0"
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities\FileAssociations"; ValueType: string; ValueName: ".zwz"; ValueData: "BatchRouter.ZipWiz.Archive"
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities\FileAssociations"; ValueType: string; ValueName: ".zip"; ValueData: "BatchRouter.ZipWiz.Archive"
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities\FileAssociations"; ValueType: string; ValueName: ".7z"; ValueData: "BatchRouter.ZipWiz.Archive"
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities\FileAssociations"; ValueType: string; ValueName: ".rar"; ValueData: "BatchRouter.ZipWiz.Archive"
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities\FileAssociations"; ValueType: string; ValueName: ".tar"; ValueData: "BatchRouter.ZipWiz.Archive"
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities\FileAssociations"; ValueType: string; ValueName: ".gz"; ValueData: "BatchRouter.ZipWiz.Archive"
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities\FileAssociations"; ValueType: string; ValueName: ".tgz"; ValueData: "BatchRouter.ZipWiz.Archive"
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities\FileAssociations"; ValueType: string; ValueName: ".bz2"; ValueData: "BatchRouter.ZipWiz.Archive"
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities\FileAssociations"; ValueType: string; ValueName: ".tbz2"; ValueData: "BatchRouter.ZipWiz.Archive"
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities\FileAssociations"; ValueType: string; ValueName: ".xz"; ValueData: "BatchRouter.ZipWiz.Archive"
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities\FileAssociations"; ValueType: string; ValueName: ".txz"; ValueData: "BatchRouter.ZipWiz.Archive"
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities\FileAssociations"; ValueType: string; ValueName: ".zst"; ValueData: "BatchRouter.ZipWiz.Archive"
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities\FileAssociations"; ValueType: string; ValueName: ".tzst"; ValueData: "BatchRouter.ZipWiz.Archive"
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities\FileAssociations"; ValueType: string; ValueName: ".cab"; ValueData: "BatchRouter.ZipWiz.Archive"
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities\FileAssociations"; ValueType: string; ValueName: ".iso"; ValueData: "BatchRouter.ZipWiz.Archive"
+Root: HKCU; Subkey: "Software\BatchRouter\ZipWiz\Capabilities\FileAssociations"; ValueType: string; ValueName: ".wim"; ValueData: "BatchRouter.ZipWiz.Archive"
+Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "ZipWiz"; ValueData: "Software\BatchRouter\ZipWiz\Capabilities"; Flags: uninsdeletevalue
+; With the defaultapp task, make ZipWiz the default where the user has not chosen another app.
+Root: HKCU; Subkey: "Software\Classes\.zwz"; ValueType: string; ValueName: ""; ValueData: "BatchRouter.ZipWiz.Archive"; Flags: uninsdeletevalue; Tasks: defaultapp
+Root: HKCU; Subkey: "Software\Classes\.zip"; ValueType: string; ValueName: ""; ValueData: "BatchRouter.ZipWiz.Archive"; Flags: uninsdeletevalue; Tasks: defaultapp
+Root: HKCU; Subkey: "Software\Classes\.7z"; ValueType: string; ValueName: ""; ValueData: "BatchRouter.ZipWiz.Archive"; Flags: uninsdeletevalue; Tasks: defaultapp
+Root: HKCU; Subkey: "Software\Classes\.rar"; ValueType: string; ValueName: ""; ValueData: "BatchRouter.ZipWiz.Archive"; Flags: uninsdeletevalue; Tasks: defaultapp
+Root: HKCU; Subkey: "Software\Classes\.tar"; ValueType: string; ValueName: ""; ValueData: "BatchRouter.ZipWiz.Archive"; Flags: uninsdeletevalue; Tasks: defaultapp
+Root: HKCU; Subkey: "Software\Classes\.gz"; ValueType: string; ValueName: ""; ValueData: "BatchRouter.ZipWiz.Archive"; Flags: uninsdeletevalue; Tasks: defaultapp
+Root: HKCU; Subkey: "Software\Classes\.tgz"; ValueType: string; ValueName: ""; ValueData: "BatchRouter.ZipWiz.Archive"; Flags: uninsdeletevalue; Tasks: defaultapp
+Root: HKCU; Subkey: "Software\Classes\.bz2"; ValueType: string; ValueName: ""; ValueData: "BatchRouter.ZipWiz.Archive"; Flags: uninsdeletevalue; Tasks: defaultapp
+Root: HKCU; Subkey: "Software\Classes\.tbz2"; ValueType: string; ValueName: ""; ValueData: "BatchRouter.ZipWiz.Archive"; Flags: uninsdeletevalue; Tasks: defaultapp
+Root: HKCU; Subkey: "Software\Classes\.xz"; ValueType: string; ValueName: ""; ValueData: "BatchRouter.ZipWiz.Archive"; Flags: uninsdeletevalue; Tasks: defaultapp
+Root: HKCU; Subkey: "Software\Classes\.txz"; ValueType: string; ValueName: ""; ValueData: "BatchRouter.ZipWiz.Archive"; Flags: uninsdeletevalue; Tasks: defaultapp
+Root: HKCU; Subkey: "Software\Classes\.zst"; ValueType: string; ValueName: ""; ValueData: "BatchRouter.ZipWiz.Archive"; Flags: uninsdeletevalue; Tasks: defaultapp
+Root: HKCU; Subkey: "Software\Classes\.tzst"; ValueType: string; ValueName: ""; ValueData: "BatchRouter.ZipWiz.Archive"; Flags: uninsdeletevalue; Tasks: defaultapp
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.gz\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Extract with ZipWiz"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.gz\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.gz\shell\ZipWiz.Extract\command"; ValueType: string; ValueData: """{app}\zipwiz-shell.exe"" --extract ""%1"""
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.bz2\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Extract with ZipWiz"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.bz2\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.bz2\shell\ZipWiz.Extract\command"; ValueType: string; ValueData: """{app}\zipwiz-shell.exe"" --extract ""%1"""
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tbz2\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Extract with ZipWiz"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tbz2\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tbz2\shell\ZipWiz.Extract\command"; ValueType: string; ValueData: """{app}\zipwiz-shell.exe"" --extract ""%1"""
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.xz\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Extract with ZipWiz"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.xz\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.xz\shell\ZipWiz.Extract\command"; ValueType: string; ValueData: """{app}\zipwiz-shell.exe"" --extract ""%1"""
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.txz\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Extract with ZipWiz"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.txz\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.txz\shell\ZipWiz.Extract\command"; ValueType: string; ValueData: """{app}\zipwiz-shell.exe"" --extract ""%1"""
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.zst\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Extract with ZipWiz"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.zst\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.zst\shell\ZipWiz.Extract\command"; ValueType: string; ValueData: """{app}\zipwiz-shell.exe"" --extract ""%1"""
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tzst\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Extract with ZipWiz"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tzst\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tzst\shell\ZipWiz.Extract\command"; ValueType: string; ValueData: """{app}\zipwiz-shell.exe"" --extract ""%1"""
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.wim\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Extract with ZipWiz"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.wim\shell\ZipWiz.Extract"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.wim\shell\ZipWiz.Extract\command"; ValueType: string; ValueData: """{app}\zipwiz-shell.exe"" --extract ""%1"""
 
 [Code]
 const

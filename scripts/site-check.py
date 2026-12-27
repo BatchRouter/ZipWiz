@@ -18,11 +18,11 @@ from urllib.request import Request, urlopen
 
 from site_research_views import LAB_VIEWS, render_lab_view, snapshot_path
 
-TAG = "v0.1.0"
+TAG = "v0.3.12"
 RELEASE = "https://github.com/BatchRouter/ZipWiz"
 API = f"https://api.github.com/repos/BatchRouter/ZipWiz/releases/tags/{TAG}"
 HEADERS = {"User-Agent": "ZipWiz Pages verification", "Accept-Encoding": "identity"}
-SOURCE_REV = "1e02b0714e8d450ca97a6040712682d359471355"
+SOURCE_REV = "a47af7602d38da75e1a52ed1faf72217deb72dfa"
 RAW_SOURCE = "https://raw.githubusercontent.com/BatchRouter/ZipWiz"
 SCOOP_MANIFEST = "https://raw.githubusercontent.com/BatchRouter/StartWiz/main/bucket/zipwiz.json"
 PAGES_INSTALLER = "https://batchrouter.github.io/ZipWiz/install.sh"
@@ -34,10 +34,12 @@ ASSETS = {
     "zipwiz-windows-arm64-setup.exe",
     "zipwiz-windows-arm64-portable.zip",
     "zipwiz-windows-arm64-cli.zip",
+    "zipwiz-linux-x64.AppImage",
     "zipwiz-linux-x64.deb",
     "zipwiz-linux-x64.rpm",
     "zipwiz-linux-x64.tar.gz",
     "zipwiz-linux-x64-cli.tar.gz",
+    "zipwiz-linux-arm64.AppImage",
     "zipwiz-linux-arm64.deb",
     "zipwiz-linux-arm64.rpm",
     "zipwiz-linux-arm64.tar.gz",
@@ -49,9 +51,14 @@ ASSETS = {
     "zipwiz-macos-apple-silicon.tar.gz",
     "zipwiz-macos-apple-silicon-cli.tar.gz",
     "zipwiz-macos-universal.dmg",
+    "zipwiz-macos-universal.pkg",
+    "ZipWiz-Setup.ewz",
     "install.sh",
+    "install.ps1",
     "SHA256SUMS",
 }
+# AppImage update tools read these. The page does not list them, because nobody opens one.
+UPDATE_FILES = {"zipwiz-linux-x64.AppImage.zsync", "zipwiz-linux-arm64.AppImage.zsync"}
 MARKDOWN_LINKS = re.compile(r"!?\[[^\]\n]*\]\(([^)\s]+)\)")
 SCRIPT_DATA = re.compile(
     r'<script type="application/json" id="scorecard-data">(.+?)</script>', re.S,
@@ -84,7 +91,7 @@ class Page(HTMLParser):
 
 def asset_names(home: Page) -> set[str]:
     prefix = f"{RELEASE}/releases/download/{TAG}/"
-    downloads = [link for link in home.links if "/releases/download/" in link]
+    downloads = {link for link in home.links if "/releases/download/" in link}
     if any(not link.startswith(prefix) for link in downloads):
         raise ValueError(f"Every product download must pin {TAG}")
     return {link.removeprefix(prefix) for link in downloads}
@@ -102,6 +109,7 @@ def release_metadata():
 
 
 def check_release(expected):
+    expected = expected | UPDATE_FILES
     release = release_metadata()
     if release["draft"] or release["prerelease"]:
         raise ValueError("The website must link a public stable release")
@@ -263,7 +271,7 @@ def available_for_pages(expected):
         and item["size"] > 0
         and item["browser_download_url"] == f"{RELEASE}/releases/download/{TAG}/{item['name']}"
     ]
-    return release if sorted(ready) == sorted(expected) else None
+    return release if sorted(ready) == sorted(expected | UPDATE_FILES) else None
 
 
 def optional_public_file(url):

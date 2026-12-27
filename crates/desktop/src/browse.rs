@@ -7,11 +7,11 @@ use eframe::egui::{
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 use time::OffsetDateTime;
+use wiz_ui::{Column, Empty, SearchField, sort_header};
 use zipwiz_model::Entry;
 
 const ROW_HEIGHT: f32 = 22.0;
-const HEADER_HEIGHT: f32 = 24.0;
-const LOCATION_HEIGHT: f32 = 23.0;
+const LOCATION_HEIGHT: f32 = wiz_ui::CONTROL_HEIGHT;
 const CELL_PADDING: f32 = 8.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -366,12 +366,8 @@ impl Browser {
             .size()
             .x;
         let width = (ui.available_width() - count_width - ui.spacing().item_spacing.x).max(0.0);
-        let search = egui::TextEdit::singleline(&mut self.query)
-            .hint_text("Filter by name")
-            .font(egui::TextStyle::Small)
-            .margin(egui::Margin::symmetric(7, 3))
-            .desired_width(width);
-        if ui.add_sized([width, LOCATION_HEIGHT], search).changed() {
+        let search = SearchField::new(&mut self.query, "Filter by name").width(width);
+        if ui.add(search).changed() {
             self.reset_scroll = true;
             self.rebuild();
         }
@@ -418,12 +414,12 @@ impl Browser {
             ui.weak("Select a member or clear the filter to extract all.");
         }
         if self.rows.is_empty() {
-            ui.add_space(12.0);
-            ui.label(if self.query.is_empty() {
-                "This folder is empty."
+            let (icon, words) = if self.query.is_empty() {
+                (Icon::Folder, "This folder is empty.")
             } else {
-                "No members match this filter."
-            });
+                (Icon::Search, "No members match this filter.")
+            };
+            Empty::new(icon, words, "").show(ui);
             return None;
         }
 
@@ -562,94 +558,22 @@ fn columns(rect: Rect) -> Columns {
 }
 
 fn draw_header(ui: &mut egui::Ui, width: f32, sort: Sort, ascending: bool) -> Option<Sort> {
-    let (_, rect) = ui.allocate_space(vec2(width, HEADER_HEIGHT));
-    let visuals = ui.visuals();
-    let line = Stroke::new(1.0_f32, visuals.widgets.noninteractive.bg_stroke.color);
-    let emphasis = visuals.text_color();
-    let muted = visuals.weak_text_color();
-    ui.painter()
-        .rect_filled(rect, 3.0, visuals.widgets.noninteractive.bg_fill);
-    ui.painter().hline(rect.x_range(), rect.bottom(), line);
-
-    let mut changed = None;
-    let cells = columns(rect);
-    for (cell, field, title, hint) in [
-        (Some(cells.name), Sort::Name, "Name", "Sort by name"),
-        (Some(cells.kind), Sort::Kind, "Type", "Sort by type"),
-        (Some(cells.size), Sort::Size, "Size", "Sort by size"),
-        (
-            cells.modified,
+    // The widths of the rows below.
+    let cells = columns(Rect::from_min_size(
+        egui::Pos2::ZERO,
+        vec2(width, ROW_HEIGHT),
+    ));
+    let titles = [
+        Column::new(Sort::Name, "Name", cells.name.width()),
+        Column::new(Sort::Kind, "Type", cells.kind.width()),
+        Column::new(Sort::Size, "Size", cells.size.width()).right(),
+        Column::new(
             Sort::Modified,
             "Modified",
-            "Sort by modification time (UTC)",
+            cells.modified.map_or(0.0, |cell| cell.width()),
         ),
-    ] {
-        let Some(cell) = cell else { continue };
-        let active = field == sort;
-        let right = field == Sort::Size;
-        let response = ui.interact(
-            cell,
-            ui.id().with(("archive-column", title)),
-            Sense::click(),
-        );
-        response.widget_info(|| {
-            let label = if active {
-                let order = if ascending { "ascending" } else { "descending" };
-                format!("{hint}, {order}")
-            } else {
-                hint.to_owned()
-            };
-            WidgetInfo::selected(WidgetType::Button, true, active, label)
-        });
-        if response.hovered() {
-            ui.painter()
-                .rect_filled(cell.shrink(1.0), 3.0, visuals.widgets.hovered.weak_bg_fill);
-        }
-        if response.has_focus() {
-            focus_outline(ui, cell);
-        }
-        let inner = cell.shrink2(vec2(CELL_PADDING, 0.0));
-        let indicator_width = if active { 13.0 } else { 0.0 };
-        let title_rect = if right {
-            inner.with_min_x(inner.left() + indicator_width)
-        } else {
-            inner.with_max_x(inner.right() - indicator_width)
-        };
-        let title_width = paint_cell(
-            ui,
-            title_rect,
-            title.to_owned(),
-            FontId::proportional(13.0),
-            if active { emphasis } else { muted },
-            right,
-        );
-        if active && title_width > 0.0 {
-            let x = if right {
-                title_rect.right() - title_width - 8.0
-            } else {
-                title_rect.left() + title_width + 8.0
-            };
-            let center = pos2(x, inner.center().y);
-            let rise = if ascending { -2.0 } else { 2.0 };
-            ui.painter().with_clip_rect(inner).add(egui::Shape::line(
-                vec![
-                    center + vec2(-3.0, -rise),
-                    center + vec2(0.0, rise),
-                    center + vec2(3.0, -rise),
-                ],
-                Stroke::new(1.3_f32, visuals.selection.stroke.color),
-            ));
-        }
-        if field != Sort::Name {
-            ui.painter()
-                .vline(cell.left(), cell.top() + 6.0..=cell.bottom() - 6.0, line);
-        }
-        if response.clicked() {
-            changed = Some(field);
-        }
-        response.on_hover_text(hint);
-    }
-    changed
+    ];
+    sort_header(ui, &titles, sort, ascending)
 }
 
 fn focus_outline(ui: &egui::Ui, rect: Rect) {
@@ -734,11 +658,7 @@ fn draw_row(
         size,
         modified: date_cell,
     } = columns(rect);
-    let icon_color = if visuals.dark_mode {
-        Color32::from_rgb(164, 216, 209)
-    } else {
-        Color32::from_rgb(34, 104, 94)
-    };
+    let icon_color = wiz_ui::palette(ui.ctx()).muted;
     let folder_color = if visuals.dark_mode {
         Color32::from_rgb(227, 188, 115)
     } else {
@@ -780,7 +700,7 @@ fn draw_row(
         if row.directory {
             "—".into()
         } else {
-            display_bytes(row.size)
+            wiz_base::size::size(row.size)
         },
         FontId::monospace(12.0),
         visuals.weak_text_color(),
@@ -826,14 +746,6 @@ fn modified_description(time: Option<OffsetDateTime>) -> String {
                 time.second()
             )
         },
-    )
-}
-
-pub(crate) fn display_bytes(bytes: u64) -> String {
-    const UNITS: [(u64, &str); 3] = [(1 << 30, "GiB"), (1 << 20, "MiB"), (1 << 10, "KiB")];
-    UNITS.iter().find(|(scale, _)| bytes >= *scale).map_or_else(
-        || format!("{bytes} B"),
-        |(scale, unit)| format!("{:.1} {unit}", bytes as f64 / *scale as f64),
     )
 }
 
@@ -911,8 +823,9 @@ mod tests {
         let options = Options::default();
         zipwiz_engine::create(&archive, &sources, &options)?;
         let ctx = egui::Context::default();
-        let Output::Archive(loaded, _) =
-            jobs::start(Job::Open(archive, options), ctx.clone())?.recv()??
+        let Output::Archive(loaded, _) = jobs::start(Job::Open(archive, options), ctx.clone())?
+            .0
+            .recv()??
         else {
             panic!("expected an opened archive");
         };
@@ -970,7 +883,7 @@ mod tests {
         assert_eq!(browser.rows[1].name, "alpha.csv");
         let narrow = render(&mut browser, 320.0, 4.5, none, vec![]);
         label(&narrow, "Type");
-        label(&narrow, "125.0 KiB");
+        label(&narrow, "128 kB");
         render(
             &mut browser,
             320.0,

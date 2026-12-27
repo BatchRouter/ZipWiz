@@ -1,3 +1,5 @@
+<p align="center"><img src="../../../assets/zipwiz.svg" width="64" height="64" alt="ZipWiz"></p>
+
 # ZipWiz compression experiments
 
 BatchRouter · Windows x86-64 CPU study · 12 December 2026

@@ -2,9 +2,12 @@ use anyhow::{Context, Result, bail};
 use eframe::egui;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 use std::time::SystemTime;
 use zipwiz_engine as engine;
+use zipwiz_model::mark::Note;
+use zipwiz_model::progress::{self, Progress};
 use zipwiz_model::{Entry, Options, member_path};
 use zipwiz_recovery as recovery;
 
@@ -51,16 +54,21 @@ pub(crate) struct WorkingCopy {
 pub(crate) enum Output {
     Dropped(PathBuf, bool),
     Archive(Loaded, String),
-    Estimate(engine::Estimate),
-    WorkingCopy(WorkingCopy),
+    WorkingCopy(WorkingCopy, String),
     Message(String),
+    /// The archive at this path was saved, and its file list was not read again.
+    Unlisted(PathBuf, String),
+    /// A finished job wrote files at this path, which the user can reveal.
+    Saved(String, PathBuf),
 }
+
+/// Message for an archive the Create job wrote; the app offers to show it in its folder.
+pub(crate) const CREATED: &str = "Archive created";
 
 pub(crate) enum Job {
     ProbeDrop(PathBuf, bool),
     Open(PathBuf, Options),
     Create(PathBuf, Vec<PathBuf>, Options),
-    Estimate(Vec<PathBuf>, Options),
     Extract(Vec<(PathBuf, PathBuf)>, Vec<String>, Options),
     Test(PathBuf, Options),
     Update(PathBuf, Vec<PathBuf>, Vec<String>, Options, ArchiveStamp),
@@ -79,7 +87,6 @@ impl Job {
             Self::ProbeDrop(..) => "Checking dropped file",
             Self::Open(..) => "Opening archive",
             Self::Create(..) => "Creating archive",
-            Self::Estimate(..) => "Sampling compression",
             Self::Extract(..) => "Extracting",
             Self::Test(..) => "Testing archive",
             Self::Update(..) => "Updating archive",
@@ -108,10 +115,7 @@ impl Job {
                     );
                 }
                 engine::create(&archive, &inputs, &options)?;
-                load_after_save(archive, options, "Archive created")
-            }
-            Self::Estimate(inputs, options) => {
-                Ok(Output::Estimate(engine::estimate(&inputs, &options)?))
+                load_after_save(archive, options, CREATED)
             }
             Self::Extract(requests, members, options) => {
                 let mut seen = BTreeSet::new();
@@ -135,6 +139,8 @@ impl Job {
                     }
                 }
                 let total = requests.len();
+                let first = requests.first().map(|(_, target)| target.clone());
+                let mut note = None;
                 for (completed, (archive, target)) in requests.into_iter().enumerate() {
                     if target.exists() {
                         bail!(
@@ -142,15 +148,40 @@ impl Job {
                             target.display()
                         );
                     }
-                    engine::extract(&archive, &target, &members, &options).with_context(|| {
-                        format!("Could not restore {}. {completed} of {total} archives were already restored.",
-                            archive.display())
-                    })?;
+                    match engine::extract(&archive, &target, &members, &options) {
+                        Ok(extracted) => note = note.or(extracted),
+                        Err(error) if completed > 0 && progress::is_cancellation(&error) => {
+                            return Ok(Output::Message(format!(
+                                "Cancelled. {completed} of {total} archives were already restored."
+                            )));
+                        }
+                        Err(error) => {
+                            return Err(error.context(format!(
+                                "Could not restore {}. {completed} of {total} archives were already restored.",
+                                archive.display()
+                            )));
+                        }
+                    }
                 }
-                Ok(Output::Message(format!(
-                    "Restored {total} {}",
+                let message = format!(
+                    "Extracted {total} {}",
                     if total == 1 { "archive" } else { "archives" }
-                )))
+                );
+                let shown = match first {
+                    // One archive: reveal its new folder. Several: reveal the shared parent.
+                    // Finder selects an item in its parent, so there the first one does.
+                    Some(target) if total == 1 || cfg!(target_os = "macos") => Some(target),
+                    Some(target) => target.parent().map(Path::to_owned),
+                    None => None,
+                };
+                Ok(match (shown, note) {
+                    (Some(path), None) => {
+                        Output::Saved(format!("{message} to {}", path.display()), path)
+                    }
+                    // The status bar has one line, and the link shows where the files are.
+                    (Some(path), note) => Output::Saved(with_note(&message, note), path),
+                    (None, note) => Output::Message(with_note(&message, note)),
+                })
             }
             Self::Test(archive, options) => {
                 engine::test(&archive, &options)?;
@@ -158,64 +189,76 @@ impl Job {
             }
             Self::Update(archive, add, remove, options, stamp) => {
                 stamp.check(&archive)?;
-                engine::update(&archive, &add, &remove, &options)?;
-                load_after_save(archive, options, "Archive updated")
+                let note = engine::update(&archive, &add, &remove, &options)?;
+                load_after_save(archive, options, &with_note("Archive updated", note))
             }
             Self::Rename(archive, member, destination, options, stamp) => {
                 stamp.check(&archive)?;
-                engine::rename_member(&archive, &member, &destination, &options)?;
-                load_after_save(archive, options, "Member renamed")
+                let note = engine::rename_member(&archive, &member, &destination, &options)?;
+                load_after_save(archive, options, &with_note("Member renamed", note))
             }
             Self::StageEdit(archive, member, options, stamp) => {
                 stamp.check(&archive)?;
                 let relative = member_path(&member)?;
-                let directory = tempfile::Builder::new().prefix("zipwiz-edit-").tempdir()?;
+                let directory =
+                    zipwiz_model::private_folder("zipwiz-edit-", &std::env::temp_dir())?;
                 let output = directory.path().join("working");
-                engine::extract(&archive, &output, &[member], &options)?;
+                let note = engine::extract(&archive, &output, &[member], &options)?;
                 stamp.check(&archive)?;
                 let file = output.join(relative);
                 if !file.is_file() {
                     bail!("The archive did not produce the requested regular file.");
                 }
-                Ok(Output::WorkingCopy(WorkingCopy {
-                    file,
-                    _directory: directory,
-                }))
+                Ok(Output::WorkingCopy(
+                    WorkingCopy {
+                        file,
+                        _directory: directory,
+                    },
+                    with_note("Working copy ready", note),
+                ))
             }
             Self::SaveEdit(archive, member, replacement, options, stamp) => {
                 stamp.check(&archive)?;
-                engine::replace_member(&archive, &member, &replacement, &options)?;
-                load_after_save(archive, options, "Member saved back")
+                let note = engine::replace_member(&archive, &member, &replacement, &options)?;
+                load_after_save(archive, options, &with_note("Member saved back", note))
             }
             Self::Split(source, output, size, parity) => {
-                recovery::split(&source, &output, size, parity)?;
-                Ok(Output::Message(format!(
-                    "Created volumes for {}",
-                    output.display()
+                let note = recovery::split(&source, &output, size, parity)?;
+                Ok(Output::Message(with_note(
+                    &format!("Created volumes for {}", output.display()),
+                    note,
                 )))
             }
             Self::Join(source, output) => {
-                recovery::join(&source, &output)?;
-                Ok(Output::Message(format!(
-                    "Joined archive at {}",
-                    output.display()
+                let note = recovery::join(&source, &output)?;
+                Ok(Output::Message(with_note(
+                    &format!("Joined archive at {}", output.display()),
+                    note,
                 )))
             }
             Self::Protect(source, output, block) => {
-                recovery::protect(&source, &output, block)?;
-                Ok(Output::Message(format!(
-                    "Saved recovery data to {}",
-                    output.display()
+                let note = recovery::protect(&source, &output, block)?;
+                Ok(Output::Message(with_note(
+                    &format!("Saved recovery data to {}", output.display()),
+                    note,
                 )))
             }
             Self::Repair(archive, source, output) => {
-                recovery::repair(&archive, &source, &output)?;
-                Ok(Output::Message(format!(
-                    "Repaired archive saved to {}",
-                    output.display()
+                let note = recovery::repair(&archive, &source, &output)?;
+                Ok(Output::Message(with_note(
+                    &format!("Repaired archive saved to {}", output.display()),
+                    note,
                 )))
             }
         }
+    }
+}
+
+/// A result, and what the user should know about the download mark of the new files.
+fn with_note(message: &str, note: Note) -> String {
+    match note {
+        Some(note) => format!("{message}. {note}"),
+        None => message.into(),
     }
 }
 
@@ -242,42 +285,110 @@ fn load(archive: PathBuf, options: Options, message: &str) -> Result<Output> {
 }
 
 fn load_after_save(archive: PathBuf, options: Options, message: &str) -> Result<Output> {
-    load(archive.clone(), options, message).with_context(|| {
-        format!(
-            "{message} at {}. The refreshed archive list was unavailable.",
-            archive.display()
-        )
-    })
+    let loaded = load(archive.clone(), options, message);
+    after_save(loaded, archive, message)
 }
 
-pub(crate) fn start(job: Job, context: egui::Context) -> Result<Receiver<Result<Output>>> {
+/// The archive is saved, so a failure to read it again must not say that nothing changed.
+fn after_save(loaded: Result<Output>, archive: PathBuf, message: &str) -> Result<Output> {
+    match loaded {
+        Err(error) if progress::is_cancellation(&error) => {
+            let message = format!("{message}. The file list was not refreshed.");
+            Ok(Output::Unlisted(archive, message))
+        }
+        loaded => loaded.with_context(|| {
+            format!(
+                "{message} at {}. The refreshed archive list was unavailable.",
+                archive.display()
+            )
+        }),
+    }
+}
+
+/// Run an archive job on its own thread and report its progress to the returned handle.
+pub(crate) fn start(
+    job: Job,
+    context: egui::Context,
+) -> Result<(Receiver<Result<Output>>, Arc<Progress>)> {
     let (sender, receiver) = mpsc::channel();
+    let shared = Progress::new();
+    let watched = shared.clone();
     std::thread::Builder::new()
         .name("zipwiz-archive".into())
         .spawn(move || {
-            let _ = sender.send(job.run());
+            let session = progress::watch(watched);
+            let result = job.run();
+            drop(session);
+            let _ = sender.send(result);
+            context.request_repaint();
+        })?;
+    Ok((receiver, shared))
+}
+
+/// Run a size estimate beside any archive job. Estimates never report progress.
+pub(crate) fn start_estimate(
+    inputs: Vec<PathBuf>,
+    options: Options,
+    context: egui::Context,
+) -> Result<Receiver<Result<engine::Estimate>>> {
+    let (sender, receiver) = mpsc::channel();
+    std::thread::Builder::new()
+        .name("zipwiz-estimate".into())
+        .spawn(move || {
+            let _ = sender.send(engine::estimate(&inputs, &options));
             context.request_repaint();
         })?;
     Ok(receiver)
 }
 
-pub(crate) fn reveal_directory(path: &Path) -> Result<()> {
-    #[cfg(target_os = "windows")]
-    let command = "explorer.exe";
-    #[cfg(target_os = "macos")]
-    let command = "open";
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    let command = "xdg-open";
-    std::process::Command::new(command)
-        .arg(path)
-        .spawn()
-        .with_context(|| format!("Could not open {}", path.display()))?;
-    Ok(())
+/// Open a restored folder, or show a file in its folder. The system can take seconds, so this
+/// works on a thread and reports through the receiver.
+pub(crate) fn reveal(path: &Path, ctx: egui::Context) -> Receiver<std::io::Result<()>> {
+    let path = path.to_owned();
+    let (send, receive) = mpsc::channel();
+    std::thread::spawn(move || {
+        let shown = if path.is_dir() {
+            wiz_base::reveal::folder(&path)
+        } else {
+            wiz_base::reveal::file(&path)
+        };
+        let _ = send.send(shown);
+        ctx.request_repaint();
+    });
+    receive
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::forms::{Dialog, EditForm};
+
+    #[test]
+    fn cancelling_the_reread_still_reports_the_save() {
+        let cancelled = Err(anyhow::anyhow!(progress::CANCELLED));
+        let Ok(Output::Unlisted(_, message)) =
+            after_save(cancelled, "a.zwz".into(), "Archive updated")
+        else {
+            panic!("a saved archive was reported as unchanged");
+        };
+        assert_eq!(message, "Archive updated. The file list was not refreshed.");
+    }
+
+    #[test]
+    fn a_working_copy_keeps_its_dialog_open() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("example.zwz");
+        std::fs::write(&path, "archive").unwrap();
+        let stamp = ArchiveStamp::read(&path).unwrap();
+        let form = || EditForm::new(path.clone(), "member".into(), Options::default(), stamp);
+        assert!(!Dialog::Edit(form()).holds_work());
+        let mut form = form();
+        form.working = Some(WorkingCopy {
+            file: directory.path().join("working"),
+            _directory: tempfile::tempdir().unwrap(),
+        });
+        assert!(Dialog::Edit(form).holds_work());
+    }
 
     #[test]
     fn modified_archive_requires_reopening() {

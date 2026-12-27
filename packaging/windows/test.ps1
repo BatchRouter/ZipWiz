@@ -29,8 +29,8 @@ function Test-Cli([string] $Directory, [switch] $Full, [switch] $VerifyVectors) 
     }
 }
 
-function Test-ShellBatch([string] $Portable) {
-    $folder = New-Item -ItemType Directory (Join-Path $scratch.FullName 'shell-fixture')
+function Test-ShellBatch([string] $Portable, [string] $Action) {
+    $folder = New-Item -ItemType Directory (Join-Path $scratch.FullName "shell-fixture-$Action")
     $helper = Join-Path $folder 'zipwiz-shell.exe'
     Copy-Item -LiteralPath (Join-Path $Portable 'zipwiz-shell.exe') -Destination $helper
     $csc = Join-Path $env:SystemRoot 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
@@ -41,11 +41,11 @@ function Test-ShellBatch([string] $Portable) {
     $workers = [Collections.Generic.List[Diagnostics.Process]]::new()
     try {
         foreach ($file in $files) {
-            $worker = Start-Process -FilePath $helper -ArgumentList @('--compress', ('"' + $file + '"')) -WindowStyle Hidden -PassThru
+            $worker = Start-Process -FilePath $helper -ArgumentList @($Action, ('"' + $file + '"')) -WindowStyle Hidden -PassThru
             $workers.Add($worker)
         }
         foreach ($worker in $workers) {
-            if (-not $worker.WaitForExit(8000)) { throw "Explorer launcher PID $($worker.Id) did not finish." }
+            if (-not $worker.WaitForExit(30000)) { throw "Explorer launcher PID $($worker.Id) did not finish." }
             if ($worker.ExitCode -ne 0) { throw "Explorer launcher PID $($worker.Id) exited with $($worker.ExitCode)." }
         }
     } finally {
@@ -62,15 +62,52 @@ function Test-ShellBatch([string] $Portable) {
     $receipt = @()
     for ($attempt = 0; $attempt -lt 50; $attempt++) {
         $receipt = @(Get-ChildItem -LiteralPath $folder -Filter '*.args')
-        if ($receipt.Count -gt 0) { break }
+        if ($receipt.Count -gt 0) {
+            # A second desktop process can finish writing after the first.
+            Start-Sleep -Milliseconds 500
+            $receipt = @(Get-ChildItem -LiteralPath $folder -Filter '*.args')
+            break
+        }
         Start-Sleep -Milliseconds 100
     }
-    if ($receipt.Count -ne 1) { throw "Three Explorer launches produced $($receipt.Count) desktop selections instead of one." }
+    if ($receipt.Count -ne 1) { throw "Three Explorer $Action launches produced $($receipt.Count) desktop selections instead of one." }
     $forwarded = @(Get-Content -LiteralPath $receipt[0].FullName -Encoding utf8)
-    if ($forwarded.Count -ne 5 -or $forwarded[0] -ne '--compress' -or $forwarded[1] -ne '--' -or
+    if ($forwarded.Count -ne 5 -or $forwarded[0] -ne $Action -or $forwarded[1] -ne '--' -or
         (Compare-Object @($files | Sort-Object) @($forwarded[2..4] | Sort-Object))) {
         throw 'The Explorer launcher did not preserve the full selection.'
     }
+}
+
+# Serve this run's archive to the published script, and change nothing outside the test folder.
+function Test-InstallScript {
+    $archive = "zipwiz-windows-$Arch-portable.zip"
+    $checksums = Join-Path $scratch.FullName 'install-SHA256SUMS'
+    $release = "https://github.com/BatchRouter/ZipWiz/releases/download/v$Version"
+    # The script calls the function below, which sees the script's variables first. This name is not one of them.
+    $servedFiles = @{ "$release/SHA256SUMS" = $checksums; "$release/$archive" = Join-Path $out $archive }
+    function Invoke-WebRequest {
+        param([switch] $UseBasicParsing, [string] $Uri, [string] $OutFile)
+        if (-not $servedFiles.ContainsKey($Uri)) { throw "Unexpected install URL: $Uri" }
+        Copy-Item -LiteralPath $servedFiles[$Uri] -Destination $OutFile
+    }
+    # BuildWiz makes install.ps1 from packaging/app.toml and names it here.
+    $script = $env:APP_INSTALL_PS1
+    if (-not $script) { throw 'Set APP_INSTALL_PS1 to install.ps1, made with: python BuildWiz/scripts/app.py scripts target/scripts' }
+    $target = Join-Path $scratch.FullName 'script install'
+    "$((Get-FileHash -LiteralPath (Join-Path $out $archive) -Algorithm SHA256).Hash)  $archive" | Set-Content -LiteralPath $checksums -Encoding ascii
+    # The second time replaces the first.
+    foreach ($attempt in 1, 2) { & $script -Version "v$Version" -InstallDir $target -NoPathUpdate }
+    Test-Cli $target -Full
+    ('0' * 64) + "  $archive" | Set-Content -LiteralPath $checksums -Encoding ascii
+    $refused = $false
+    try {
+        & $script -Version "v$Version" -InstallDir $target -NoPathUpdate
+    } catch {
+        if ($_.Exception.Message -ne "Checksum mismatch for $archive. The download is damaged, nothing was installed.") { throw }
+        $refused = $true
+    }
+    if (-not $refused) { throw 'The PowerShell installer accepted a bad checksum.' }
+    Test-Cli $target -Full
 }
 
 function Test-InstalledPackage([string] $Setup) {
@@ -160,9 +197,14 @@ try {
     Expand-Archive -LiteralPath (Join-Path $out "zipwiz-windows-$Arch-cli.zip") -DestinationPath $cli
     Expand-Archive -LiteralPath (Join-Path $out "zipwiz-windows-$Arch-portable.zip") -DestinationPath $portable
     if (Test-Path -LiteralPath (Join-Path $cli 'zipwiz-desktop.exe')) { throw 'CLI archive contains the desktop UI.' }
+    $needsRuntime = Get-ChildItem -LiteralPath $cli, $portable -Recurse -File |
+        Where-Object Extension -In '.exe', '.dll' | Select-String -SimpleMatch 'vcruntime140', 'msvcp140' -List
+    if ($needsRuntime) { throw "A fresh Windows cannot start these, the Visual C++ runtime is missing: $($needsRuntime.Filename)" }
     Test-Cli $cli -VerifyVectors
     Test-Cli $portable -Full
-    Test-ShellBatch $portable
+    Test-InstallScript
+    Test-ShellBatch $portable '--compress'
+    Test-ShellBatch $portable '--extract'
     $setup = Join-Path $out "zipwiz-windows-$Arch-setup.exe"
     $stream = [IO.File]::OpenRead($setup)
     try {

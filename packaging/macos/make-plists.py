@@ -7,6 +7,21 @@ import uuid
 
 IDENTITY = "com.batchrouter.ZipWiz"
 ARCHIVE = f"{IDENTITY}.archive"
+# Keep in step with FOREIGN_TYPES in crates/desktop/src/defaults.rs.
+IMPORTED_TYPES = [
+    ("org.7-zip.7-zip-archive", "7-Zip archive", ["7z"]),
+    ("com.rarlab.rar-archive", "RAR archive", ["rar"]),
+    ("org.tukaani.xz-archive", "XZ archive", ["xz", "txz"]),
+    ("org.facebook.zstandard-archive", "Zstandard archive", ["zst", "tzst"]),
+]
+FOREIGN_TYPES = [
+    ("public.zip-archive", "ZIP archive", ["zip"]),
+    ("public.tar-archive", "TAR archive", ["tar"]),
+    ("org.gnu.gnu-zip-archive", "GZIP archive", ["gz"]),
+    ("org.gnu.gnu-zip-tar-archive", "Gzipped TAR archive", ["tgz"]),
+    ("public.bzip2-archive", "BZIP2 archive", ["bz2"]),
+    *IMPORTED_TYPES,
+]
 APP = "com.apple.finder"
 WORKFLOW_ACTION = "/System/Library/Automator/Run Shell Script.action"
 
@@ -92,6 +107,13 @@ def main():
             "CFBundleTypeRole": "Viewer",
             "LSHandlerRank": "Owner",
             "LSItemContentTypes": [ARCHIVE],
+        }, {
+            # Offer ZipWiz for the archives it reads. "Default" lets Finder use it when no
+            # other app claims a type; Make ZipWiz the default in the app sets it explicitly.
+            "CFBundleTypeName": "Archive",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Default",
+            "LSItemContentTypes": [uti for uti, _, _ in FOREIGN_TYPES],
         }],
         "UTExportedTypeDeclarations": [{
             "UTTypeIdentifier": ARCHIVE,
@@ -102,6 +124,14 @@ def main():
                 "public.mime-type": ["application/x-zipwiz"],
             },
         }],
+        # Types macOS does not define itself. Imported declarations yield to any system or
+        # app definition of the same identifier.
+        "UTImportedTypeDeclarations": [{
+            "UTTypeIdentifier": uti,
+            "UTTypeDescription": description,
+            "UTTypeConformsTo": ["public.archive", "public.data"],
+            "UTTypeTagSpecification": {"public.filename-extension": extensions},
+        } for uti, description, extensions in IMPORTED_TYPES],
     })
     services = contents / "Resources/Finder Quick Actions"
     make_workflow(services, "compress", ["public.item"])

@@ -3,7 +3,7 @@ members = ["crates/model", "crates/numeric", "crates/native", "crates/formats", 
 resolver = "2"
 
 [workspace.package]
-version = "0.1.0"
+version = "0.3.12"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/BatchRouter/ZipWiz"
@@ -14,3 +14,7 @@ strip = true
 # byte-identical archives (curl fixture, Standard and Maximum).
 lto = "fat"
 codegen-units = 1
+
+# Keeps the scale of the screen on Linux. See third-party/README.md in DesignWiz.
+[patch.crates-io]
+winit = { git = "https://github.com/BatchRouter/DesignWiz.git", rev = "f4e63d32a12c68b26871fa84de8b034380ca87de" }

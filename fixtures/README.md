@@ -1,3 +1,5 @@
+<p align="center"><img src="../.github/wiz-mark.svg" width="64" height="64" alt="ZipWiz"></p>
+
 # ZipWiz reader fixtures
 
 [ZipWiz README](../README.md) · [Test an archive with the CLI](../docs/cli.md#create-and-extract) · [ZWZ format](../docs/zwz-format.md)

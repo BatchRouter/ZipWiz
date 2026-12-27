@@ -47,8 +47,20 @@ try {
     # A release gate must fail if platform exclusions would suppress a scan.
     foreach ($file in $files | Where-Object { $_.Extension -in '.exe', '.dll', '.zip' }) {
         Write-Output "Checking Defender exclusions for $($file.Name)."
-        $excluded = & $scanner -CheckExclusion -Path $file.FullName 2>&1
-        if ($LASTEXITCODE -ne 1 -or ($excluded | Out-String) -notmatch 'is not excluded') {
+        # Defender can still be starting after the runner protection step enables it, and the
+        # first answers are then inconclusive. Ask again a few times; only an explicit
+        # "is not excluded" passes, as before.
+        $verified = $false
+        foreach ($attempt in 1..5) {
+            $excluded = & $scanner -CheckExclusion -Path $file.FullName 2>&1
+            if ($LASTEXITCODE -eq 1 -and ($excluded | Out-String) -match 'is not excluded') {
+                $verified = $true
+                break
+            }
+            Write-Output "Exclusion check attempt $attempt for $($file.Name) was inconclusive (exit $LASTEXITCODE): $(($excluded | Out-String).Trim())"
+            Start-Sleep -Seconds 10
+        }
+        if (!$verified) {
             throw "Could not verify an active scan path for $($file.Name)."
         }
     }

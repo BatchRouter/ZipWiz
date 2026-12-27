@@ -5,3 +5,6 @@ fixtures/sample/** text eol=lf
 evidence/performance.csv -text whitespace=cr-at-eol
 evidence/performance-summary.csv -text whitespace=cr-at-eol
 evidence/performance-*-identity.json text eol=lf
+
+# Count the published research pages as documentation, so GitHub reports the project as Rust.
+site/research/** linguist-documentation

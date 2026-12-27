@@ -2,17 +2,18 @@
 
 mod app;
 mod browse;
+mod defaults;
 mod forms;
 mod icons;
 mod jobs;
-mod prefs;
+mod settings;
 
 use eframe::egui;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "Usage: zipwiz-desktop [ARCHIVE] | --compress [--] PATH... | --extract [--] ARCHIVE... | --version";
+const USAGE: &str = "Usage: zipwiz-desktop [ARCHIVE...] | --compress [--] PATH... | --extract [--] ARCHIVE... | --version";
 const APP_ID: &str = "com.batchrouter.ZipWiz";
 
 #[derive(Debug, PartialEq, Eq)]
@@ -60,10 +61,19 @@ fn launch_arguments(arguments: impl IntoIterator<Item = OsString>) -> Result<Lau
     } else {
         first
     };
-    if args.next().is_some() || file.is_empty() {
+    // File managers pass every selected archive at once.
+    let mut paths: Vec<PathBuf> = std::iter::once(file)
+        .chain(args)
+        .map(PathBuf::from)
+        .collect();
+    if paths.iter().any(|path| path.as_os_str().is_empty()) {
         return Err(USAGE);
     }
-    Ok(Launch::Open(PathBuf::from(file)))
+    Ok(if paths.len() == 1 {
+        Launch::Open(paths.remove(0))
+    } else {
+        Launch::Extract(paths)
+    })
 }
 
 fn main() -> ExitCode {
@@ -85,11 +95,11 @@ fn main() -> ExitCode {
         }
         _ => {}
     }
-    let viewport = egui::ViewportBuilder::default()
+    let viewport = wiz_ui::frameless(egui::ViewportBuilder::default())
         .with_app_id(APP_ID)
         .with_title("ZipWiz")
         .with_active(std::env::var_os("EFRAME_SCREENSHOT_TO").is_none())
-        .with_inner_size([1110.0, 710.0])
+        .with_inner_size([1130.0, 710.0])
         .with_min_inner_size([490.0, 430.0]);
     let viewport = match eframe::icon_data::from_png_bytes(include_bytes!(
         "../../../site/assets/zipwiz.png"
@@ -99,10 +109,9 @@ fn main() -> ExitCode {
     };
     let options = eframe::NativeOptions {
         viewport,
-        renderer: eframe::Renderer::Glow,
         ..Default::default()
     };
-    match eframe::run_native(
+    match wiz_ui::start::run(
         "ZipWiz",
         options,
         Box::new(move |creation| Ok(Box::new(app::Desktop::new(&creation.egui_ctx, launch)))),
@@ -141,6 +150,10 @@ mod tests {
             Ok(Launch::Open("-archive.zwz".into()))
         );
         assert!(parse(&["--extract"]).is_err());
-        assert!(parse(&["one.zip", "two.zip"]).is_err());
+        assert_eq!(
+            parse(&["one.zip", "two.zip"]),
+            Ok(Launch::Extract(vec!["one.zip".into(), "two.zip".into()]))
+        );
+        assert!(parse(&["one.zip", ""]).is_err());
     }
 }

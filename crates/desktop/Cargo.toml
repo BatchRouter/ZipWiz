@@ -11,7 +11,11 @@ eframe = { version = "0.34.3", default-features = false, features = ["accesskit"
 rfd = "0.17.2"
 tempfile = "3"
 time = "0.3"
-wiz-ui = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "e28436fcc2e226fb1561e2c6e492fb004a4aa8f3" }
+wiz-base = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "bf703bc76b1582bc51911875769af5852b671fde" }
+wiz-ui = { git = "https://github.com/BatchRouter/DesignWiz.git", rev = "f4e63d32a12c68b26871fa84de8b034380ca87de", features = ["window"] }
 zipwiz-engine = { path = "../engine" }
 zipwiz-model = { path = "../model" }
 zipwiz-recovery = { path = "../recovery" }
+
+[build-dependencies]
+winresource = { version = "0.1.34", default-features = false }

@@ -23,7 +23,11 @@ python3 "$repo/packaging/test-cli.py" "$stage/cli/zwz" "$version"
 codesign --verify --strict "$stage/cli/zwz"
 codesign --verify --deep --strict "$stage/archive/ZipWiz.app"
 
-hdiutil attach -nobrowse -readonly -mountpoint "$stage/mount" "$output/zipwiz-macos-$platform.dmg" >/dev/null
+for attempt in 1 2 3 4 5; do
+    hdiutil attach -nobrowse -readonly -mountpoint "$stage/mount" "$output/zipwiz-macos-$platform.dmg" >/dev/null && break
+    [ "$attempt" -lt 5 ] || exit 1
+    sleep $((attempt * 3))
+done
 mounted="$stage/mount"
 [[ "$(readlink "$mounted/Applications")" == /Applications ]]
 app="$stage/installed/ZipWiz.app"

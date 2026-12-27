@@ -1,23 +1,27 @@
-"""Generate the shared ZipWiz app and website icons from the same artwork."""
+"""Refresh the shared ZipWiz app and website icons from a DesignWiz checkout."""
+
+import argparse
 from pathlib import Path
-from PIL import Image, ImageDraw
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 
-SIZE = 1024
-target = Path(__file__).resolve().parents[1] / "site" / "assets"
-target.mkdir(parents=True, exist_ok=True)
-image = Image.new("RGBA", (SIZE, SIZE))
-draw = ImageDraw.Draw(image)
-draw.rounded_rectangle((24, 24, 1000, 1000), radius=222, fill="#0e1a20", outline="#376961", width=16)
-draw.rounded_rectangle((100, 100, 924, 924), radius=164, outline="#264d4b", width=5)
-draw.rounded_rectangle((246, 297, 778, 776), radius=64, fill="#238072")
-draw.rounded_rectangle((246, 242, 778, 715), radius=64, fill="#57dcca")
-draw.rounded_rectangle((292, 291, 734, 662), radius=31, fill="#329e93")
-draw.rectangle((300, 410, 728, 531), fill="#14383b")
-for left in (329, 401, 473, 545, 617):
-    draw.rounded_rectangle((left, 451, left + 47, 489), radius=9, fill="#57dcca")
-draw.rounded_rectangle((647, 435, 734, 505), radius=14, fill="#d2fbf4")
-draw.rounded_rectangle((666, 454, 715, 486), radius=5, fill="#14383b")
-image.resize((256, 256), Image.Resampling.LANCZOS).save(target / "zipwiz.png", optimize=True)
-image.save(target / "zipwiz.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-image.save(target / "zipwiz.icns")
+ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--designwiz", type=Path, default=ROOT.parent / "DesignWiz")
+parser.add_argument("--browser", required=True, type=Path, help="Chromium or Chrome executable")
+args = parser.parse_args()
+marks = args.designwiz / "marks"
 
+with TemporaryDirectory(prefix="zipwiz-icons-") as directory:
+    subprocess.run(
+        [
+            sys.executable, str(marks / "export.py"), "--browser", str(args.browser),
+            "--out", directory, str(marks / "zipwiz.svg"),
+        ],
+        check=True,
+    )
+    for extension in ("png", "ico", "icns"):
+        filename = f"zipwiz.{extension}"
+        shutil.copyfile(Path(directory) / "native" / filename, ROOT / "site" / "assets" / filename)

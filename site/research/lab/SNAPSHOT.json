@@ -8,14 +8,15 @@
     "Repointed links leaving the mirrored research tree to the pinned source repository.",
     "Normalized disposable frontend fixture workspace prefixes in the affected raw receipts.",
     "Stored text as UTF-8 with LF line endings on every host.",
+    "Added a local ZipWiz icon above the two README titles.",
     "Omitted HTML templates and dotfiles."
   ],
   "publishedSha256": {
-    "README.md": "814f0d69735a38cd4b9e82dd3bf6d275e7f58ff347be8359e955cef448d641ca",
+    "README.md": "7fda0c8bec13dd71191da3f6f0675b9483bfdf42baa51be1a1232ea5dbb91644",
     "benchmark.md": "20ecfa3b79765e9d29941865aaf870f4d8005c5e104ce3620c5ab1b283410ae2",
     "combinations/Cargo.lock": "60ce9715f384e5710ab90ba6ec889422ab99ba7629f4157b7470b6ecb8e56cfa",
     "combinations/Cargo.toml": "a2f7a16a3ce55e84e01343b5f1c89fa64bd13992f13869e75b5f6b16e2443ae8",
-    "combinations/README.md": "3623cbb467be7fa9ea5dd163bc1efbfca7ca69acaa6c40c06b2b41b1fa44ab32",
+    "combinations/README.md": "bc8971aa21e0398233e666a899dc14f21aab05ad905d89651f4a1ad41249dbb5",
     "combinations/analyze.py": "2d35300a6750f45f4b63f77e4025d669105cf164a97a92263ea387ce371bb6c0",
     "combinations/archive-profiles.md": "8b5e61044658cb9d897fccc9ddf5df4e60d8a852459d81826aa8fed55f940502",
     "combinations/archive_profiles.py": "a959b61a03da4e975f79ca849aa14250af432521a19f4eace4e03d45d2059d3f",

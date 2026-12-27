@@ -48,5 +48,10 @@ tar -czf "$output/zipwiz-macos-$platform-cli.tar.gz" -C "$cli" .
 tar -czf "$output/zipwiz-macos-$platform.tar.gz" -C "$payload" ZipWiz.app
 ln -s /Applications "$payload/Applications"
 ln -s 'ZipWiz.app/Contents/Resources/Finder Quick Actions' "$payload/Finder Quick Actions"
-hdiutil create -ov -volname ZipWiz -srcfolder "$payload" -fs HFS+ -format UDZO \
-    "$output/zipwiz-macos-$platform.dmg"
+# Hosted macOS runners sometimes refuse hdiutil with "Resource busy"; retry before failing.
+for attempt in 1 2 3 4 5; do
+    hdiutil create -ov -volname ZipWiz -srcfolder "$payload" -fs HFS+ -format UDZO \
+        "$output/zipwiz-macos-$platform.dmg" && break
+    [ "$attempt" -lt 5 ] || exit 1
+    sleep $((attempt * 3))
+done

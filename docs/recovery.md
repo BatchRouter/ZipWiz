@@ -28,7 +28,7 @@ Repair uses the original block offsets and lengths. It detects changed data and 
 
 ## Verification and limits
 
-Both restore workflows verify the complete output length and SHA-256 before making it available at the requested path. Output paths must be new. A temporary file beside the requested destination holds the result until it is verified. For splitting, ZipWiz stages the files, publishes each completed volume, then publishes the manifest as the commit point. If publication returns an error, ZipWiz rolls back the volumes it published for that attempt. Interrupted processes or power loss can leave staged files or volumes without a manifest.
+Both restore workflows verify the complete output length and SHA-256 before making it available at the requested path. When an input was [marked as downloaded](operations.md#downloaded-archives), the output is too. Output paths must be new. A temporary file beside the requested destination holds the result until it is verified. For splitting, ZipWiz stages the files, publishes each completed volume, then publishes the manifest as the commit point. If publication returns an error, ZipWiz rolls back the volumes it published for that attempt. Interrupted processes or power loss can leave staged files or volumes without a manifest.
 
 Volume sizes range from one byte to 1 TiB and protection-block sizes from one byte to 64 MiB. A set or recovery record supports at most 65,536 data units, up to 1 PiB of original archive bytes subject to the selected unit size. Metadata is capped at 32 MiB. Zero-byte input is valid and produces metadata without data or parity units. Split, join and repair process data in 64 KiB strips and keep at most one group of source handles open. Protect also keeps one parity block in memory.
 

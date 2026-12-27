@@ -5552,6 +5552,8 @@ dependencies = [
  "anyhow",
  "eframe",
  "rfd",
+ "serde",
+ "serde_json",
  "tempfile",
  "time",
  "winresource",

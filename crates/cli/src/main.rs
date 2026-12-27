@@ -9,6 +9,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use anyhow::{Context, Result, bail, ensure};
 use clap::{CommandFactory, Parser, error::ErrorKind};
 use serde::Serialize;
+use wiz_base::json_text::escape_controls;
+use wiz_base::terminal::escape;
 use zipwiz_engine as engine;
 use zipwiz_model::{Entry, Options, Selection, mark, member_path, progress};
 use zipwiz_recovery as recovery;
@@ -49,7 +51,9 @@ fn main() -> ExitCode {
             ExitCode::from(130)
         }
         Err(error) => {
-            let message = printable(&format!("{error:#}"));
+            // Format readers can quote bytes of a damaged archive in their errors.
+            let error = format!("{error:#}");
+            let message = escape(&error, &['\n']);
             let _ = writeln!(io::stderr().lock(), "{}: {message}", env!("CARGO_BIN_NAME"));
             ExitCode::FAILURE
         }
@@ -74,20 +78,6 @@ fn stop_on_interrupt() -> Result<progress::Session> {
     unsafe { signal_hook_registry::register(libc::SIGINT, stop) }
         .context("could not watch for Ctrl-C")?;
     Ok(session)
-}
-
-/// Format readers can quote bytes of a damaged archive in their errors. Escape control
-/// characters so that those bytes cannot act on the terminal.
-fn printable(message: &str) -> String {
-    let mut text = String::with_capacity(message.len());
-    for character in message.chars() {
-        if character.is_control() && character != '\n' {
-            text.extend(character.escape_default());
-        } else {
-            text.push(character);
-        }
-    }
-    text
 }
 
 fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
@@ -479,8 +469,8 @@ fn receipt(out: &mut impl Write, json: bool, action: &str, path: &Path) -> Resul
 }
 
 fn write_json(out: &mut impl Write, value: &(impl Serialize + ?Sized)) -> Result<()> {
-    serde_json::to_writer(&mut *out, value)?;
-    writeln!(out)?;
+    // Names come from the archive, so no control character goes out as it is.
+    writeln!(out, "{}", escape_controls(serde_json::to_string(value)?))?;
     Ok(())
 }
 

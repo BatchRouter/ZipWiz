@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: BatchRouter/DesignWiz
-          ref: 9da8bd0540c972afc232c2338e3f40a56afab1dd
+          ref: f4e63d32a12c68b26871fa84de8b034380ca87de
           path: .designwiz
           persist-credentials: false
       - name: Render the public installation command

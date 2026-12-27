@@ -215,4 +215,5 @@ main() {
     printf 'ZipWiz is installed. Run "%s/zwz" --help or add "%s" to PATH.\n' "$bin" "$bin"
 }
 
-main "$@"
+# In braces, so that a cut in this line runs nothing either.
+{ main "$@"; }

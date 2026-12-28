@@ -125,16 +125,28 @@ def main():
 
     installer = next(asset for asset in release["assets"] if asset["name"] == "install.sh")
     released_bytes = program["download_digest"](installer, capture=True)
-    request = Request(program["PAGES_INSTALLER"], headers=program["HEADERS"])
-    with urlopen(request, timeout=30) as response:
-        if response.read(len(released_bytes) + 1) != released_bytes:
-            raise ValueError("The public website installer differs from the verified release bytes")
-    print("PASS public Pages installer matches the GitHub release")
+    staged = args.staged_index.with_name("install.sh")
+    if staged.read_bytes() != released_bytes:
+        raise ValueError("The staged website installer differs from the verified release bytes")
+    preview = os.environ.get("GITHUB_EVENT_NAME") == "pull_request"
+    if not preview:
+        request = Request(program["PAGES_INSTALLER"], headers=program["HEADERS"])
+        with urlopen(request, timeout=30) as response:
+            if response.read(len(released_bytes) + 1) != released_bytes:
+                raise ValueError("The public website installer differs from the verified release bytes")
+        print("PASS public Pages installer matches the GitHub release")
 
     for kind, method in (("desktop", "website installer"), (system, "checksum-first installer")):
         rendered = "".join(CommandBlock(args.staged_index, f"{kind}-install-command").parts).strip()
         if rendered != commands[kind]:
             raise ValueError(f"The staged {method} command differs from the verified release command")
+        if preview and kind == "desktop":
+            # Pages still serves the previous version until this PR reaches main.
+            # Exercise the same command with the verified release URL on PRs only.
+            if rendered.count(program["PAGES_INSTALLER"]) != 1:
+                raise ValueError("Expected one website installer URL")
+            rendered = rendered.replace(program["PAGES_INSTALLER"], installer["browser_download_url"])
+            method = "release installer before Pages deployment"
         exercise(home, system, rendered, program["TAG"], method)
 
 

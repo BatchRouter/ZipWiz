@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   app:
-    uses: BatchRouter/BuildWiz/.github/workflows/app.yml@dff54c4f2be70d0fa70e0fcbc48aa4849d56794a # v1.8.0
+    uses: BatchRouter/BuildWiz/.github/workflows/app.yml@fbdfbb455fb08b9e60aa13e86c605d3d18d802aa # v1.8.2
     permissions:
       actions: read
       contents: write # Only the job that publishes a tag uses it.
@@ -92,7 +92,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: BatchRouter/BuildWiz
-          ref: 0985edd0426fcd8201010ab23c9e43d52289b6b2
+          ref: fbdfbb455fb08b9e60aa13e86c605d3d18d802aa # v1.8.2
           path: .buildwiz
           persist-credentials: false
       - name: Make the install script

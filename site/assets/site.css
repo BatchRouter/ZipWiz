@@ -311,3 +311,15 @@ th[scope="row"] { font-weight: 640; }
 /* Sizes every Wiz site shares */
 .button, .ewz-panel .ewz-download { min-height: var(--wiz-button-height, 2.75rem); border-radius: var(--wiz-button-radius, .45rem); font-weight: 680; padding-inline: .95rem; padding-block: .4rem; }
 .download-card pre { padding: .7rem .85rem; border: 1px solid var(--border); border-radius: .45rem; background: var(--ink); color: var(--accent); }
+
+/* Single-file restore guide */
+.restore-guide { padding-block: clamp(2rem, 5vw, 4rem); }
+.restore-guide h1 { max-width: 23ch; }
+.restore-guide .intro { max-width: 62ch; }
+.restore-guide .button { overflow-wrap: anywhere; }
+.restore-guide section { margin-top: clamp(2rem, 4vw, 3.5rem); }
+.restore-guide ol { padding-left: 1.4rem; margin-bottom: 0; }
+.restore-guide li + li, .restore-guide h2 + p { margin-top: .8rem; }
+.restore-guide li::marker { color: var(--accent); font-weight: 680; }
+.restore-guide section p { max-width: 70ch; font-size: 1rem; }
+.restore-guide blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--accent); color: var(--highlight); }

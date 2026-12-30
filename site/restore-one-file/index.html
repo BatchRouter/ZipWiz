@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1a20">
+  <link rel="icon" type="image/svg+xml" href="../assets/zipwiz.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+  <!-- wiz:assets -->
+  <!-- /wiz:assets -->
+  <!-- wiz:seo -->
+  <title>How to extract one file from an archive | ZipWiz</title>
+  <meta name="description" content="Download a small sample archive and restore just Plan.txt with ZipWiz for Windows, macOS or Linux. Follow the desktop steps or copy the terminal commands.">
+  <link rel="canonical" href="https://batchrouter.github.io/ZipWiz/restore-one-file/">
+  <meta name="robots" content="max-image-preview:large">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="ZipWiz">
+  <meta property="og:title" content="How to extract one file from an archive | ZipWiz">
+  <meta property="og:description" content="Download a small sample archive and restore just Plan.txt with ZipWiz for Windows, macOS or Linux. Follow the desktop steps or copy the terminal commands.">
+  <meta property="og:url" content="https://batchrouter.github.io/ZipWiz/restore-one-file/">
+  <meta property="og:image" content="https://batchrouter.github.io/ZipWiz/assets/social-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ZipWiz showing Plan.txt selected inside Workshop-demo.zwz.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How to extract one file from an archive | ZipWiz">
+  <meta name="twitter:description" content="Download a small sample archive and restore just Plan.txt with ZipWiz for Windows, macOS or Linux. Follow the desktop steps or copy the terminal commands.">
+  <meta name="twitter:image" content="https://batchrouter.github.io/ZipWiz/assets/social-card.png">
+  <meta name="twitter:image:alt" content="ZipWiz showing Plan.txt selected inside Workshop-demo.zwz.">
+  <!-- /wiz:seo -->
+</head>
+<body>
+  <!-- wiz:header -->
+  <!-- /wiz:header -->
+
+  <main id="main" tabindex="-1">
+    <article class="shell restore-guide">
+      <h1>How to extract one file from an archive</h1>
+      <p class="intro">Recover <code>Plan.txt</code> and leave three folders behind. The sample contains four text files. Everything opens locally in ZipWiz.</p>
+      <div class="actions">
+        <a class="button primary" href="Workshop-demo.zwz" download>Download Workshop-demo.zwz</a>
+        <a class="button secondary" href="#terminal">Use the terminal</a>
+      </div>
+      <p class="fineprint">Need ZipWiz? <a href="../#download">Get it for Windows, macOS or Linux</a> or install it through <a href="https://batchrouter.github.io/StoreWiz/">StoreWiz</a>.</p>
+
+      <section class="workspace-layout" aria-labelledby="desktop">
+        <div>
+          <h2 id="desktop">In the desktop app</h2>
+          <ol>
+            <li>Open <code>Workshop-demo.zwz</code> in ZipWiz.</li>
+            <li>Click <code>Plan.txt</code> once. Check for <strong>1 selected</strong> beside the archive name, then choose <strong>Extract</strong>.</li>
+            <li>Click <strong>Choose parent folder…</strong> and pick an empty folder. Review the new folder name, then confirm with <strong>Extract</strong>.</li>
+          </ol>
+        </div>
+        <figure class="screenshot">
+          <picture>
+            <source media="(max-width: 38rem)" srcset="../assets/zipwiz-desktop-compact.png" width="490" height="520">
+            <img src="../assets/zipwiz-desktop.png" width="1110" height="710"
+                 alt="ZipWiz with only Plan.txt highlighted below the Data, Documents and Photos folders.">
+          </picture>
+          <figcaption>Plan.txt selected in ZipWiz for Windows <a href="../assets/zipwiz-desktop.png">View full size</a></figcaption>
+        </figure>
+      </section>
+
+      <section class="download-card" aria-labelledby="terminal">
+        <h2 id="terminal">In the terminal</h2>
+        <p>For the same result with <code>zwz</code>, open a terminal in the folder containing the sample. Use a fresh folder name if <code>restored</code> already exists.</p>
+        <pre data-wiz-copy tabindex="0"><code>zwz test Workshop-demo.zwz
+zwz extract Workshop-demo.zwz restored --member Plan.txt</code></pre>
+        <p>The first command should print <code>verified Workshop-demo.zwz</code>. The second extracts only the named file.</p>
+      </section>
+
+      <section aria-labelledby="result">
+        <h2 id="result">Check the result</h2>
+        <p>Open the new folder, <code>Workshop-demo extracted</code> if you used the app or <code>restored</code> if you used the terminal. It should contain only <code>Plan.txt</code>. Look for this first line.</p>
+        <blockquote>Meet at the workshop at 10:00.</blockquote>
+        <p>Next, <a href="../#command-line">create your own archive</a> or <a href="https://batchrouter.github.io/StartWiz/">browse the Wiz tools</a>.</p>
+      </section>
+    </article>
+  </main>
+
+  <!-- wiz:footer -->
+  <!-- /wiz:footer -->
+</body>
+</html>

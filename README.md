@@ -61,6 +61,8 @@ Browse an archive’s folders before choosing which files to extract. When you c
 
 ## Quick start
 
+[Restore one file from a sample archive](https://batchrouter.github.io/ZipWiz/restore-one-file/). Download `Workshop-demo.zwz` and extract just `Plan.txt` with the desktop app or `zwz`. The first line should read “Meet at the workshop at 10:00.”
+
 From a ZipWiz checkout, pack the included [sample folder](fixtures/sample/). List its entries, test the archive and extract it to a new folder. Use any folder in place of `fixtures/sample`.
 
 ```sh

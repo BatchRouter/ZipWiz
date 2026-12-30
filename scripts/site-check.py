@@ -13,7 +13,7 @@ import re
 from shlex import quote
 import tomllib
 from urllib.error import HTTPError
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 from urllib.request import Request, urlopen
 
 from site_research_views import LAB_VIEWS, render_lab_view, snapshot_path
@@ -71,8 +71,14 @@ class Page(HTMLParser):
         self.links = []
         self.ids = set()
         self.canonicals = []
+        self.icons = []
+        self.structured_data = []
+        self.in_json_ld = False
+        self.heading = ""
+        self.in_heading = False
         self.content = path.read_text(encoding="utf-8-sig")
         self.feed(self.content)
+        self.close()
 
     def handle_starttag(self, tag, raw):
         attributes = dict(raw)
@@ -83,10 +89,52 @@ class Page(HTMLParser):
             self.ids.add(attributes["id"])
         if tag == "link" and attributes.get("rel") == "canonical":
             self.canonicals.append(attributes["href"])
+        if tag == "link" and attributes.get("rel") == "icon":
+            self.icons.append(attributes["href"])
+        if tag == "script" and attributes.get("type") == "application/ld+json":
+            self.in_json_ld = True
+        if tag == "h1":
+            self.in_heading = True
         if tag in {"source", "img"} and attributes.get("srcset"):
             self.links += [
                 item.strip().split()[0] for item in attributes["srcset"].split(",") if item.strip()
             ]
+
+    def handle_data(self, data):
+        if self.in_json_ld:
+            self.structured_data.append(json.loads(data))
+        if self.in_heading:
+            self.heading += data
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self.in_json_ld = False
+        if tag == "h1":
+            self.in_heading = False
+
+
+def check_metadata(root: Path, pages: dict[Path, Page]):
+    home = pages[root / "index.html"]
+    base = home.canonicals[0]
+    for path, page in pages.items():
+        source = base + path.relative_to(root).as_posix()
+        if not any(urljoin(source, icon) == base + "assets/zipwiz.svg" for icon in page.icons):
+            raise ValueError(f"{path.relative_to(root)}: missing ZipWiz favicon")
+
+    guide = pages[root / "restore-one-file/index.html"]
+    url = base + "restore-one-file/"
+    if not any(urljoin(base, link) == url for link in home.links) or guide.canonicals != [url]:
+        raise ValueError("Check the homepage link and canonical URL for the restore guide")
+    records = {item["@type"]: item for item in guide.structured_data if item.get("@context") == "https://schema.org"}
+    if not {"TechArticle", "BreadcrumbList"} <= records.keys():
+        raise ValueError("Restore guide must include TechArticle and BreadcrumbList structured data")
+    article = records["TechArticle"]
+    if article["headline"] != guide.heading.strip() or article["url"] != url or article["mainEntityOfPage"] != url:
+        raise ValueError("Restore guide article must match the heading and canonical URL")
+    crumbs = [(item["position"], item["name"], item["item"]) for item in records["BreadcrumbList"]["itemListElement"]]
+    if crumbs != [(1, "ZipWiz", base), (2, guide.heading.strip(), url)]:
+        raise ValueError("Restore guide breadcrumbs must lead from ZipWiz to the guide")
+    print(f"PASS {len(pages)} ZipWiz favicons and restore guide article, breadcrumbs and homepage link")
 
 
 def asset_names(home: Page) -> set[str]:
@@ -429,6 +477,7 @@ def main():
     if expected != ASSETS:
         raise ValueError(f"Download link contract differs: {sorted(expected ^ ASSETS)}")
     print(f"PASS {len(expected)} pinned download links, canonical URLs and attribution")
+    check_metadata(root, pages)
     check_snapshot(root)
     check_product_receipts(root, repository_site.parent / "evidence")
     if args.published:
